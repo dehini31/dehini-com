@@ -267,6 +267,16 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 - Baseline run on unmodified code: 16 suites green (see Validation). Wrote the three new docs and updated the shared
   docs. No application code, schema or data changed.
 
+### 2026-11-26 — Claude Code — ELBAHI FERTI: official address el-bahi.com
+- Owner: « i need it in el-bahi.com … easy solution ». el-bahi.com is a separate dzSecurity service (own cPanel),
+  currently serving the dzSecurity default page; not reached by dehini.com's deployment.
+- `elbahiferti/index.html`: canonical, Open Graph and JSON-LD URLs → `https://el-bahi.com/` (the dehini.com copy
+  stays for the projects showcase and now points search engines to el-bahi.com); `sitemap.xml`: dehini.com copy
+  removed. README: new section « Mettre en ligne ELBAHI FERTI sur el-bahi.com » (ZIP upload through cPanel).
+- Tested: ZIP extracted at a site root and served locally → no 404, no JS error. Branch `claude/nifty-bohr-lojw3d`
+  restarted from `origin/main` `ed3341d` (PR #4 already merged). The remote branch still holds pre-rewrite history,
+  so publishing it needs a force push or a new branch name: **waiting for the owner's choice; not pushed**.
+  Upload to el-bahi.com: owner, **not done / unverified**.
 
 ### 2026-11-23 — Claude Code — Studioma: PayPal replaces Paddle
 - Owner: « change Paddle to PayPal payment » (developer.paypal.com/checkout) and pasted sandbox and live API

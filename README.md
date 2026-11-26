@@ -10,9 +10,11 @@ Site personnel de Mohammed Dehini.
 - `admin/` — back-office protégé par mot de passe pour modifier textes, images et liens sans
   toucher au code.
 - `uploads/` — images et PDF envoyés depuis l'admin (ignoré par Git).
-- `elbahiferti/` — page vitrine du laboratoire ELBAHI FERTI — DIAG PMA, publiée sur
-  `https://dehini.com/elbahiferti/`. Page statique autonome (français / arabe), ses images et la
-  vidéo du logo sont dans `elbahiferti/assets/`. Elle ne dépend ni de `data.json` ni de l'admin.
+- `elbahiferti/` — page vitrine du laboratoire ELBAHI FERTI — DIAG PMA. Adresse officielle :
+  **`https://el-bahi.com/`** (compte d'hébergement séparé, voir « Mettre en ligne ELBAHI FERTI sur
+  el-bahi.com ») ; la copie `https://dehini.com/elbahiferti/` reste pour la vitrine des projets et renvoie
+  les moteurs de recherche vers el-bahi.com (balise canonical). Page statique autonome (français / arabe),
+  ses images et la vidéo du logo sont dans `elbahiferti/assets/`. Elle ne dépend ni de `data.json` ni de l'admin.
 - `impact/` — le **Défi Impact** (`https://dehini.com/impact/`), arabe / français / anglais :
   1000 questions sur la vie personnelle, sociale et professionnelle (modifiables depuis l'admin),
   impact mondial, comptes (dont « Continuer avec Google »), récits partagés avec « j'aime / je
@@ -106,6 +108,24 @@ les bases du défi Impact, de Stats Meta KPIs, de SWANBIDA, du Marketing Dashboa
 (`~/studioma-data/`, fichiers envoyés compris), ni les images envoyées dans `uploads/`, `swanbida/media/` et
 `maillage/media/` : seul le code (`index.html`, `admin/*.php`, `elbahiferti/`, `impact/`, `metakpis/`, `swanbida/`,
 `marketing/`, `maillage/`, `studioma/`) est mis à jour.
+
+## Mettre en ligne ELBAHI FERTI sur el-bahi.com
+
+el-bahi.com est un **autre service** chez dzSecurity (son propre cPanel) : le cron de dehini.com ne le met pas
+à jour. On y copie le contenu du dossier `elbahiferti/` à la racine du site.
+
+1. Préparer le fichier ZIP (depuis la racine du dépôt) — `index.html` et `assets/` doivent être à la racine du
+   ZIP, sans dossier `elbahiferti/` autour :
+   ```bash
+   cd elbahiferti && zip -r ../el-bahi.zip index.html assets && cd ..
+   ```
+2. Ouvrir le **cPanel d'el-bahi.com** (espace client dzSecurity → service el-bahi.com → cPanel) →
+   **Gestionnaire de fichiers** → dossier `public_html`.
+3. Supprimer la page par défaut de dzSecurity (`index.html` ou `index.php` déjà présent dans `public_html`).
+4. **Charger** `el-bahi.zip` dans `public_html`, puis clic droit sur le fichier → **Extraire** → supprimer le ZIP.
+5. Ouvrir `https://el-bahi.com/` (vider le cache du navigateur si l'ancienne page s'affiche encore).
+
+Pour une mise à jour de la page : refaire les mêmes étapes, en acceptant de remplacer les fichiers existants.
 
 ## Défi Impact (`/impact/`)
 
