@@ -812,7 +812,7 @@ function donItem(x) {
 }
 
 /* --------------------------------------------------------- Statistiques */
-const VIEWN = { home: "Accueil", resultat: "Résultat", defi: "Défi en cours", monde: "Impact mondial", messages: "Messages", soutenir: "Soutenir", pro: "Espace pro", autre: "Autre" };
+const VIEWN = { home: "Accueil", resultat: "Résultat", defi: "Défi en cours", monde: "Impact mondial", messages: "Messages", soutenir: "Soutenir", pro: "Espace pro", app: "Application mobile", autre: "Autre" };
 const flag = cc => cc.replace(/./g, ch => String.fromCodePoint(127397 + ch.charCodeAt(0)));
 let DN;
 const countryName = cc => (DN || (DN = new Intl.DisplayNames(["fr"], { type: "region" }))).of(cc) || cc;

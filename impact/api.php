@@ -32,6 +32,10 @@
  *   GET  pro_me | pro_suggest ?domain=&kw=   POST pro_save | pro_logo (fichier) | pro_questions_set {qids} | pro_delete
  *   POST subscribe {email,device,lang}   alertes par email sans compte (confirmation par lien)
  *   POST track {device,ev:[[pv,view]|[imp,pro,qid]|[view|web|wa|call|mail,pro]]}   compteurs d'affichage
+ *
+ * Application mobile (impact-app/) : elle envoie X-Impact-App: 1 sur chaque requête. Après signup/login,
+ * la réponse contient alors « token » (la session), que l'application garde dans le stockage sécurisé du
+ * téléphone et renvoie dans l'en-tête X-Impact-Token à la place du cookie (avec X-CSRF pour les écritures).
  *   GET  pro_stats ?days=7|30|90   statistiques de la page pro du compte connecté
  *   GET  sub_confirm ?token= | sub_unsub ?token=   pages (confirmation, désabonnement)
  *   GET|POST unsub ?type=daily|digest|msg|all&token=   page de désabonnement
@@ -152,13 +156,25 @@ function cookie_opts(int $expires): array
     return ['expires' => $expires, 'path' => $path, 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax'];
 }
 
+/** Requête de l'application mobile (pas du navigateur). */
+function is_app(): bool
+{
+    return ($_SERVER['HTTP_X_IMPACT_APP'] ?? '') === '1';
+}
+/** Jeton de session : en-tête X-Impact-Token (application), sinon cookie (site). */
+function session_raw(): string
+{
+    $h = (string) ($_SERVER['HTTP_X_IMPACT_TOKEN'] ?? '');
+    return $h !== '' ? $h : (string) ($_COOKIE[SID_COOKIE] ?? '');
+}
+
 /** Utilisateur connecté (ou null). Prolonge la session quand elle est utilisée. */
 function current_user(): ?array
 {
     static $cache = false;
     if ($cache !== false) return $cache;
     $cache = null;
-    $raw = (string) ($_COOKIE[SID_COOKIE] ?? '');
+    $raw = session_raw();
     if (!preg_match('/^[a-f0-9]{48}$/', $raw)) return null;
     $hash = hash('sha256', $raw);
     $s = db()->prepare('SELECT u.*, s.csrf AS s_csrf, s.exp AS s_exp FROM sessions s JOIN users u ON u.id = s.uid WHERE s.hash = ? AND s.exp > ?');
@@ -168,7 +184,7 @@ function current_user(): ?array
     $fresh = time() + SESSION_DAYS * 86400;
     if ((int) $u['s_exp'] < $fresh - 86400) {
         db()->prepare('UPDATE sessions SET exp = ? WHERE hash = ?')->execute([$fresh, $hash]);
-        setcookie(SID_COOKIE, $raw, cookie_opts($fresh));
+        if (!is_app()) setcookie(SID_COOKIE, $raw, cookie_opts($fresh));
     }
     return $cache = $u;
 }
@@ -180,13 +196,14 @@ function start_session(int $uid): string
     $exp = time() + SESSION_DAYS * 86400;
     db()->prepare('INSERT INTO sessions (hash, uid, csrf, exp) VALUES (?, ?, ?, ?)')->execute([hash('sha256', $raw), $uid, $csrf, $exp]);
     db()->prepare('DELETE FROM sessions WHERE exp < ?')->execute([time()]);
-    setcookie(SID_COOKIE, $raw, cookie_opts($exp));
+    if (is_app()) $GLOBALS['impact_app_token'] = $raw; // renvoyé par signed_in(), jamais au navigateur
+    else setcookie(SID_COOKIE, $raw, cookie_opts($exp));
     return $csrf;
 }
 
 function end_session(): void
 {
-    $raw = (string) ($_COOKIE[SID_COOKIE] ?? '');
+    $raw = session_raw();
     if ($raw !== '') db()->prepare('DELETE FROM sessions WHERE hash = ?')->execute([hash('sha256', $raw)]);
     setcookie(SID_COOKIE, '', cookie_opts(time() - 3600));
 }
@@ -220,6 +237,7 @@ function public_user(array $u): array
 function signed_in(array $u, string $csrf, array $extra = []): void
 {
     $uid = (int) $u['id'];
+    if (!empty($GLOBALS['impact_app_token'])) $extra['token'] = $GLOBALS['impact_app_token'];
     ok(['user' => public_user($u), 'csrf' => $csrf, 'answers' => user_answers($uid), 'stories' => own_stories($uid),
         'reactions' => user_reactions('u' . $uid), 'unread' => unread_count($uid)] + $extra);
 }
@@ -1394,7 +1412,8 @@ switch ($action) {
         // des pros, visites de leur page et clics sur leurs contacts. Pas de jeton CSRF : rien de
         // sensible, et l'en-tête X-Requested-With empêche déjà l'envoi depuis un autre site.
         if (!$isPost) fail('generic', 405);
-        if (is_bot((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''))) ok(['n' => 0]);
+        // L'application Android s'annonce « okhttp/… », comme certains robots : elle est reconnue à son en-tête.
+        if (!is_app() && is_bot((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''))) ok(['n' => 0]);
         $u = current_user();
         $device = $b['device'] ?? '';
         if (!$u && !valid_device($device)) fail('generic');

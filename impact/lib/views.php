@@ -18,7 +18,7 @@ declare(strict_types=1);
 const VIEW_NAMES = [
     'home' => 'Accueil', 'defi' => 'Défi', 'resultat' => 'Résultat', 'monde' => 'Impact mondial', 'messages' => 'Messages',
     'soutenir' => 'Soutenir', 'pro' => 'Espace pro', 'page_q' => 'Pages des questions', 'page_hub' => 'Toutes les questions',
-    'page_pros' => 'Annuaire des pros', 'page_pro' => 'Pages pro',
+    'page_pros' => 'Annuaire des pros', 'page_pro' => 'Pages pro', 'app' => 'Application mobile (ouvertures)',
 ];
 /** Événements d'une page pro : affichage, visite de sa page, clics sur site web / WhatsApp / appel / email. */
 const PRO_EVENTS = ['imp', 'view', 'web', 'wa', 'call', 'mail'];
