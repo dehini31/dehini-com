@@ -14,7 +14,9 @@ status changes; keep the history of finished items short.
   **Mobile app** `impact-app/` (Expo, Android + iPhone, PR #89, 2026-12-01): code in `main`, server side live
   (verified: production `api.php` answers the app headers); **not yet built or published to the stores**
   (owner: Expo account, Google Play / Apple accounts). Not in the app yet: Google sign-in, private messages,
-  pro space (open the website), push notifications.
+  pro space (open the website). **Push notifications** (2026-12-01, branch `claude/funny-fermi-v7vhfr`, not yet
+  merged): code and server tests done; need the owner's Firebase project (Android) and Apple key (iOS) before
+  they reach phones; not tested on a real phone.
 - **Stats Meta KPIs**: site, accounts, Chrome extension 2.1.0 (KPI colours, Excel export, « Que faire ? »).
 - **SWANBIDA**: catalogue, cash-on-delivery orders, admin, stock, delivery, statistics, Meta Pixel + CAPI, SEO;
   e2e tests.

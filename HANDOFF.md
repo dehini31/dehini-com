@@ -54,10 +54,10 @@ Q4 Simple mode default / scope; Q5 client report sharing and branding; Q6 plan g
   verified; lesson in `docs/studioma-security.md` § 1.
 
 **Défi Impact mobile app (separate branch, 2026-12-01)** — branch `claude/funny-fermi-v7vhfr` (from `main` @
-`86930d5`): `impact-app/` (Expo SDK 58) was merged with PR #89; the branch now only adds README/docs fixes
-(Node ≥ 22.13 required, troubleshooting). Owner reported « is not working » without details: production API
-verified OK for the app, Android and iOS bundles compile; waiting for the owner's exact error (most likely Node
-version, PowerShell `&&`, or phone and PC on different networks). Details: Log entry of 2026-12-01 (Impact).
+`86930d5`, **not merged**): push notifications (server DB v8 + app), Arabic RTL fixes, Node ≥ 22.13 docs. The
+owner now runs the app with Expo Go on Windows (after cloning; `--tunnel` needs `npx expo login`). Next: owner
+merges, sets up Firebase (Android) / Apple key (iOS) for push, builds the APK and tests on a phone; then store
+listing (privacy-policy page still missing on the site). Details: Log entries of 2026-12-01 (Impact).
 
 **Next recommended action**
 
@@ -72,6 +72,27 @@ promo 76, promo-e2e 44, journey 135, journey-e2e 57, publish 130, publish-e2e 37
 e2e 202 (1,715 checks) + billing-config 13. `php -l` 121 PHP files, `node --check` 36 JS files: 0 errors.
 
 ## Log (newest first)
+
+### 2026-12-01 — Claude Code — Défi Impact: push notifications, emails check, Arabic RTL (`claude/funny-fermi-v7vhfr`)
+- Owner asked to confirm notifications, emails and Arabic direction before publishing.
+- **Notifications** (decision I3): `impact/lib/push.php` (Expo push API, texts fr/ar/en, throttles, invalid tokens
+  deleted), DB v8 (`push_tokens`, `push_seen`, `threads.*_pushed`, `stories.pushed`), API `push_register` /
+  `push_unregister`, pushes on new message and like (after the response), cron section 6 (daily question, new
+  positive story on a « negative » answer), `cron.php --push=<token>` test, admin count (Emails tab), account
+  deletion removes tokens. App: `expo-notifications` (+ `expo-device`, `expo-system-ui`), `src/lib/push.ts`,
+  « Notifications » card in Compte, one-time prompt on Home, tap opens the target screen, `app.config.js` adds
+  `google-services.json` when present, notification icon.
+- **Emails from the app** (signup welcome in the app language, verify link, resend, forgot → site reset link in the
+  right language, prefs) verified with a local SMTP sink.
+- **Arabic**: all 14 screens captured and audited (no left-aligned Arabic text); fixed switches overflowing in RTL,
+  inputs now align by their own text, directional icons flip automatically, percent labels, and the phone's own RTL
+  setting is ignored (Expo Go on an Arabic phone).
+- Tests (local fake hosting, not in the repo): push + emails 28/28, app token API 17/17, website sessions 9/9, browser
+  e2e 20/20 (French) + Arabic sweep 14 screens; `tsc`, `eslint`, `expo-doctor` 20/20, `expo export` android + ios,
+  `expo prebuild` (notification icon in the manifest, iOS `aps-environment`). **Not tested on a real phone; push not
+  sent through real Expo/Firebase.**
+- **Next step**: owner merges; Firebase project + `google-services.json` + FCM V1 key on expo.dev; APK `preview`;
+  `cron.php --push=…` test; then store listing (privacy-policy page needed).
 
 ### 2026-12-01 — Claude Code — Défi Impact: native mobile app (`impact-app/`)
 - Owner asked for « une application avec code source » and chose **Expo / React Native** (decision I1). New project

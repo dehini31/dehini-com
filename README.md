@@ -554,6 +554,14 @@ de session (`token`) qu'elle garde dans le stockage chiffré du téléphone et r
 l'application apparaissent dans **Statistiques → Pages les plus vues → « Application mobile
 (ouvertures) »**, et les personnes dans l'application dans « en ligne en ce moment ».
 
+**Notifications de l'application** (`impact/lib/push.php`, base v8 : tables `push_tokens` et
+`push_seen`) : chaque téléphone qui les accepte enregistre son jeton Expo (`push_register`, avec ou sans
+compte). Un nouveau message privé et un « j'aime » sur un récit partent tout de suite (après la réponse,
+sans faire attendre la personne) ; la question du jour et les nouvelles expériences positives partent du
+cron (section 6). Les jetons refusés par Expo sont supprimés. Test :
+`php ~/public_html/impact/cron.php --push='ExponentPushToken[…]'`. Configuration Firebase / Apple :
+[`impact-app/README.md`](impact-app/README.md) « Notifications ».
+
 ## Stats Meta KPIs (`/metakpis/`)
 
 Extension Chrome pour Meta Ads Manager + son site, en français et en anglais.
