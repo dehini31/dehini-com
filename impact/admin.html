@@ -1125,7 +1125,8 @@ async function loadEmails() {
   const S = d.settings;
   renderBrevo(S.brevo, null);
   $("#mSender").replaceChildren("Expéditeur : ", el("b", { text: S.from }), " — envoi par ", el("b", { text: S.transport }), S.smtp ? "." : " (ajoutez une clé Brevo ci-dessous pour une meilleure délivrabilité).",
-    " Invitations envoyées dans l'heure : " + fmt(d.sent_hour) + " / " + fmt(S.inv_per_hour) + ".");
+    " Invitations envoyées dans l'heure : " + fmt(d.sent_hour) + " / " + fmt(S.inv_per_hour) + ".",
+    " Notifications de l'application : " + fmt(S.push || 0) + " téléphone(s) abonné(s).");
   const f = $("#mSettings");
   f.test_to.value = S.test_to || ""; f.inv_per_hour.value = S.inv_per_hour; f.inv_sign.value = S.inv_sign;
   if (!$("#campSign").value) $("#campSign").value = S.inv_sign;

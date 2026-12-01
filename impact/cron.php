@@ -22,6 +22,8 @@
  *      incomplète, rapport mensuel. Chacun s'active ou se coupe dans l'admin (onglet Emails).
  *   5. Invitations (lib/campaigns.php) — la suite des campagnes « en cours », au plus le
  *      nombre réglé par heure dans l'admin.
+ *   6. Notifications de l'application (lib/push.php) — la question du jour (à partir de
+ *      IMPACT_DAILY_HOUR) et les nouvelles expériences positives sur les réponses négatives.
  *
  * Options :
  *   --dry-run               affiche ce qui partirait, sans rien envoyer ni modifier
@@ -30,6 +32,8 @@
  *   --only=invite,onboard   seulement ces exemples (liste affichée si un nom est inconnu) ;
  *                           ex. pour noter un email sur mail-tester.com : --test=<adresse donnée> --only=invite
  *   --domain=finance        domaine de l'exemple « invite_pro » (psy par défaut)
+ *   --push=ExponentPushToken[…]   envoie une notification de test à ce téléphone (jeton visible dans
+ *                           l'application : Compte → Notifications)
  */
 declare(strict_types=1);
 
@@ -45,8 +49,9 @@ require __DIR__ . '/lib/pros.php';
 require __DIR__ . '/lib/views.php';
 require __DIR__ . '/lib/automations.php';
 require __DIR__ . '/lib/campaigns.php';
+require __DIR__ . '/lib/push.php';
 
-$opts = getopt('', ['dry-run', 'test:', 'lang:', 'only:', 'domain:']);
+$opts = getopt('', ['dry-run', 'test:', 'lang:', 'only:', 'domain:', 'push:']);
 $dry = isset($opts['dry-run']);
 $pdo = db();
 $qs = questions();
@@ -96,6 +101,19 @@ function digest_stories(PDO $pdo, array $u): array
 }
 
 /* ------------------------------------------------------------ --test */
+
+if (isset($opts['push'])) {
+    // Notification de test vers un téléphone précis (vérifie la configuration Expo / Firebase / Apple).
+    $tok = trim((string) $opts['push']);
+    if (!push_valid_token($tok)) {
+        say('Jeton invalide : il doit ressembler à ExponentPushToken[xxxxxxxx] (Compte → Notifications dans l\'application).');
+        exit(1);
+    }
+    $l = impact_lang($opts['lang'] ?? 'fr');
+    $n = push_send([['to' => $tok, 'title' => pt($l, 'test_title'), 'body' => pt($l, 'test_body'), 'data' => ['url' => '/']]]);
+    say($n ? '✓ Notification acceptée par Expo : elle arrive sur le téléphone dans quelques secondes.' : '✗ Notification refusée (raison ci-dessus).');
+    exit($n ? 0 : 1);
+}
 
 if (isset($opts['test'])) {
     $to = (string) $opts['test'];
@@ -315,5 +333,9 @@ $autoSent = run_automations($left, $dry, function (array $u, array $mail, string
 
 camp_send(camp_per_hour(), $dry, 'say');
 
+/* --------------------------------------- 6. notifications de l'application */
+
 Smtp::close();
+push_daily($dry, 'say');
+push_alerts($dry, 'say');
 say('Terminé.');

@@ -37,3 +37,7 @@ define('IMPACT_NOTIFY_EMAIL', 'ton-adresse@example.com');
 define('IMPACT_DAILY_HOUR', 9);     // la question du jour part à partir de 9 h (heure d'Alger)
 define('IMPACT_DIGEST_DAYS', 7);    // au plus un email « impacts positifs » par semaine
 define('IMPACT_MAIL_BATCH', 80);    // emails max par passage du cron
+
+// Notifications de l'application mobile : rien à régler ici. Seulement si « push security » est activé
+// sur expo.dev, mettre le jeton d'accès Expo (jamais dans Git) :
+// define('IMPACT_PUSH_TOKEN', '…');

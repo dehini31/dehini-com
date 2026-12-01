@@ -34,6 +34,8 @@ $defaults = [
     'IMPACT_GOOGLE_CLIENT_ID' => '',        // « Se connecter avec Google » (le réglage de l'admin a priorité)
     'IMPACT_GOOGLE_CERTS'   => 'https://www.googleapis.com/oauth2/v1/certs', // clés publiques de Google
     'IMPACT_SOFIZPAY_URL'   => '',          // vide = sofizpay.com (ou son bac à sable, selon l'admin)
+    'IMPACT_PUSH_URL'       => 'https://exp.host/--/api/v2/push/send', // notifications de l'application (service Expo)
+    'IMPACT_PUSH_TOKEN'     => '',          // jeton d'accès Expo, seulement si « push security » est activé sur expo.dev
 ];
 foreach ($defaults as $k => $v) {
     if (!defined($k)) define($k, $v);
@@ -91,6 +93,7 @@ function migrate(PDO $pdo): void
     if ($v < 5) migrate_v5($pdo);
     if ($v < 6) migrate_v6($pdo);
     if ($v < 7) migrate_v7($pdo);
+    if ($v < 8) migrate_v8($pdo);
 }
 
 function migrate_v1(PDO $pdo): void
@@ -660,5 +663,39 @@ function migrate_v7(PDO $pdo): void
         source TEXT NOT NULL DEFAULT ''
     );
     PRAGMA user_version = 7;
+    SQL);
+}
+
+/**
+ * v8 — notifications de l'application mobile : un jeton Expo par téléphone (avec ou sans compte),
+ * ses deux réglages (question du jour, activité), et ce qui a déjà été envoyé.
+ */
+function migrate_v8(PDO $pdo): void
+{
+    add_column($pdo, 'threads', 'owner_pushed', 'INTEGER NOT NULL DEFAULT 0');
+    add_column($pdo, 'threads', 'guest_pushed', 'INTEGER NOT NULL DEFAULT 0');
+    add_column($pdo, 'stories', 'pushed', 'INTEGER NOT NULL DEFAULT 0');
+    $pdo->exec(<<<SQL
+    CREATE TABLE IF NOT EXISTS push_tokens (
+        token TEXT PRIMARY KEY,
+        uid INTEGER NOT NULL DEFAULT 0,
+        device TEXT NOT NULL DEFAULT '',
+        lang TEXT NOT NULL DEFAULT 'fr',
+        platform TEXT NOT NULL DEFAULT '',
+        daily INTEGER NOT NULL DEFAULT 1,
+        activity INTEGER NOT NULL DEFAULT 1,
+        created INTEGER NOT NULL,
+        seen INTEGER NOT NULL,
+        last_daily TEXT NOT NULL DEFAULT '',
+        last_alert INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS push_tokens_uid ON push_tokens(uid);
+    CREATE INDEX IF NOT EXISTS push_tokens_device ON push_tokens(device);
+    CREATE TABLE IF NOT EXISTS push_seen (
+        token TEXT NOT NULL,
+        sid INTEGER NOT NULL,
+        PRIMARY KEY (token, sid)
+    );
+    PRAGMA user_version = 8;
     SQL);
 }

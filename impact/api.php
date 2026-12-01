@@ -37,6 +37,8 @@
  * la réponse contient alors « token » (la session), que l'application garde dans le stockage sécurisé du
  * téléphone et renvoie dans l'en-tête X-Impact-Token à la place du cookie (avec X-CSRF pour les écritures).
  *   GET  pro_stats ?days=7|30|90   statistiques de la page pro du compte connecté
+ *   POST push_register {token,device,platform,lang,daily,activity} | push_unregister {token}
+ *        notifications de l'application (lib/push.php), avec ou sans compte
  *   GET  sub_confirm ?token= | sub_unsub ?token=   pages (confirmation, désabonnement)
  *   GET|POST unsub ?type=daily|digest|msg|all&token=   page de désabonnement
  *   mod_* : administration (statistiques, inscrits, récits, questions, soutiens, réglages), réservée
@@ -52,6 +54,7 @@ require __DIR__ . '/lib/pros.php';
 require __DIR__ . '/lib/views.php';
 require __DIR__ . '/lib/automations.php';
 require __DIR__ . '/lib/campaigns.php';
+require __DIR__ . '/lib/push.php';
 
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
@@ -208,6 +211,23 @@ function end_session(): void
     setcookie(SID_COOKIE, '', cookie_opts(time() - 3600));
 }
 
+/**
+ * Travail lancé après la réponse (notifications) : la personne n'attend pas le service push.
+ * La réponse est d'abord envoyée au navigateur ou à l'application (PHP-FPM ou LiteSpeed).
+ */
+function after_response(callable $f): void
+{
+    register_shutdown_function(function () use ($f) {
+        if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+        elseif (function_exists('litespeed_finish_request')) litespeed_finish_request();
+        try {
+            $f();
+        } catch (Throwable $e) {
+            error_log('impact after_response: ' . $e->getMessage());
+        }
+    });
+}
+
 /** Pour une écriture : si un compte est connecté, son jeton CSRF doit accompagner la requête. */
 function user_for_write(): ?array
 {
@@ -261,6 +281,7 @@ function delete_user(int $uid): void
     $pdo->prepare('UPDATE donations SET uid = NULL WHERE uid = ?')->execute([$uid]);
     $pdo->prepare('DELETE FROM subscribers WHERE pid = ?')->execute([$pid]);
     $pdo->prepare('DELETE FROM auto_log WHERE uid = ?')->execute([$uid]);
+    $pdo->prepare('DELETE FROM push_tokens WHERE uid = ?')->execute([$uid]);
     $s = $pdo->prepare('SELECT logo FROM pros WHERE uid = ?');
     $s->execute([$uid]);
     if ($logo = $s->fetchColumn()) pro_delete_logo((string) $logo);
@@ -1275,7 +1296,38 @@ switch ($action) {
         $s = $pdo->prepare('SELECT likes, dislikes FROM stories WHERE id = ?');
         $s->execute([$id]);
         $c = $s->fetch();
+        if ($v === 1 && $old !== 1) after_response(function () use ($id) {
+            push_like($id);
+        });
         ok(['likes' => (int) $c['likes'], 'dislikes' => (int) $c['dislikes'], 'v' => $v]);
+        break;
+    }
+
+    /* ---------------------------------------- notifications de l'application */
+
+    case 'push_register': {
+        // Un téléphone accepte les notifications : son jeton Expo, rattaché au compte connecté (sinon à
+        // l'appareil). Rappelé à chaque ouverture, connexion, déconnexion et changement de réglage.
+        if (!$isPost) fail('generic', 405);
+        $u = user_for_write();
+        $token = (string) ($b['token'] ?? '');
+        if (!push_valid_token($token)) fail('generic');
+        $device = valid_device($b['device'] ?? '') ? (string) $b['device'] : '';
+        rate('push', 60, 3600);
+        $now = time();
+        $pdo->prepare('INSERT OR IGNORE INTO push_tokens (token, created, seen) VALUES (?, ?, ?)')->execute([$token, $now, $now]);
+        $pdo->prepare('UPDATE push_tokens SET uid = ?, device = ?, lang = ?, platform = ?, daily = ?, activity = ?, seen = ? WHERE token = ?')
+            ->execute([$u ? (int) $u['id'] : 0, $device, impact_lang($b['lang'] ?? 'fr'), in_array($b['platform'] ?? '', ['android', 'ios'], true) ? $b['platform'] : '',
+                empty($b['daily']) ? 0 : 1, empty($b['activity']) ? 0 : 1, $now, $token]);
+        ok();
+        break;
+    }
+
+    case 'push_unregister': {
+        if (!$isPost) fail('generic', 405);
+        $token = (string) ($b['token'] ?? '');
+        if (push_valid_token($token)) $pdo->prepare('DELETE FROM push_tokens WHERE token = ?')->execute([$token]);
+        ok();
         break;
     }
 
@@ -1550,6 +1602,9 @@ switch ($action) {
         $role = (int) $t['owner'] === $uid ? 'owner' : 'guest';
         $pdo->prepare("UPDATE threads SET updated = ?, {$role}_read = ? WHERE id = ?")->execute([$now, $mid, $tid]);
         notify_message($t, $uid, $body);
+        after_response(function () use ($t, $uid) {
+            push_message($t, $uid);
+        });
         ok(['thread' => thread_view(thread_row($tid, $uid), $uid), 'message' => ['id' => $mid, 'mine' => true, 'body' => $body, 'at' => $now]]);
         break;
     }
@@ -1757,6 +1812,7 @@ switch ($action) {
             'particulier' => ['fr' => cm('fr', 'p_subject'), 'ar' => cm('ar', 'p_subject'), 'en' => cm('en', 'p_subject')],
             'settings' => ['test_to' => setting('mail_test_to') !== '' ? setting('mail_test_to') : IMPACT_NOTIFY_EMAIL, 'inv_per_hour' => camp_per_hour(),
                 'inv_sign' => camp_sign(), 'from' => mail_from(), 'smtp' => IMPACT_SMTP_HOST !== '' || brevo_key() !== '', 'transport' => mail_transport(),
+                'push' => (int) $pdo->query('SELECT COUNT(*) FROM push_tokens')->fetchColumn(),
                 'brevo' => ['masked' => brevo_key_masked(brevo_key_raw()), 'ok' => brevo_key() !== '',
                     'source' => trim(setting('brevo_key')) !== '' ? 'admin' : (trim((string) IMPACT_BREVO_KEY) !== '' ? 'config' : '')]],
             'campaigns' => camp_list(),
