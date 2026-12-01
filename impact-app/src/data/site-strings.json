@@ -1,0 +1,1502 @@
+{
+ "brand": [
+  "Défi Impact",
+  "تحدي الأثر",
+  "Impact Challenge"
+ ],
+ "a.nav": [
+  "Navigation",
+  "التنقل",
+  "Navigation"
+ ],
+ "a.lang": [
+  "Langue",
+  "اللغة",
+  "Language"
+ ],
+ "a.close": [
+  "Fermer",
+  "إغلاق",
+  "Close"
+ ],
+ "nav.how": [
+  "Comment ça marche",
+  "كيف يعمل",
+  "How it works"
+ ],
+ "nav.uni": [
+  "Univers",
+  "العوالم",
+  "Worlds"
+ ],
+ "nav.wall": [
+  "Le mur",
+  "الجدار",
+  "The wall"
+ ],
+ "nav.results": [
+  "Mon résultat",
+  "نتيجتي",
+  "My result"
+ ],
+ "nav.world": [
+  "Impact mondial",
+  "الأثر العالمي",
+  "World impact"
+ ],
+ "nav.allq": [
+  "Toutes les questions",
+  "كل الأسئلة",
+  "All questions"
+ ],
+ "qd.page": [
+  "Lire la page de cette question",
+  "صفحة هذا السؤال",
+  "Open this question's page"
+ ],
+ "hero.kicker": [
+  "Le défi des expériences positives",
+  "تحدّي التجارب الإيجابية",
+  "The positive experiences challenge"
+ ],
+ "hero.title": [
+  "Votre vie en <em>{n} impacts</em>.",
+  "حياتك في <em>{n} أثر</em>.",
+  "Your life in <em>{n} impacts</em>."
+ ],
+ "hero.title.few": [
+  "Votre vie en <em>{n} impacts</em>.",
+  "حياتك في <em>{n} آثار</em>.",
+  "Your life in <em>{n} impacts</em>."
+ ],
+ "hero.title.many": [
+  "Votre vie en <em>{n} impacts</em>.",
+  "حياتك في <em>{n} أثراً</em>.",
+  "Your life in <em>{n} impacts</em>."
+ ],
+ "hero.sub": [
+  "Question après question, dites si chaque expérience a eu sur vous un impact négatif, aucun impact ou un impact positif. Puis racontez vos impacts positifs : ils deviendront l'inspiration de ceux qui ont vécu l'inverse.",
+  "سؤالاً بعد سؤال، أخبرنا إن كانت كل تجربة قد تركت فيك أثراً سلبياً أو لم تترك أي أثر أو تركت أثراً إيجابياً. ثم احكِ آثارك الإيجابية: ستصبح مصدر إلهام لمن عاشوا العكس.",
+  "Question by question, tell us whether each experience had a negative impact, no impact or a positive impact on you. Then share your positive impacts: they will inspire those who lived the opposite."
+ ],
+ "hero.cta": [
+  "Relever le défi",
+  "خُض التحدي",
+  "Take the challenge"
+ ],
+ "hero.resume": [
+  "Reprendre le défi",
+  "واصل التحدي",
+  "Resume the challenge"
+ ],
+ "hero.how": [
+  "Comment ça marche",
+  "كيف يعمل؟",
+  "How it works"
+ ],
+ "hero.progress": [
+  "Vous avez répondu à <b>{n}</b> questions sur {t}.",
+  "أجبت عن <b>{n}</b> من أصل {t}.",
+  "You've answered <b>{n}</b> of {t} questions."
+ ],
+ "stat.participants": [
+  "participants",
+  "مشارك",
+  "participants"
+ ],
+ "stat.answers": [
+  "réponses données",
+  "إجابة",
+  "answers given"
+ ],
+ "stat.stories": [
+  "impacts positifs partagés",
+  "أثر إيجابي تمّت مشاركته",
+  "positive impacts shared"
+ ],
+ "stat.participants.1": [
+  "participant",
+  "مشارك",
+  "participant"
+ ],
+ "stat.answers.1": [
+  "réponse donnée",
+  "إجابة",
+  "answer given"
+ ],
+ "stat.stories.1": [
+  "impact positif partagé",
+  "أثر إيجابي تمّت مشاركته",
+  "positive impact shared"
+ ],
+ "stat.countries": [
+  "pays",
+  "بلد",
+  "countries"
+ ],
+ "stat.countries.1": [
+  "pays",
+  "بلد",
+  "country"
+ ],
+ "qod.badge": [
+  "Question du jour",
+  "سؤال اليوم",
+  "Question of the day"
+ ],
+ "qod.foot": [
+  "Répondez pour lancer le défi — sans inscription.",
+  "أجب لتبدأ التحدي — دون تسجيل.",
+  "Answer to start the challenge — no sign-up needed."
+ ],
+ "qod.done": [
+  "Réponse enregistrée.",
+  "تم حفظ إجابتك.",
+  "Answer saved."
+ ],
+ "qod.continue": [
+  "Continuer le défi",
+  "مواصلة التحدي",
+  "Continue the challenge"
+ ],
+ "ans.neg": [
+  "Impact négatif",
+  "أثر سلبي",
+  "Negative impact"
+ ],
+ "ans.none": [
+  "Aucun impact",
+  "بلا أثر",
+  "No impact"
+ ],
+ "ans.pos": [
+  "Impact positif",
+  "أثر إيجابي",
+  "Positive impact"
+ ],
+ "ans.neg.s": [
+  "Négatif",
+  "سلبي",
+  "Negative"
+ ],
+ "ans.none.s": [
+  "Aucun",
+  "بلا أثر",
+  "None"
+ ],
+ "ans.pos.s": [
+  "Positif",
+  "إيجابي",
+  "Positive"
+ ],
+ "cat.all": [
+  "Tout",
+  "الكل",
+  "All"
+ ],
+ "cat.perso": [
+  "Personnel",
+  "شخصي",
+  "Personal"
+ ],
+ "cat.social": [
+  "Social",
+  "اجتماعي",
+  "Social"
+ ],
+ "cat.pro": [
+  "Professionnel",
+  "مهني",
+  "Professional"
+ ],
+ "cat.perso.d": [
+  "Santé, épreuves, habitudes, passions : ce qui vous a construit de l'intérieur.",
+  "الصحة، المحن، العادات، الشغف: ما بناك من الداخل.",
+  "Health, hardships, habits, passions: what shaped you from within."
+ ],
+ "cat.social.d": [
+  "Famille, amitiés, rencontres, entraide : ce que les autres ont changé en vous.",
+  "العائلة، الصداقات، اللقاءات، التضامن: ما غيّره الآخرون فيك.",
+  "Family, friendships, encounters, solidarity: what others changed in you."
+ ],
+ "cat.pro.d": [
+  "Études, emplois, échecs, réussites : ce que le travail a fait de vous.",
+  "الدراسة، الوظائف، الإخفاقات، النجاحات: ما صنعه العمل منك.",
+  "Studies, jobs, failures, successes: what work made of you."
+ ],
+ "cat.count": [
+  "{n} questions",
+  "{n} سؤال",
+  "{n} questions"
+ ],
+ "cat.count.one": [
+  "{n} question",
+  "سؤال واحد",
+  "{n} question"
+ ],
+ "cat.count.two": [
+  "{n} questions",
+  "سؤالان",
+  "{n} questions"
+ ],
+ "cat.count.few": [
+  "{n} questions",
+  "{n} أسئلة",
+  "{n} questions"
+ ],
+ "cat.count.many": [
+  "{n} questions",
+  "{n} سؤالاً",
+  "{n} questions"
+ ],
+ "cat.progress": [
+  "{a} / {n} répondues",
+  "{a} / {n} تمّت الإجابة",
+  "{a} / {n} answered"
+ ],
+ "cat.start": [
+  "Commencer",
+  "ابدأ",
+  "Start"
+ ],
+ "cat.continue": [
+  "Continuer",
+  "واصل",
+  "Continue"
+ ],
+ "cat.review": [
+  "Revoir mes réponses",
+  "راجع إجاباتي",
+  "Review my answers"
+ ],
+ "how.kicker": [
+  "Comment ça marche",
+  "كيف يعمل التحدي",
+  "How it works"
+ ],
+ "how.title": [
+  "Trois gestes. Des <em>ondes positives</em> qui se propagent.",
+  "ثلاث خطوات… و<em>موجات إيجابية</em> تنتشر.",
+  "Three steps. <em>Positive ripples</em> that spread."
+ ],
+ "how.1.t": [
+  "Répondez",
+  "أجب",
+  "Answer"
+ ],
+ "how.1.p": [
+  "{q}, une à la fois. Trois réponses possibles : négatif, aucun, positif. Passez celles qui ne vous concernent pas.",
+  "{q}، واحداً تلو الآخر. ثلاث إجابات ممكنة: سلبي، بلا أثر، إيجابي. وتجاوز ما لا يعنيك.",
+  "{q}, one at a time. Three possible answers: negative, none, positive. Skip the ones that don't apply to you."
+ ],
+ "how.2.t": [
+  "Voyez votre résultat",
+  "اكتشف نتيجتك",
+  "See your result"
+ ],
+ "how.2.p": [
+  "À tout moment, « Voir mon résultat » révèle votre empreinte : la mosaïque de tous vos impacts.",
+  "في أي لحظة، يكشف زر «عرض نتيجتي» بصمتك: فسيفساء كل آثارك.",
+  "At any time, “See my result” reveals your footprint: a mosaic of all your impacts."
+ ],
+ "how.3.t": [
+  "Partagez, inspirez",
+  "شارك وألهِم",
+  "Share & inspire"
+ ],
+ "how.3.p": [
+  "Racontez vos impacts positifs. Sur vos réponses négatives, découvrez comment d'autres ont transformé la même expérience.",
+  "احكِ آثارك الإيجابية. وعلى إجاباتك السلبية، اكتشف كيف حوّل الآخرون التجربة نفسها.",
+  "Tell your positive impacts. On your negative answers, discover how others transformed the very same experience."
+ ],
+ "uni.kicker": [
+  "Trois univers",
+  "ثلاثة عوالم",
+  "Three worlds"
+ ],
+ "uni.title": [
+  "Par où voulez-vous <em>commencer</em> ?",
+  "من أين تريد أن <em>تبدأ</em>؟",
+  "Where would you like to <em>start</em>?"
+ ],
+ "wall.kicker": [
+  "Le mur des impacts",
+  "جدار الآثار",
+  "The impact wall"
+ ],
+ "wall.title": [
+  "Ils ont transformé une expérience en <em>force</em>.",
+  "حوّلوا تجربة إلى <em>قوة</em>.",
+  "They turned an experience into <em>strength</em>."
+ ],
+ "wall.sub": [
+  "Les derniers impacts positifs partagés par les participants.",
+  "آخر الآثار الإيجابية التي شاركها المشاركون.",
+  "The latest positive impacts shared by participants."
+ ],
+ "wall.more": [
+  "Voir plus",
+  "عرض المزيد",
+  "See more"
+ ],
+ "wall.empty": [
+  "Le mur attend ses premiers récits. Relevez le défi et soyez le premier à inspirer les autres !",
+  "الجدار ينتظر قصصه الأولى. خُض التحدي وكن أول من يُلهم الآخرين!",
+  "The wall is waiting for its first stories. Take the challenge and be the first to inspire others!"
+ ],
+ "wall.offline": [
+  "Le mur des récits s'affichera ici une fois le site en ligne.",
+  "سيظهر جدار القصص هنا بمجرد تشغيل الموقع.",
+  "The story wall will appear here once the site is online."
+ ],
+ "story.impact": [
+  "Son impact positif",
+  "أثرها الإيجابي",
+  "Its positive impact"
+ ],
+ "story.anon": [
+  "Anonyme",
+  "مجهول",
+  "Anonymous"
+ ],
+ "story.report": [
+  "Signaler",
+  "إبلاغ",
+  "Report"
+ ],
+ "story.report.confirm": [
+  "Signaler ce récit comme inapproprié ?",
+  "الإبلاغ عن هذه القصة كمحتوى غير لائق؟",
+  "Report this story as inappropriate?"
+ ],
+ "story.reported": [
+  "Merci, le récit a été signalé.",
+  "شكراً، تم الإبلاغ عن القصة.",
+  "Thanks, the story has been reported."
+ ],
+ "story.more": [
+  "Lire la suite",
+  "اقرأ المزيد",
+  "Read more"
+ ],
+ "join.kicker": [
+  "Gardez le fil",
+  "ابقَ على اتصال",
+  "Stay in the loop"
+ ],
+ "join.title": [
+  "Créez votre compte : votre résultat se <em>sauvegarde tout seul</em>.",
+  "أنشئ حسابك: نتيجتك <em>تُحفظ تلقائياً</em>.",
+  "Create your account: your result <em>saves itself</em>."
+ ],
+ "join.1": [
+  "Sauvegarde automatique de vos réponses et de vos récits, sur tous vos appareils.",
+  "حفظ تلقائي لإجاباتك وقصصك على كل أجهزتك.",
+  "Automatic saving of your answers and stories, on all your devices."
+ ],
+ "join.2": [
+  "La question du jour dans votre boîte mail — répondez en un clic.",
+  "سؤال اليوم في بريدك الإلكتروني — أجب بنقرة واحدة.",
+  "The question of the day in your inbox — answer in one click."
+ ],
+ "join.3": [
+  "Les impacts positifs des autres sur vos réponses difficiles, directement par email.",
+  "الآثار الإيجابية للآخرين على إجاباتك الصعبة، مباشرة عبر البريد.",
+  "Other people's positive impacts on your difficult answers, straight to your inbox."
+ ],
+ "join.cta": [
+  "Créer mon compte gratuit",
+  "أنشئ حسابي المجاني",
+  "Create my free account"
+ ],
+ "join.login": [
+  "J'ai déjà un compte",
+  "لديّ حساب بالفعل",
+  "I already have an account"
+ ],
+ "join.in.title": [
+  "Vous êtes connecté, {name}.",
+  "أنت متصل يا {name}.",
+  "You're signed in, {name}."
+ ],
+ "join.in.p": [
+  "Vos réponses et vos récits sont sauvegardés automatiquement. Gérez vos emails de rappel à tout moment.",
+  "إجاباتك وقصصك تُحفظ تلقائياً. يمكنك إدارة رسائل التذكير في أي وقت.",
+  "Your answers and stories are saved automatically. Manage your reminder emails at any time."
+ ],
+ "join.in.cta": [
+  "Gérer mes emails",
+  "إدارة رسائلي",
+  "Manage my emails"
+ ],
+ "ft.tag": [
+  "Le défi des expériences positives.",
+  "تحدّي التجارب الإيجابية.",
+  "The positive experiences challenge."
+ ],
+ "ft.by": [
+  "Un projet de",
+  "مشروع من إعداد",
+  "A project by"
+ ],
+ "ft.privacy": [
+  "Vos réponses sont anonymes. Seuls les récits que vous choisissez de publier sont visibles par les autres ; pour l'impact mondial, seul votre pays est estimé, à partir du fuseau horaire.",
+  "إجاباتك مجهولة الهوية. وحدها القصص التي تختار نشرها يراها الآخرون؛ ولأجل الأثر العالمي، يُقدَّر بلدك فقط انطلاقاً من المنطقة الزمنية.",
+  "Your answers are anonymous. Only the stories you choose to publish are visible to others; for world impact, only your country is estimated, from your time zone."
+ ],
+ "qz.results": [
+  "Voir mon résultat",
+  "عرض نتيجتي",
+  "See my result"
+ ],
+ "qz.prev": [
+  "Précédente",
+  "السابق",
+  "Previous"
+ ],
+ "qz.skip": [
+  "Passer",
+  "تخطَّ",
+  "Skip"
+ ],
+ "qz.of": [
+  "Question <b>{i}</b> / {n}",
+  "السؤال <b>{i}</b> / {n}",
+  "Question <b>{i}</b> / {n}"
+ ],
+ "qz.hint.keys": [
+  "Clavier : 1 · 2 · 3 ou ← ↑ →",
+  "لوحة المفاتيح: 1 · 2 · 3 أو الأسهم",
+  "Keyboard: 1 · 2 · 3 or ← ↑ →"
+ ],
+ "qz.hint.swipe": [
+  "Glissez la carte vers une réponse",
+  "اسحب البطاقة نحو إجابة",
+  "Swipe the card towards an answer"
+ ],
+ "qz.same": [
+  "<b>{p} %</b> des participants ont aussi répondu « {a} ».",
+  "<b>{p}%</b> من المشاركين أجابوا أيضاً «{a}».",
+  "<b>{p}%</b> of participants also answered “{a}”."
+ ],
+ "qz.first": [
+  "Vous faites partie des premiers à répondre à cette question.",
+  "أنت من أوائل من أجابوا عن هذا السؤال.",
+  "You're among the first to answer this question."
+ ],
+ "qz.posToast": [
+  "Bel impact ! Vous pourrez le raconter dans votre résultat.",
+  "أثر جميل! يمكنك أن ترويه في نتيجتك.",
+  "Great impact! You can tell its story in your result."
+ ],
+ "qz.nudge": [
+  "Déjà {n} réponses ! Créez un compte pour ne rien perdre et recevoir la question du jour.",
+  "لقد أجبت عن {n} من الأسئلة! أنشئ حساباً كي لا تفقد شيئاً ولتصلك أسئلة اليوم.",
+  "{n} answers already! Create an account so you don't lose anything and get the question of the day."
+ ],
+ "qz.done.t": [
+  "Série terminée !",
+  "أتممت السلسلة!",
+  "Series complete!"
+ ],
+ "qz.done.p": [
+  "Vous avez répondu à toutes les questions de cette série. Découvrez votre empreinte et racontez vos expériences positives.",
+  "أجبت عن كل أسئلة هذه السلسلة. اكتشف بصمتك واروِ تجاربك الإيجابية.",
+  "You've answered every question in this series. Discover your footprint and tell your positive experiences."
+ ],
+ "qz.end.t": [
+  "Fin de la série",
+  "نهاية السلسلة",
+  "End of the series"
+ ],
+ "qz.end.p": [
+  "Il vous reste {n} question(s) passée(s). Vous pouvez y revenir quand vous voulez.",
+  "بقي {n} من الأسئلة التي تخطّيتها. يمكنك العودة إليها متى شئت.",
+  "You have {n} skipped question(s) left. You can come back to them anytime."
+ ],
+ "qz.done.back": [
+  "Revenir aux questions passées",
+  "العودة إلى الأسئلة المتخطّاة",
+  "Back to skipped questions"
+ ],
+ "qz.done.other": [
+  "Explorer un autre univers",
+  "استكشف عالماً آخر",
+  "Explore another world"
+ ],
+ "rs.kicker": [
+  "Mon résultat",
+  "نتيجتي",
+  "My result"
+ ],
+ "rs.title": [
+  "Votre empreinte d'<em>impact</em>",
+  "بصمة <em>أثرك</em>",
+  "Your <em>impact</em> footprint"
+ ],
+ "rs.answered": [
+  "{n} questions répondues sur {t}",
+  "الأسئلة المُجاب عنها: {n} من {t}",
+  "{n} of {t} questions answered"
+ ],
+ "rs.continue": [
+  "Continuer le défi",
+  "مواصلة التحدي",
+  "Continue the challenge"
+ ],
+ "rs.share": [
+  "Partager",
+  "مشاركة",
+  "Share"
+ ],
+ "rs.restart": [
+  "Recommencer",
+  "البدء من جديد",
+  "Start over"
+ ],
+ "rs.restart.confirm": [
+  "Effacer toutes vos réponses et recommencer le défi ? Vos récits publiés sont conservés.",
+  "مسح كل إجاباتك والبدء من جديد؟ ستبقى قصصك المنشورة محفوظة.",
+  "Erase all your answers and start over? Your published stories are kept."
+ ],
+ "rs.share.text": [
+  "J'ai relevé le défi Impact : {p} % de mes expériences ont eu un impact positif sur ma vie. Et vous ?",
+  "خضت تحدي الأثر: {p}% من تجاربي تركت أثراً إيجابياً في حياتي. وأنت؟",
+  "I took the Impact Challenge: {p}% of my experiences had a positive impact on my life. What about you?"
+ ],
+ "share.invite": [
+  "Relevez le défi Impact : {q} sur votre vie, et des expériences positives à partager.",
+  "خُض تحدي الأثر: {q} عن حياتك، وتجارب إيجابية تشاركها.",
+  "Take the Impact Challenge: {q} about your life, and positive experiences to share."
+ ],
+ "share.copied": [
+  "Lien copié dans le presse-papiers.",
+  "تم نسخ الرابط.",
+  "Link copied to clipboard."
+ ],
+ "rs.pos.label": [
+  "positif",
+  "إيجابي",
+  "positive"
+ ],
+ "rs.mosaic": [
+  "Votre mosaïque",
+  "فسيفساؤك",
+  "Your mosaic"
+ ],
+ "rs.mosaic.hint": [
+  "une case par question, touchez-en une pour y aller.",
+  "مربّع لكل سؤال، المسه للانتقال إليه.",
+  "one tile per question, tap one to jump to it."
+ ],
+ "rs.save.t": [
+  "Votre résultat n'est enregistré que sur cet appareil.",
+  "نتيجتك محفوظة على هذا الجهاز فقط.",
+  "Your result is only stored on this device."
+ ],
+ "rs.save.p": [
+  "Créez un compte pour le sauvegarder automatiquement et recevoir la question du jour.",
+  "أنشئ حساباً لحفظها تلقائياً وتلقّي سؤال اليوم.",
+  "Create an account to save it automatically and receive the question of the day."
+ ],
+ "rs.saved": [
+  "Sauvegardé automatiquement dans votre compte",
+  "محفوظة تلقائياً في حسابك",
+  "Saved automatically to your account"
+ ],
+ "rs.empty": [
+  "Vous n'avez encore répondu à aucune question.",
+  "لم تُجب عن أي سؤال بعد.",
+  "You haven't answered any question yet."
+ ],
+ "rs.empty.filter": [
+  "Aucune réponse dans ce filtre.",
+  "لا توجد إجابات في هذا التصنيف.",
+  "No answers in this filter."
+ ],
+ "rs.change": [
+  "Votre réponse",
+  "إجابتك",
+  "Your answer"
+ ],
+ "read.high": [
+  "Vous avez l'art de transformer vos expériences en force. Vos récits peuvent éclairer ceux qui traversent encore la tempête.",
+  "لديك موهبة تحويل تجاربك إلى قوة. قد تنير قصصك طريق من لا يزال يعبر العاصفة.",
+  "You have a knack for turning experiences into strength. Your stories could light the way for those still in the storm."
+ ],
+ "read.mid": [
+  "Un bel équilibre : vos épreuves côtoient vos réussites. Racontez vos impacts positifs et découvrez comment d'autres ont vécu vos moments difficiles.",
+  "توازن جميل: محنك تجاور نجاحاتك. احكِ آثارك الإيجابية واكتشف كيف عاش الآخرون لحظاتك الصعبة.",
+  "A fine balance: your hardships sit alongside your successes. Tell your positive impacts and see how others lived through your difficult moments."
+ ],
+ "read.low": [
+  "Votre parcours a connu des passages rudes. Sur chacune de ces réponses, d'autres participants racontent comment ils ont transformé la même expérience : laissez-vous inspirer.",
+  "عرف مسارك محطات قاسية. في كل واحدة من هذه الإجابات، يروي مشاركون آخرون كيف حوّلوا التجربة نفسها: دعها تلهمك.",
+  "Your path has had some rough stretches. On each of those answers, other participants tell how they transformed the very same experience — let them inspire you."
+ ],
+ "read.none": [
+  "Répondez à quelques questions de plus pour révéler votre empreinte.",
+  "أجب عن بضعة أسئلة أخرى لتكشف بصمتك.",
+  "Answer a few more questions to reveal your footprint."
+ ],
+ "st.title": [
+  "Racontez cet impact positif",
+  "احكِ هذا الأثر الإيجابي",
+  "Tell this positive impact"
+ ],
+ "st.exp.ph": [
+  "Que s'est-il passé ? Dans quel contexte ?",
+  "ماذا حدث؟ وفي أي سياق؟",
+  "What happened? In what context?"
+ ],
+ "st.imp": [
+  "Comment vous a-t-elle impacté positivement ?",
+  "كيف أثّرت فيك إيجابياً؟",
+  "How did it impact you positively?"
+ ],
+ "st.imp.ph": [
+  "Ce que vous avez appris, gagné, changé…",
+  "ما تعلّمته، ما كسبته، ما تغيّر فيك…",
+  "What you learned, gained, changed…"
+ ],
+ "st.name.ph": [
+  "Votre prénom",
+  "اسمك",
+  "Your first name"
+ ],
+ "st.anon": [
+  "Rester anonyme",
+  "البقاء مجهول الهوية",
+  "Stay anonymous"
+ ],
+ "st.public": [
+  "Partager avec la communauté pour inspirer les autres",
+  "المشاركة مع المجتمع لإلهام الآخرين",
+  "Share with the community to inspire others"
+ ],
+ "st.publish": [
+  "Publier mon impact",
+  "نشر أثري",
+  "Publish my impact"
+ ],
+ "st.publishAuth": [
+  "Créer un compte et publier",
+  "إنشاء حساب ونشر القصة",
+  "Create an account and publish"
+ ],
+ "st.authNote": [
+  "Un compte est nécessaire pour partager une expérience : il protège la communauté. Votre texte est gardé en attendant.",
+  "يلزم حساب لمشاركة تجربة: هذا يحمي المجتمع. يبقى نصّك محفوظاً في الأثناء.",
+  "An account is needed to share an experience: it protects the community. Your text is kept in the meantime."
+ ],
+ "st.savePrivate": [
+  "Enregistrer pour moi",
+  "حفظ لنفسي",
+  "Save for myself"
+ ],
+ "st.cancel": [
+  "Annuler",
+  "إلغاء",
+  "Cancel"
+ ],
+ "st.min": [
+  "Encore quelques mots ({n} caractères minimum).",
+  "بضع كلمات أخرى ({n} حرفاً على الأقل).",
+  "A few more words ({n} characters minimum)."
+ ],
+ "st.edit": [
+  "Modifier",
+  "تعديل",
+  "Edit"
+ ],
+ "st.delete": [
+  "Supprimer",
+  "حذف",
+  "Delete"
+ ],
+ "st.delete.confirm": [
+  "Supprimer définitivement ce récit ?",
+  "حذف هذه القصة نهائياً؟",
+  "Delete this story permanently?"
+ ],
+ "st.status.published": [
+  "Publié",
+  "منشورة",
+  "Published"
+ ],
+ "st.status.pending": [
+  "En attente de validation",
+  "في انتظار المراجعة",
+  "Awaiting review"
+ ],
+ "st.status.private": [
+  "Privé, visible par vous seul",
+  "خاصة، لا يراها غيرك",
+  "Private, only you can see it"
+ ],
+ "st.status.hidden": [
+  "Masqué par la modération",
+  "مخفية من قِبل الإشراف",
+  "Hidden by moderation"
+ ],
+ "st.sent": [
+  "Merci ! Votre impact inspire déjà la communauté.",
+  "شكراً! أثرك يُلهم المجتمع منذ الآن.",
+  "Thank you! Your impact is already inspiring the community."
+ ],
+ "st.sentPending": [
+  "Merci ! Votre récit sera publié après une rapide vérification.",
+  "شكراً! ستُنشر قصتك بعد مراجعة سريعة.",
+  "Thank you! Your story will be published after a quick review."
+ ],
+ "st.sentPrivate": [
+  "Récit enregistré, visible par vous seul.",
+  "تم حفظ القصة، ولا يراها غيرك.",
+  "Story saved, visible only to you."
+ ],
+ "st.deleted": [
+  "Récit supprimé.",
+  "تم حذف القصة.",
+  "Story deleted."
+ ],
+ "st.yours": [
+  "Votre récit",
+  "قصتك",
+  "Your story"
+ ],
+ "ot.title": [
+  "Ce que d'autres en ont tiré de positif",
+  "ما استخلصه الآخرون من إيجابيات",
+  "What others took from it positively"
+ ],
+ "ot.more": [
+  "Voir plus ({n})",
+  "عرض المزيد ({n})",
+  "See more ({n})"
+ ],
+ "ot.end": [
+  "Vous avez tout vu pour le moment.",
+  "لقد اطّلعت على كل القصص حالياً.",
+  "You've seen everything for now."
+ ],
+ "ot.empty": [
+  "Personne n'a encore partagé d'impact positif sur ce sujet. Revenez bientôt, ou invitez vos proches à relever le défi.",
+  "لم يشارك أحد بعد أثراً إيجابياً حول هذا الموضوع. عُد قريباً، أو ادعُ أحبّاءك لخوض التحدي.",
+  "No one has shared a positive impact on this topic yet. Come back soon, or invite your friends to take the challenge."
+ ],
+ "ot.invite": [
+  "Inviter au défi",
+  "ادعُ إلى التحدي",
+  "Invite to the challenge"
+ ],
+ "ot.offline": [
+  "Les récits de la communauté s'afficheront ici une fois le site en ligne.",
+  "ستظهر قصص المجتمع هنا بمجرد تشغيل الموقع.",
+  "Community stories will appear here once the site is online."
+ ],
+ "au.signup": [
+  "Créer un compte",
+  "إنشاء حساب",
+  "Create an account"
+ ],
+ "au.login": [
+  "Se connecter",
+  "تسجيل الدخول",
+  "Sign in"
+ ],
+ "au.intro": [
+  "Votre résultat actuel sera automatiquement rattaché à votre compte.",
+  "ستُربط نتيجتك الحالية بحسابك تلقائياً.",
+  "Your current result will be attached to your account automatically."
+ ],
+ "au.toPublish": [
+  "Créez votre compte, ou connectez-vous : votre expérience sera publiée juste après.",
+  "أنشئ حسابك أو سجّل الدخول: ستُنشر تجربتك مباشرة بعد ذلك.",
+  "Create your account, or sign in: your experience will be published right after."
+ ],
+ "au.name": [
+  "Prénom",
+  "الاسم",
+  "First name"
+ ],
+ "au.email": [
+  "Adresse email",
+  "البريد الإلكتروني",
+  "Email address"
+ ],
+ "au.pass": [
+  "Mot de passe",
+  "كلمة المرور",
+  "Password"
+ ],
+ "au.pass.hint": [
+  "8 caractères minimum",
+  "8 أحرف على الأقل",
+  "At least 8 characters"
+ ],
+ "au.optDaily": [
+  "Recevoir la question du jour par email",
+  "تلقّي سؤال اليوم عبر البريد",
+  "Get the question of the day by email"
+ ],
+ "au.optDigest": [
+  "Recevoir les impacts positifs des autres sur mes réponses négatives",
+  "تلقّي الآثار الإيجابية للآخرين على إجاباتي السلبية",
+  "Get other people's positive impacts on my negative answers"
+ ],
+ "au.submit.signup": [
+  "Créer mon compte",
+  "إنشاء حسابي",
+  "Create my account"
+ ],
+ "au.submit.login": [
+  "Me connecter",
+  "دخول",
+  "Sign in"
+ ],
+ "au.forgot": [
+  "Mot de passe oublié ?",
+  "نسيت كلمة المرور؟",
+  "Forgot your password?"
+ ],
+ "au.forgot.t": [
+  "Mot de passe oublié",
+  "نسيت كلمة المرور",
+  "Forgot password"
+ ],
+ "au.forgot.p": [
+  "Indiquez votre adresse email : nous vous enverrons un lien pour choisir un nouveau mot de passe.",
+  "أدخل بريدك الإلكتروني: سنرسل لك رابطاً لاختيار كلمة مرور جديدة.",
+  "Enter your email address: we'll send you a link to choose a new password."
+ ],
+ "au.forgot.submit": [
+  "Envoyer le lien",
+  "إرسال الرابط",
+  "Send the link"
+ ],
+ "au.forgot.sent": [
+  "Si un compte existe pour cette adresse, un email vient de partir.",
+  "إذا كان هناك حساب بهذا العنوان، فقد أُرسلت إليه رسالة الآن.",
+  "If an account exists for this address, an email is on its way."
+ ],
+ "au.back": [
+  "Retour",
+  "رجوع",
+  "Back"
+ ],
+ "au.terms": [
+  "Désinscription en un clic dans chaque email. Vos réponses restent anonymes pour les autres participants.",
+  "إلغاء الاشتراك بنقرة واحدة في كل رسالة. تبقى إجاباتك مجهولة بالنسبة للمشاركين الآخرين.",
+  "One-click unsubscribe in every email. Your answers stay anonymous to other participants."
+ ],
+ "au.reset.t": [
+  "Nouveau mot de passe",
+  "كلمة مرور جديدة",
+  "New password"
+ ],
+ "au.reset.submit": [
+  "Enregistrer et me connecter",
+  "حفظ وتسجيل الدخول",
+  "Save and sign in"
+ ],
+ "au.reset.ok": [
+  "Mot de passe modifié, vous êtes connecté.",
+  "تم تغيير كلمة المرور وأنت الآن متصل.",
+  "Password changed, you're signed in."
+ ],
+ "au.welcome": [
+  "Bienvenue {name} ! Votre résultat est maintenant sauvegardé.",
+  "مرحباً {name}! نتيجتك محفوظة الآن.",
+  "Welcome {name}! Your result is now saved."
+ ],
+ "au.verifyHint": [
+  "Confirmez votre adresse via l'email reçu pour activer les rappels.",
+  "أكّد عنوانك عبر الرسالة التي وصلتك لتفعيل التذكيرات.",
+  "Confirm your address via the email we sent to turn on reminders."
+ ],
+ "au.hello": [
+  "Bon retour, {name} !",
+  "مرحباً بعودتك يا {name}!",
+  "Welcome back, {name}!"
+ ],
+ "au.verified": [
+  "Adresse confirmée, merci ! Les emails de rappel sont activés.",
+  "تم تأكيد العنوان، شكراً! رسائل التذكير مفعّلة الآن.",
+  "Address confirmed, thank you! Reminder emails are on."
+ ],
+ "au.verifyBad": [
+  "Ce lien de confirmation n'est plus valide.",
+  "رابط التأكيد هذا لم يعد صالحاً.",
+  "This confirmation link is no longer valid."
+ ],
+ "au.offline": [
+  "Les comptes seront disponibles une fois le site en ligne. En attendant, votre résultat reste enregistré sur cet appareil.",
+  "ستتوفر الحسابات بمجرد تشغيل الموقع. في الأثناء، تبقى نتيجتك محفوظة على هذا الجهاز.",
+  "Accounts will be available once the site is online. Meanwhile, your result stays saved on this device."
+ ],
+ "me.title": [
+  "Mon compte",
+  "حسابي",
+  "My account"
+ ],
+ "me.verified": [
+  "Adresse confirmée",
+  "العنوان مؤكَّد",
+  "Address confirmed"
+ ],
+ "me.unverified": [
+  "Adresse non confirmée : les emails de rappel partiront après confirmation.",
+  "العنوان غير مؤكَّد: ستُرسل رسائل التذكير بعد التأكيد.",
+  "Address not confirmed: reminder emails will start after confirmation."
+ ],
+ "me.resend": [
+  "Renvoyer l'email de confirmation",
+  "إعادة إرسال رسالة التأكيد",
+  "Resend confirmation email"
+ ],
+ "me.resent": [
+  "Email de confirmation envoyé.",
+  "تم إرسال رسالة التأكيد.",
+  "Confirmation email sent."
+ ],
+ "me.emails": [
+  "Emails de rappel",
+  "رسائل التذكير",
+  "Reminder emails"
+ ],
+ "me.lang": [
+  "Vos emails arrivent dans la langue du site : {l}.",
+  "تصلك الرسائل بلغة الموقع: {l}.",
+  "Your emails arrive in the site's language: {l}."
+ ],
+ "me.save": [
+  "Enregistrer",
+  "حفظ",
+  "Save"
+ ],
+ "me.saved": [
+  "Préférences enregistrées.",
+  "تم حفظ التفضيلات.",
+  "Preferences saved."
+ ],
+ "me.logout": [
+  "Se déconnecter",
+  "تسجيل الخروج",
+  "Sign out"
+ ],
+ "me.loggedout": [
+  "Vous êtes déconnecté.",
+  "تم تسجيل خروجك.",
+  "You're signed out."
+ ],
+ "me.delete": [
+  "Supprimer mon compte",
+  "حذف حسابي",
+  "Delete my account"
+ ],
+ "me.delete.p": [
+  "Vos réponses, vos récits, vos conversations et vos préférences seront définitivement effacés. Confirmez avec votre mot de passe.",
+  "ستُحذف إجاباتك وقصصك ومحادثاتك وتفضيلاتك نهائياً. أكّد بكلمة المرور.",
+  "Your answers, stories, conversations and preferences will be permanently erased. Confirm with your password."
+ ],
+ "me.delete.g": [
+  "Vos réponses, vos récits, vos conversations et vos préférences seront définitivement effacés.",
+  "ستُحذف إجاباتك وقصصك ومحادثاتك وتفضيلاتك نهائياً.",
+  "Your answers, stories, conversations and preferences will be permanently erased."
+ ],
+ "me.delete.confirm": [
+  "Supprimer définitivement votre compte ? Cette action est irréversible.",
+  "حذف حسابك نهائياً؟ لا يمكن التراجع عن ذلك.",
+  "Permanently delete your account? This can't be undone."
+ ],
+ "me.google": [
+  "Connexion avec Google activée",
+  "تسجيل الدخول عبر Google مفعّل",
+  "Google sign-in enabled"
+ ],
+ "me.delete.btn": [
+  "Supprimer définitivement",
+  "حذف نهائي",
+  "Delete permanently"
+ ],
+ "me.deleted": [
+  "Votre compte a été supprimé.",
+  "تم حذف حسابك.",
+  "Your account has been deleted."
+ ],
+ "err.network": [
+  "Connexion impossible. Vérifiez votre réseau et réessayez.",
+  "تعذّر الاتصال. تحقّق من شبكتك وأعد المحاولة.",
+  "Couldn't connect. Check your network and try again."
+ ],
+ "err.offline": [
+  "Service indisponible pour le moment.",
+  "الخدمة غير متاحة حالياً.",
+  "Service unavailable right now."
+ ],
+ "err.email_taken": [
+  "Un compte existe déjà avec cet email. Connectez-vous plutôt.",
+  "يوجد حساب بهذا البريد بالفعل. سجّل الدخول بدلاً من ذلك.",
+  "An account already exists with this email. Sign in instead."
+ ],
+ "err.bad_login": [
+  "Email ou mot de passe incorrect.",
+  "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+  "Incorrect email or password."
+ ],
+ "err.bad_email": [
+  "Adresse email invalide.",
+  "عنوان البريد الإلكتروني غير صالح.",
+  "Invalid email address."
+ ],
+ "err.weak_pass": [
+  "Mot de passe trop court (8 caractères minimum).",
+  "كلمة المرور قصيرة جداً (8 أحرف على الأقل).",
+  "Password too short (at least 8 characters)."
+ ],
+ "err.bad_name": [
+  "Indiquez votre prénom.",
+  "أدخل اسمك.",
+  "Please enter your first name."
+ ],
+ "err.rate": [
+  "Trop de tentatives. Réessayez dans quelques minutes.",
+  "محاولات كثيرة. أعد المحاولة بعد بضع دقائق.",
+  "Too many attempts. Try again in a few minutes."
+ ],
+ "err.bad_token": [
+  "Lien invalide ou expiré. Refaites une demande.",
+  "الرابط غير صالح أو منتهي الصلاحية. أعد الطلب.",
+  "Invalid or expired link. Please request a new one."
+ ],
+ "err.too_short": [
+  "Votre récit est un peu court : quelques mots de plus ?",
+  "قصتك قصيرة بعض الشيء: بضع كلمات أخرى؟",
+  "Your story is a bit short: a few more words?"
+ ],
+ "err.auth": [
+  "Session expirée, reconnectez-vous.",
+  "انتهت الجلسة، سجّل الدخول من جديد.",
+  "Session expired, please sign in again."
+ ],
+ "err.mail": [
+  "L'email n'a pas pu partir. Réessayez plus tard.",
+  "تعذّر إرسال الرسالة. أعد المحاولة لاحقاً.",
+  "The email couldn't be sent. Try again later."
+ ],
+ "err.generic": [
+  "Une erreur est survenue. Réessayez.",
+  "حدث خطأ. أعد المحاولة.",
+  "Something went wrong. Please try again."
+ ],
+ "err.login_required": [
+  "Créez un compte ou connectez-vous pour partager votre expérience.",
+  "أنشئ حساباً أو سجّل الدخول لمشاركة تجربتك.",
+  "Create an account or sign in to share your experience."
+ ],
+ "err.own": [
+  "C'est votre propre récit.",
+  "هذه قصتك أنت.",
+  "This is your own story."
+ ],
+ "err.no_dm": [
+  "L'auteur de ce récit ne peut pas recevoir de messages.",
+  "لا يمكن مراسلة كاتب هذه القصة.",
+  "The author of this story can't receive messages."
+ ],
+ "err.blocked": [
+  "Cette conversation est bloquée.",
+  "هذه المحادثة محظورة.",
+  "This conversation is blocked."
+ ],
+ "err.not_found": [
+  "Introuvable : ce contenu a peut-être été supprimé.",
+  "غير موجود: ربما حُذف هذا المحتوى.",
+  "Not found: this content may have been deleted."
+ ],
+ "err.use_google": [
+  "Ce compte a été créé avec Google : utilisez le bouton Google ci-dessus.",
+  "أُنشئ هذا الحساب عبر Google: استخدم زر Google في الأعلى.",
+  "This account was created with Google: use the Google button above."
+ ],
+ "err.google_bad": [
+  "La connexion avec Google a échoué. Réessayez.",
+  "فشل تسجيل الدخول عبر Google. أعد المحاولة.",
+  "Google sign-in failed. Please try again."
+ ],
+ "err.google_off": [
+  "La connexion avec Google n'est pas encore activée.",
+  "تسجيل الدخول عبر Google غير مفعّل بعد.",
+  "Google sign-in isn't enabled yet."
+ ],
+ "err.bad_amount": [
+  "Choisissez un montant entre 100 et 200 000 DA.",
+  "اختر مبلغاً بين 100 و200000 دج.",
+  "Choose an amount between 100 and 200,000 DZD."
+ ],
+ "err.bad_phone": [
+  "Numéro de téléphone invalide.",
+  "رقم الهاتف غير صالح.",
+  "Invalid phone number."
+ ],
+ "err.pay_off": [
+  "Le paiement par carte n'est pas disponible pour le moment.",
+  "الدفع بالبطاقة غير متاح حالياً.",
+  "Card payment isn't available right now."
+ ],
+ "err.pay_unavailable": [
+  "La plateforme de paiement ne répond pas. Réessayez dans un instant.",
+  "منصة الدفع لا تستجيب. أعد المحاولة بعد قليل.",
+  "The payment platform isn't responding. Try again in a moment."
+ ],
+ "nav.msg": [
+  "Messages",
+  "الرسائل",
+  "Messages"
+ ],
+ "nav.support": [
+  "Soutenir",
+  "ادعم التحدي",
+  "Support"
+ ],
+ "story.like": [
+  "J'aime",
+  "أعجبني",
+  "Like"
+ ],
+ "story.dislike": [
+  "Je n'aime pas",
+  "لم يعجبني",
+  "Dislike"
+ ],
+ "story.write": [
+  "Écrire à l'auteur",
+  "راسل الكاتب",
+  "Write to the author"
+ ],
+ "au.or": [
+  "ou",
+  "أو",
+  "or"
+ ],
+ "au.toWrite": [
+  "Créez votre compte, ou connectez-vous, pour écrire à l'auteur : seuls vous deux verrez la conversation.",
+  "أنشئ حسابك أو سجّل الدخول لمراسلة الكاتب: لن يرى المحادثة أحد سواكما.",
+  "Create your account, or sign in, to write to the author: only the two of you will see the conversation."
+ ],
+ "au.optMsg": [
+  "Être prévenu par email quand quelqu'un m'écrit",
+  "إعلامي عبر البريد عندما يراسلني أحد",
+  "Email me when someone writes to me"
+ ],
+ "au.optTips": [
+  "Conseils, paliers et nouvelles du défi",
+  "النصائح والمراحل وأخبار التحدي",
+  "Tips, milestones and challenge news"
+ ],
+ "au.optPro": [
+  "Emails de ma page pro (rapport mensuel)",
+  "رسائل صفحتي المهنية (التقرير الشهري)",
+  "My pro page emails (monthly report)"
+ ],
+ "w.title": [
+  "Ce que le <em>monde</em> a vécu.",
+  "ما عاشه <em>العالم</em>.",
+  "What the <em>world</em> has lived through."
+ ],
+ "w.sub": [
+  "Les réponses de tous les participants, réunies en temps réel : anonymes, agrégées, vivantes.",
+  "إجابات كل المشاركين، مجمّعة في الوقت الحقيقي: مجهولة الهوية، إجمالية، وحيّة.",
+  "Every participant's answers, gathered in real time: anonymous, aggregated, alive."
+ ],
+ "w.pulse": [
+  "Le pouls du monde",
+  "نبض العالم",
+  "The world's pulse"
+ ],
+ "w.pulse.p": [
+  "<b>{p}</b> des réponses décrivent un impact positif.",
+  "<b>{p}</b> من الإجابات تصف أثراً إيجابياً.",
+  "<b>{p}</b> of answers describe a positive impact."
+ ],
+ "w.you": [
+  "Vous et le monde",
+  "أنت والعالم",
+  "You and the world"
+ ],
+ "w.you.p": [
+  "Votre indice d'impact positif : <b>{me}</b>. Vous voyez le positif davantage que <b>{p}</b> des participants.",
+  "مؤشّر أثرك الإيجابي: <b>{me}</b>. ترى الجانب الإيجابي أكثر من <b>{p}</b> من المشاركين.",
+  "Your positive impact index: <b>{me}</b>. You see the positive side more than <b>{p}</b> of participants."
+ ],
+ "w.you.need": [
+  "Répondez à au moins 5 questions pour vous situer parmi les participants.",
+  "أجب عن 5 أسئلة على الأقل لتعرف موقعك بين المشاركين.",
+  "Answer at least 5 questions to see where you stand among participants."
+ ],
+ "w.you.few": [
+  "Pas encore assez de participants pour vous comparer. Revenez bientôt !",
+  "لا يوجد بعد عدد كافٍ من المشاركين للمقارنة. عُد قريباً!",
+  "Not enough participants to compare yet. Come back soon!"
+ ],
+ "w.hist": [
+  "Participants selon leur part d'impacts positifs",
+  "المشاركون حسب نسبة آثارهم الإيجابية",
+  "Participants by their share of positive impacts"
+ ],
+ "w.hist.you": [
+  "vous",
+  "أنت",
+  "you"
+ ],
+ "w.unis": [
+  "Dans les trois univers",
+  "في العوالم الثلاثة",
+  "Across the three worlds"
+ ],
+ "w.map": [
+  "La carte de toutes les expériences",
+  "خريطة كل التجارب",
+  "The map of every experience"
+ ],
+ "w.map.p": [
+  "Chaque case est une question, colorée selon les réponses du monde : du rouge (plutôt négatif) au vert (plutôt positif). Touchez une case pour la découvrir.",
+  "كل مربّع سؤال، ملوّن حسب إجابات العالم: من الأحمر (سلبي في الغالب) إلى الأخضر (إيجابي في الغالب). المس مربّعاً لاكتشافه.",
+  "Each tile is a question, coloured by the world's answers: from red (mostly negative) to green (mostly positive). Tap a tile to explore it."
+ ],
+ "w.legend.neg": [
+  "Plutôt négatif",
+  "سلبي غالباً",
+  "Mostly negative"
+ ],
+ "w.legend.pos": [
+  "Plutôt positif",
+  "إيجابي غالباً",
+  "Mostly positive"
+ ],
+ "w.legend.empty": [
+  "Pas encore de réponses",
+  "لا إجابات بعد",
+  "No answers yet"
+ ],
+ "w.top.pos": [
+  "Les plus positives",
+  "الأكثر إيجابية",
+  "The most positive"
+ ],
+ "w.top.neg": [
+  "Les plus difficiles",
+  "الأكثر صعوبة",
+  "The hardest"
+ ],
+ "w.top.split": [
+  "Celles qui divisent",
+  "الأكثر تبايناً في الآراء",
+  "The most divisive"
+ ],
+ "w.ranks.empty": [
+  "Les classements apparaîtront dès que les questions auront reçu quelques réponses.",
+  "ستظهر الترتيبات بمجرد أن تتلقّى الأسئلة بعض الإجابات.",
+  "Rankings will appear as soon as questions have received a few answers."
+ ],
+ "w.countries": [
+  "Le défi autour du monde",
+  "التحدي حول العالم",
+  "The challenge around the world"
+ ],
+ "w.countries.p": [
+  "Pays estimé à partir du fuseau horaire de chaque participant, jamais de son adresse IP.",
+  "يُقدَّر البلد انطلاقاً من المنطقة الزمنية لكل مشارك، لا من عنوان IP أبداً.",
+  "Country estimated from each participant's time zone, never from their IP address."
+ ],
+ "w.cta.t": [
+  "Ajoutez votre voix au monde.",
+  "أضف صوتك إلى العالم.",
+  "Add your voice to the world."
+ ],
+ "w.cta.p": [
+  "Chaque réponse rend la carte plus juste, chaque récit la rend plus inspirante.",
+  "كل إجابة تجعل الخريطة أدقّ، وكل قصة تجعلها أكثر إلهاماً.",
+  "Every answer makes the map more accurate, every story makes it more inspiring."
+ ],
+ "w.offline": [
+  "L'impact mondial s'affichera ici une fois le site en ligne.",
+  "سيظهر الأثر العالمي هنا بمجرد تشغيل الموقع.",
+  "World impact will appear here once the site is online."
+ ],
+ "w.empty": [
+  "Le monde n'a pas encore répondu. Soyez parmi les premiers !",
+  "لم يُجب العالم بعد. كن من الأوائل!",
+  "The world hasn't answered yet. Be among the first!"
+ ],
+ "w.answers": [
+  "{n} réponses",
+  "{n} إجابة",
+  "{n} answers"
+ ],
+ "w.answers.one": [
+  "{n} réponse",
+  "إجابة واحدة",
+  "{n} answer"
+ ],
+ "w.answers.two": [
+  "{n} réponses",
+  "إجابتان",
+  "{n} answers"
+ ],
+ "w.answers.few": [
+  "{n} réponses",
+  "{n} إجابات",
+  "{n} answers"
+ ],
+ "w.part": [
+  "{n} participants",
+  "{n} مشارك",
+  "{n} participants"
+ ],
+ "w.part.one": [
+  "{n} participant",
+  "مشارك واحد",
+  "{n} participant"
+ ],
+ "w.part.two": [
+  "{n} participants",
+  "مشاركان",
+  "{n} participants"
+ ],
+ "w.part.few": [
+  "{n} participants",
+  "{n} مشاركين",
+  "{n} participants"
+ ],
+ "w.part.many": [
+  "{n} participants",
+  "{n} مشاركاً",
+  "{n} participants"
+ ],
+ "w.stories": [
+  "{n} récits positifs",
+  "{n} قصة إيجابية",
+  "{n} positive stories"
+ ],
+ "w.stories.one": [
+  "{n} récit positif",
+  "قصة إيجابية واحدة",
+  "{n} positive story"
+ ],
+ "w.stories.two": [
+  "{n} récits positifs",
+  "قصتان إيجابيتان",
+  "{n} positive stories"
+ ],
+ "w.stories.few": [
+  "{n} récits positifs",
+  "{n} قصص إيجابية",
+  "{n} positive stories"
+ ],
+ "qd.answer": [
+  "Répondre à cette question",
+  "أجب عن هذا السؤال",
+  "Answer this question"
+ ],
+ "qd.mine": [
+  "Votre réponse : {a}",
+  "إجابتك: {a}",
+  "Your answer: {a}"
+ ],
+ "qd.see": [
+  "Voir dans mon résultat",
+  "عرض في نتيجتي",
+  "See in my result"
+ ],
+ "qd.none": [
+  "Pas encore de réponses à cette question : soyez le premier !",
+  "لا توجد إجابات عن هذا السؤال بعد: كن الأول!",
+  "No answers to this question yet: be the first!"
+ ],
+ "wt.title": [
+  "Et le reste du <em>monde</em> ?",
+  "وماذا عن بقية <em>العالم</em>؟",
+  "What about the rest of the <em>world</em>?"
+ ],
+ "wt.p": [
+  "Découvrez en direct comment tous les participants ont vécu ces expériences : les plus positives, les plus difficiles, et où vous vous situez.",
+  "اكتشف مباشرة كيف عاش كل المشاركين هذه التجارب: الأكثر إيجابية، والأصعب، وأين تقف أنت.",
+  "See live how all participants lived these experiences: the most positive, the hardest, and where you stand."
+ ],
+ "wt.cta": [
+  "Explorer l'impact mondial",
+  "استكشف الأثر العالمي",
+  "Explore world impact"
+ ],
+ "rs.more": [
+  "Afficher plus de réponses",
+  "عرض المزيد من الإجابات",
+  "Show more answers"
+ ],
+ "nav.pro": [
+  "Espace pro",
+  "الفضاء المهني",
+  "Pro space"
+ ],
+ "nav.pros": [
+  "Annuaire des pros",
+  "دليل المهنيين",
+  "Pro directory"
+ ],
+ "story.pro": [
+  "Pro",
+  "مهني",
+  "Pro"
+ ],
+ "ot.sub": [
+  "Recevez-la par email dès qu'une expérience positive est publiée.",
+  "استلمها بالبريد فور نشر تجربة إيجابية.",
+  "Get it by email as soon as a positive experience is published."
+ ],
+ "ot.sub.on": [
+  "Vous serez prévenu par email.",
+  "سيصلك تنبيه بالبريد.",
+  "You'll be notified by email."
+ ],
+ "err.pro_domain": [
+  "Choisissez votre domaine d'activité.",
+  "اختر مجال نشاطك.",
+  "Choose your field."
+ ],
+ "err.pro_pick": [
+  "Choisissez une question.",
+  "اختر سؤالاً.",
+  "Choose a question."
+ ],
+ "err.no_pro": [
+  "Créez d'abord votre page pro.",
+  "أنشئ صفحتك المهنية أولاً.",
+  "Create your pro page first."
+ ],
+ "err.pro_name": [
+  "Indiquez le nom de votre activité (2 caractères minimum).",
+  "أدخل اسم نشاطك (حرفان على الأقل).",
+  "Enter your business name (2 characters minimum)."
+ ],
+ "err.pro_web": [
+  "Adresse du site invalide.",
+  "عنوان الموقع غير صالح.",
+  "Invalid website address."
+ ],
+ "err.pro_too_many": [
+  "60 questions au maximum.",
+  "60 سؤالاً كحد أقصى.",
+  "60 questions maximum."
+ ],
+ "err.logo_big": [
+  "Image trop lourde (3 Mo maximum).",
+  "الصورة كبيرة جداً (3 ميغا كحد أقصى).",
+  "Image too large (3 MB max)."
+ ],
+ "err.logo_bad": [
+  "Format non reconnu : utilisez une image JPEG, PNG ou WebP.",
+  "صيغة غير معروفة: استعمل صورة JPEG أو PNG أو WebP.",
+  "Unrecognised format: use a JPEG, PNG or WebP image."
+ ]
+}

@@ -524,6 +524,20 @@ mutualisé doit encore **se faire une réputation** auprès de Gmail. Dans l'ord
 ceux-là (la liste des noms s'affiche si un nom est inconnu), `--lang=ar` ou `--lang=en` change la langue
 et `--domain=finance` le domaine de l'invitation pro.
 
+### 13. Application mobile (Android et iPhone)
+
+Le dossier `impact-app/` contient l'application native du défi (Expo / React Native, code source
+complet). Elle utilise ce même `api.php` : mêmes comptes, réponses, récits et statistiques. Elle n'est
+pas copiée sur le serveur (le déploiement ne copie que `impact/`). Mode d'emploi complet (essayer sur
+son téléphone avec Expo Go, fabriquer l'APK, publier sur Google Play et l'App Store) :
+[`impact-app/README.md`](impact-app/README.md).
+
+Côté serveur, l'application envoie `X-Impact-App: 1` ; après connexion, `api.php` lui renvoie un jeton
+de session (`token`) qu'elle garde dans le stockage chiffré du téléphone et renvoie dans l'en-tête
+`X-Impact-Token` à la place du cookie (le site, lui, ne reçoit jamais ce jeton). Les ouvertures de
+l'application apparaissent dans **Statistiques → Pages les plus vues → « Application mobile
+(ouvertures) »**, et les personnes dans l'application dans « en ligne en ce moment ».
+
 ## Stats Meta KPIs (`/metakpis/`)
 
 Extension Chrome pour Meta Ads Manager + son site, en français et en anglais.
