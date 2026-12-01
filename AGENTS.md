@@ -121,5 +121,8 @@ personal site have no automated suite: lint them and test by hand as the README 
 - `docs/PROJECT_CONTEXT.md` — purpose, architecture, stack, integrations, data, environment.
 - `docs/DECISIONS.md` — decisions and constraints with their reasons.
 - `docs/ROADMAP.md` — verified done / in progress / pending / blocked.
+- `docs/studioma-evolution.md` — Studioma evolution program: approved modules M1–M8, audit, order, acceptance
+  criteria, progress (read it before any Studioma module work); `docs/studioma-security.md` (permission model),
+  `docs/studioma-mcp-tools.md` (MCP inventory).
 - `docs/meta-app-review.md`, `docs/meta-real-test-checklist.md` — Marketing dashboard Meta app migration.
 - `CLAUDE.md` — Claude Code specifics (imports this file). `.claude/` — Claude Code hook (session context).
