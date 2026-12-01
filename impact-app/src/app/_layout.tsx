@@ -7,18 +7,46 @@ import { ReadexPro_400Regular } from '@expo-google-fonts/readex-pro/400Regular';
 import { ReadexPro_500Medium } from '@expo-google-fonts/readex-pro/500Medium';
 import { ReadexPro_700Bold } from '@expo-google-fonts/readex-pro/700Bold';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, useRouter, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import * as WebBrowser from 'expo-web-browser';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { I18nManager, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Toaster } from '@/components/layout';
+import { SITE_URL } from '@/lib/api';
+import { onNotificationTap } from '@/lib/push';
 import { AppProvider, useApp } from '@/lib/store';
 import { C } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// Le sens de lecture est géré par l'application (langue choisie), jamais par celle du téléphone :
+// dans Expo Go, un téléphone en arabe retournerait sinon toute l'interface une deuxième fois.
+if (Platform.OS !== 'web') {
+  if (I18nManager.isRTL) {
+    I18nManager.allowRTL(false);
+    I18nManager.forceRTL(false);
+  }
+  I18nManager.swapLeftAndRightInRTL(false);
+}
+
+/** Toucher une notification ouvre l'écran visé (ou, pour les messages, la page du site). */
+function NotificationRouter() {
+  const router = useRouter();
+  const { lang } = useApp();
+  useEffect(
+    () =>
+      onNotificationTap((target) => {
+        if (target.url) router.push(target.url as Href);
+        else if (target.web) WebBrowser.openBrowserAsync(SITE_URL + (lang === 'fr' ? '' : '?lang=' + lang) + '#' + target.web).catch(() => {});
+      }),
+    [router, lang],
+  );
+  return null;
+}
 
 function Root() {
   const { ready, rtl } = useApp();
@@ -49,6 +77,7 @@ function Root() {
         <Stack.Screen name="auth" options={{ presentation: 'modal' }} />
       </Stack>
       <Toaster />
+      <NotificationRouter />
     </View>
   );
 }

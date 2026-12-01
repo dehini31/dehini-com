@@ -52,6 +52,21 @@ const APP: Record<string, Row> = {
   'app.pass.confirm': ['Mot de passe pour confirmer', 'كلمة المرور للتأكيد', 'Password to confirm'],
   'app.google.note': ['Compte créé avec Google : dans l\'application, connectez-vous avec un mot de passe. Utilisez « Mot de passe oublié ? » pour en choisir un.', 'حساب أُنشئ عبر Google: في التطبيق، سجّل الدخول بكلمة مرور. استعمل «نسيت كلمة المرور؟» لاختيار واحدة.', 'Account created with Google: in the app, sign in with a password. Use “Forgot password?” to choose one.'],
   'app.restart.done': ['Vos réponses ont été effacées.', 'تم مسح إجاباتك.', 'Your answers have been cleared.'],
+  'nt.title': ['Notifications', 'الإشعارات', 'Notifications'],
+  'nt.p': ["Recevez la question du jour, et soyez prévenu d'un message, d'un j'aime ou d'une nouvelle expérience positive qui vous concerne.", 'استلم سؤال اليوم، وكن على علم برسالة أو إعجاب أو تجربة إيجابية جديدة تخصّك.', 'Get the question of the day, and be told about a message, a like or a new positive experience that concerns you.'],
+  'nt.on': ['Activer les notifications', 'تفعيل الإشعارات', 'Turn on notifications'],
+  'nt.off': ['Désactiver les notifications', 'إيقاف الإشعارات', 'Turn off notifications'],
+  'nt.daily': ['La question du jour', 'سؤال اليوم', 'The question of the day'],
+  'nt.activity': ["Messages, j'aime et nouvelles expériences positives", 'الرسائل والإعجابات والتجارب الإيجابية الجديدة', 'Messages, likes and new positive experiences'],
+  'nt.ok': ['Notifications activées.', 'تم تفعيل الإشعارات.', 'Notifications are on.'],
+  'nt.denied': ['Notifications refusées sur ce téléphone : autorisez-les dans ses réglages.', 'الإشعارات مرفوضة على هذا الهاتف: اسمح بها من إعداداته.', 'Notifications are blocked on this phone: allow them in its settings.'],
+  'nt.settings': ['Ouvrir les réglages', 'افتح الإعدادات', 'Open settings'],
+  'nt.unavailable': ["Les notifications marchent dans l'application installée (APK ou store), pas dans l'aperçu Expo Go sur Android.", 'تعمل الإشعارات في التطبيق المثبّت (APK أو المتجر)، وليس في معاينة Expo Go على أندرويد.', 'Notifications work in the installed app (APK or store), not in the Expo Go preview on Android.'],
+  'nt.unsupported': ['Les notifications ne sont disponibles que sur un téléphone.', 'الإشعارات متاحة على الهاتف فقط.', 'Notifications are only available on a phone.'],
+  'nt.ask.t': ['Recevoir la question du jour ?', 'هل تريد استلام سؤال اليوم؟', 'Get the question of the day?'],
+  'nt.ask.p': ["Une notification par jour, et une alerte quand quelqu'un vous écrit ou aime votre récit. Vous réglez tout dans Compte.", 'إشعار واحد في اليوم، وتنبيه عندما يكتب لك أحدهم أو يُعجَب بقصتك. يمكنك ضبط كل شيء من «حسابي».', 'One notification a day, and an alert when someone writes to you or likes your story. You set it all in Account.'],
+  'nt.later': ['Plus tard', 'لاحقاً', 'Later'],
+  'nt.token': ['Identifiant de ce téléphone (pour un test)', 'معرّف هذا الهاتف (للاختبار)', "This phone's ID (for testing)"],
 };
 
 const DICT: Record<string, string[]> = { ...(SITE as Record<string, string[]>), ...APP };

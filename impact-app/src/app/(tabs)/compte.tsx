@@ -6,6 +6,7 @@ import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { BrandMark, CatChip, LangSwitch } from '@/components/impact';
 import { ErrorText, Field, OfflineBanner, Page, SwitchRow } from '@/components/layout';
+import { NotificationsCard } from '@/components/Notifications';
 import { confirmBox } from '@/components/StoryCard';
 import { Btn, Card, Icon, Rich, Row, Txt, type IconName } from '@/components/ui';
 import { api, SITE_URL, type User } from '@/lib/api';
@@ -53,6 +54,8 @@ export default function Compte() {
       }>
       <OfflineBanner />
       {u ? <Account /> : <Join onSignup={() => router.push({ pathname: '/auth', params: { mode: 'signup' } })} onLogin={() => router.push({ pathname: '/auth', params: { mode: 'login' } })} />}
+
+      <NotificationsCard />
 
       <Card style={{ gap: 12 }}>
         <Row style={{ justifyContent: 'space-between' }}>

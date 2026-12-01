@@ -8,7 +8,7 @@ import { useApp } from '@/lib/store';
 import { C, R } from '@/lib/theme';
 import { onToast, type ToastMsg } from '@/lib/toast';
 
-import { Icon, Row, Txt, useFont } from './ui';
+import { Icon, isArabic, Row, Txt, useFont } from './ui';
 
 /** En-tête d'un écran secondaire : retour + titre. */
 export function Header({ title, right }: { title?: string; right?: ReactNode }) {
@@ -51,6 +51,9 @@ export function Page({ children, header, top = true, refresh, ...rest }: ScrollV
 
 export function Field({ label, hint, ...props }: TextInputProps & { label: string; hint?: string }) {
   const { rtl } = useApp();
+  // Le texte s'aligne selon ce qui est écrit (un récit en français dans l'interface arabe reste à gauche).
+  const v = typeof props.value === 'string' ? props.value : '';
+  const right = v.trim() ? isArabic(v) : rtl;
   const font = useFont();
   const [focus, setFocus] = useState(false);
   return (
@@ -71,7 +74,7 @@ export function Field({ label, hint, ...props }: TextInputProps & { label: strin
         }}
         style={[
           l.input,
-          { fontFamily: font('regular'), textAlign: rtl ? 'right' : 'left', borderColor: focus ? C.cobalt : C.paper200 },
+          { fontFamily: font('regular'), textAlign: right ? 'right' : 'left', writingDirection: right ? 'rtl' : 'ltr', borderColor: focus ? C.cobalt : C.paper200 },
           props.multiline && { minHeight: 110, textAlignVertical: 'top', paddingTop: 12 },
           props.style,
         ]}
@@ -92,7 +95,10 @@ export function SwitchRow({ label, value, onChange, testID }: { label: string; v
         <Txt size={15} style={{ flex: 1 }}>
           {label}
         </Txt>
-        <Switch value={value} onValueChange={onChange} trackColor={{ true: C.pos, false: C.paper200 }} thumbColor="#fff" />
+        {/* L'interrupteur garde le même dessin dans toutes les langues (en arabe, il débordait sur le texte). */}
+        <View style={{ direction: 'ltr' }}>
+          <Switch value={value} onValueChange={onChange} trackColor={{ true: C.pos, false: C.paper200 }} thumbColor="#fff" />
+        </View>
       </Row>
     </Pressable>
   );

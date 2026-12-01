@@ -6,7 +6,7 @@
 import * as Crypto from 'expo-crypto';
 import { getCalendars, getLocales } from 'expo-localization';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import FALLBACK_Q from '@/data/questions.json';
 
@@ -24,6 +24,7 @@ import {
   type User,
 } from './api';
 import { deviceLang, fmtNumber, translate, translatePlural, type Lang } from './i18n';
+import { getPushToken, type PushResult } from './push';
 import { readJSON, readSession, writeJSON, writeSession } from './storage';
 import { CATS, KEY, type Cat, type Val } from './theme';
 import { toast } from './toast';
@@ -45,7 +46,11 @@ export type Persisted = {
   drafts: Record<string, { exp: string; imp: string }>;
   user: User | null;
   nudged: number;
+  /** notifications : activées sur ce téléphone, jeton Expo, réglages, proposition déjà faite */
+  push: PushPrefs;
 };
+export type PushPrefs = { on: boolean; token: string | null; daily: boolean; activity: boolean; asked: boolean };
+const PUSH_DEFAULT: PushPrefs = { on: false, token: null, daily: true, activity: true, asked: false };
 
 const STATE_KEY = 'impact.state.v1';
 const Q_KEY = 'impact.questions.v1';
@@ -65,6 +70,7 @@ const fresh = (device = newDevice()): Persisted => ({
   drafts: {},
   user: null,
   nudged: 0,
+  push: PUSH_DEFAULT,
 });
 
 const timeZone = () => {
@@ -230,7 +236,8 @@ function useAppState() {
       writeSession(null);
       setUnread(0);
       // Comme sur le site : les réponses du compte ne restent pas sur l'appareil après déconnexion.
-      update((s) => ({ ...fresh(), lang: s.lang }));
+      // Les réglages de notification restent ceux du téléphone (le jeton est alors détaché du compte).
+      update((s) => ({ ...fresh(), lang: s.lang, push: s.push }));
       if (expired) toast(translate(ref.current.lang || 'fr', 'err.auth'), 'info');
     },
     [update],
@@ -392,6 +399,30 @@ function useAppState() {
   );
   const nudgeSeen = useCallback((n: number) => update((s) => void (s.nudged = n)), [update]);
 
+  /* ----------------------------------------------------------- notifications */
+  /** Active les notifications (demande l'autorisation au téléphone). */
+  const enablePush = useCallback(async (): Promise<PushResult> => {
+    const r = await getPushToken(true);
+    update((s) => {
+      s.push = { ...s.push, asked: true, ...('token' in r ? { on: true, token: r.token } : {}) };
+    });
+    return r;
+  }, [update]);
+  const disablePush = useCallback(() => {
+    const tok = ref.current.push.token;
+    if (tok) api('push_unregister', { body: { token: tok } }).catch(() => {});
+    update((s) => {
+      s.push = { ...s.push, on: false, token: null, asked: true };
+    });
+  }, [update]);
+  const setPushPrefs = useCallback(
+    (p: Partial<Pick<PushPrefs, 'daily' | 'activity' | 'asked'>>) =>
+      update((s) => {
+        s.push = { ...s.push, ...p };
+      }),
+    [update],
+  );
+
   /* --------------------------------------------------------------- démarrage */
   const appStart = useRef(0);
   useEffect(() => {
@@ -481,6 +512,30 @@ function useAppState() {
     };
   }, [ready, flush, refreshStats, pull]);
 
+  /* Notifications : le jeton suit le compte (connexion, déconnexion), la langue et les réglages. */
+  const userKey = S.user ? S.user.email : '';
+  useEffect(() => {
+    if (!ready || !S.push.on) return;
+    let alive = true;
+    (async () => {
+      // Le jeton peut changer (réinstallation, restauration) : relu sans redemander l'autorisation.
+      const r = await getPushToken(false);
+      if (!alive) return;
+      if (!('token' in r)) {
+        if (r.error === 'denied') update((s) => void (s.push = { ...s.push, on: false, token: null }));
+        return;
+      }
+      if (r.token !== ref.current.push.token) update((s) => void (s.push = { ...s.push, token: r.token }));
+      const p = ref.current.push;
+      api('push_register', {
+        body: { token: r.token, device: ref.current.device, platform: Platform.OS, lang, daily: p.daily, activity: p.activity },
+      }).catch(() => {});
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [ready, S.push.on, S.push.daily, S.push.activity, lang, userKey, update]);
+
   return {
     ready,
     S,
@@ -519,6 +574,9 @@ function useAppState() {
     react,
     report,
     nudgeSeen,
+    enablePush,
+    disablePush,
+    setPushPrefs,
   };
 }
 
