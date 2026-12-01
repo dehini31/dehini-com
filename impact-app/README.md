@@ -38,17 +38,36 @@ Sans cette mise à jour, le défi marche, mais pas la connexion aux comptes.
 
 ## Essayer sur votre téléphone (5 minutes)
 
-Sur un ordinateur avec [Node.js](https://nodejs.org) 20 ou plus récent :
+À faire **sur votre ordinateur** (Windows, Mac ou Linux), pas sur le serveur cPanel : le téléphone doit
+pouvoir joindre l'ordinateur.
+
+1. Installer **Node.js 22 LTS** (ou plus récent) depuis [nodejs.org](https://nodejs.org). Les versions
+   18 et 20 ne marchent pas avec cette application. Vérifier avec `node -v` (il faut v22.13 ou plus).
+2. Récupérer le code : `git clone https://github.com/dehini31/dehini-com.git`, ou sur GitHub
+   **Code → Download ZIP**, puis décompresser.
+3. Dans un terminal, ouvert dans le dossier `dehini-com/impact-app` :
 
 ```bash
-cd impact-app
 npm install
+```
+
+```bash
 npx expo start
 ```
 
-Installez **Expo Go** (Play Store / App Store) sur le téléphone, puis scannez le QR code affiché
-(Android : depuis Expo Go ; iPhone : avec l'appareil photo). L'application s'ouvre et utilise le vrai
-site dehini.com. Chaque modification du code se voit tout de suite sur le téléphone.
+4. Installer **Expo Go** à jour (Play Store / App Store) sur le téléphone, puis scanner le QR code
+   (Android : depuis Expo Go ; iPhone : avec l'appareil photo). L'application s'ouvre et utilise le vrai
+   site dehini.com. Chaque modification du code se voit tout de suite sur le téléphone.
+
+En cas de problème :
+
+| Message | Solution |
+| --- | --- |
+| `'&&' n'est pas un séparateur d'instruction valide` (PowerShell) | Taper les commandes une par une |
+| `npm` ou `node` introuvable, ou `Unsupported engine` / erreurs à l'installation | Installer Node.js 22 LTS, fermer et rouvrir le terminal |
+| Le téléphone tourne puis « Could not connect » / délai dépassé | Téléphone et ordinateur sur le même Wi-Fi ; sinon lancer `npx expo start --tunnel` |
+| « Project is incompatible with this version of Expo Go » | Mettre à jour Expo Go depuis le store (il faut le SDK 58) |
+| Écran rouge dans l'application | Envoyer une capture : le message dit quel fichier est en cause |
 
 Tester contre un autre serveur (copie de test) :
 
