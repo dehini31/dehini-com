@@ -21,7 +21,8 @@ true; put details in the files it points to.
 
 Personal site of Mohammed Dehini (`https://dehini.com`) plus several independent web platforms, all hosted on one
 cPanel account and developed here. **No build step, no package manager**: plain PHP 8 + SQLite on the server,
-vanilla HTML/CSS/JS in the browser. Full context: `docs/PROJECT_CONTEXT.md`. Human documentation (French):
+vanilla HTML/CSS/JS in the browser. Only exception: the Défi Impact mobile app `impact-app/` (Expo / npm, never
+copied to the server). Full context: `docs/PROJECT_CONTEXT.md`. Human documentation (French):
 `README.md`, one section per project.
 
 | Path | What | README section |
@@ -29,6 +30,7 @@ vanilla HTML/CSS/JS in the browser. Full context: `docs/PROJECT_CONTEXT.md`. Hum
 | `index.html`, `data.json`, `admin/`, `uploads/`, `img/` | personal site + its back-office | top, « Utiliser l'admin », « Vitrine… » |
 | `elbahiferti/` | static showcase page (fr/ar) | top |
 | `impact/` | Défi Impact (ar/fr/en): questions, accounts, stories, payments, emails | « Défi Impact » |
+| `impact-app/` | Défi Impact mobile app, Android + iPhone (Expo / React Native, TypeScript, npm), uses `impact/api.php` | « Défi Impact › 13 », `impact-app/README.md` |
 | `metakpis/` | Stats Meta KPIs site + Chrome extension (`metakpis/extension/`) | « Stats Meta KPIs » |
 | `swanbida/` | e-shop, cash on delivery, Meta Pixel + Conversions API | « SWANBIDA » |
 | `marketing/` | private marketing dashboard (Meta Graph API, webhooks) | « Marketing Dashboard », `docs/meta-*.md` |

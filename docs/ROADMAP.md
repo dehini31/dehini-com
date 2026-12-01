@@ -11,6 +11,10 @@ status changes; keep the history of finished items short.
 - **ELBAHI FERTI**: static showcase page fr/ar.
 - **Défi Impact**: 1000 questions (editable), accounts + Google, stories with likes and private conversations,
   moderation, support payments page, reminder emails (Brevo key editable in admin, 2026-11-07).
+  **Mobile app** `impact-app/` (Expo, Android + iPhone, PR #89, 2026-12-01): code in `main`, server side live
+  (verified: production `api.php` answers the app headers); **not yet built or published to the stores**
+  (owner: Expo account, Google Play / Apple accounts). Not in the app yet: Google sign-in, private messages,
+  pro space (open the website), push notifications.
 - **Stats Meta KPIs**: site, accounts, Chrome extension 2.1.0 (KPI colours, Excel export, « Que faire ? »).
 - **SWANBIDA**: catalogue, cash-on-delivery orders, admin, stock, delivery, statistics, Meta Pixel + CAPI, SEO;
   e2e tests.
@@ -96,8 +100,9 @@ status changes; keep the history of finished items short.
 ## Blocked / needs an owner decision
 
 - **Unmerged branches** (commits not in `main`; do not merge or delete without the owner):
-  - `claude/funny-fermi-v7vhfr` — 1 commit (2026-11-08): clearer Impact error when Brevo blocks the server IP
-    (`impact/api.php`, `impact/lib/mailer.php`). **Confirmed not in `main`.** Small; needs review and a PR.
+  - `claude/funny-fermi-v7vhfr` — its 2026-11-08 Brevo commit and the mobile app were merged (PR #89,
+    2026-12-01). Restarted from `main` @ `86930d5` with 1 new commit (Node 22 requirement and troubleshooting in
+    `impact-app/README.md`, documentation only); needs a PR when the owner wants it.
   - `claude/youthful-hamilton-s8qrer` — 15 commits (2026-10-28/29): a `Yinvesti/` ASC 2026 site (registration
     deadline 11 November 2026, now past). Not in `main`; probably obsolete *(unverified)*.
   - `claude/elegant-dirac-4x2mlb` (11), `claude/epic-ramanujan-fcn007` (7), `claude/nifty-bohr-lojw3d` (14) —

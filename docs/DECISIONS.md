@@ -66,6 +66,13 @@ not rewrite old ones — mark them *superseded* and link the replacement.
 | S39 | Accessibility is enforced through shared tokens and components, not one-off fixes: text and filled buttons ≥ 4.5:1 (`--muted`, `--ok`, `--primary-fill`, avatar palette), dialogs named by their title, icon buttons labelled, one `h1` per screen, underlined inline links; on phones, bottom-sheet dialogs align to the start with `margin-top: auto` so a dialog taller than the screen stays scrollable from its top (2026-11-22) | axe-core and a 240-page mobile sweep found these issues across many screens; the publish dialog's top was unreachable on phones | `assets/app.css`, `assets/core.js` (`SM.modal`), `docs/studioma-quality-audit.md` |
 | S17 | `users.last_seen` is updated at most once a minute (was every 10 min) and each active day is recorded in `activity_days`, so "online now" (5 min) and daily/weekly/monthly active users are real (2026-11-20) | Real-time stats without an analytics service | `user_seen()` in `studioma/lib/auth.php` |
 
+## Défi Impact
+
+| # | Decision | Why | Where |
+|---|---|---|---|
+| I1 | The mobile app `impact-app/` is an **Expo / React Native** project (TypeScript, npm, SDK 58, Node ≥ 22.13) — the only exception to R1; it is never copied to the server and is built in Expo's cloud (EAS: APK `preview`, stores `production`); it talks to the same `impact/api.php` (2026-12-01) | Owner asked for « une application avec code source » and chose Expo (one code base for Android and iPhone, test with Expo Go, no Mac needed) | `impact-app/README.md`, README « Défi Impact › 13 » |
+| I2 | App sessions: requests carry `X-Impact-App: 1`; after signup/login `api.php` returns the session (`token`) only to the app, which keeps it in `expo-secure-store` and sends `X-Impact-Token` (plus `X-CSRF` for writes) instead of the cookie; the website keeps its HttpOnly cookie and never receives the token; app requests skip the bot user-agent filter (`okhttp`); app opens count as page view `app` (2026-12-01) | Cookies are unreliable in native apps; the token stays out of browser JavaScript | `impact/api.php` (`is_app`, `session_raw`, `signed_in`), `impact/lib/views.php` |
+
 ## SWANBIDA
 
 | # | Decision | Where |

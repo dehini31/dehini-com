@@ -53,6 +53,12 @@ Q4 Simple mode default / scope; Q5 client report sharing and branding; Q6 plan g
 - Incidents 2026-11-23 (`config.php` without `<?php` leaked the sandbox secret; then a syntax error): fixed and
   verified; lesson in `docs/studioma-security.md` § 1.
 
+**Défi Impact mobile app (separate branch, 2026-12-01)** — branch `claude/funny-fermi-v7vhfr` (from `main` @
+`86930d5`): `impact-app/` (Expo SDK 58) was merged with PR #89; the branch now only adds README/docs fixes
+(Node ≥ 22.13 required, troubleshooting). Owner reported « is not working » without details: production API
+verified OK for the app, Android and iOS bundles compile; waiting for the owner's exact error (most likely Node
+version, PowerShell `&&`, or phone and PC on different networks). Details: Log entry of 2026-12-01 (Impact).
+
 **Next recommended action**
 
 1. **Owner**: answer Q1–Q6 (or accept the recommendations), then send the **M1 Simple/Advanced Mode** prompt.
@@ -66,6 +72,22 @@ promo 76, promo-e2e 44, journey 135, journey-e2e 57, publish 130, publish-e2e 37
 e2e 202 (1,715 checks) + billing-config 13. `php -l` 121 PHP files, `node --check` 36 JS files: 0 errors.
 
 ## Log (newest first)
+
+### 2026-12-01 — Claude Code — Défi Impact: native mobile app (`impact-app/`)
+- Owner asked for « une application avec code source » and chose **Expo / React Native** (decision I1). New project
+  `impact-app/`: 5 tabs (Accueil, Défi with swipe card, Résultat, Le mur, Compte) + Question, Récit, Impact mondial
+  screens; fr/ar/en with RTL; offline answers synced to `api.php`; secure token sessions (decision I2); icons,
+  splash, `eas.json` (APK `preview`, stores `production`); `npm run sync` copies the site texts and questions.
+- Server: `impact/api.php` (`X-Impact-App` / `X-Impact-Token`, bot filter bypass for the app, page view `app`),
+  `impact/lib/views.php`, `impact/admin.html` (« Application mobile »). Merged by the owner in PR #89.
+- Tests (local fake hosting, not in the repo): app token API 17/17, website cookie sessions 9/9, browser e2e of
+  the web build 20/20 (answers, likes, signup with device merge, story publish, Arabic RTL, world, logout/login);
+  `tsc`, `expo lint`, `expo-doctor` 20/20, `expo export` android + ios OK. **Not tested on a real phone.**
+- After merge the owner said « is not working » (no details). Checked: production `api.php` has the app code
+  (track with `okhttp` UA → `generic` 400 = new code); Expo Go supports SDK 58 (Android 58.0.6, iOS 58.0.7).
+  Found a documentation bug: README said Node 20, Expo SDK 58 needs **Node ≥ 22.13** — fixed (README +
+  `package.json` `engines`), with a troubleshooting table. **Next step**: get the exact error / screenshot from the
+  owner; offer to build the APK in Expo's cloud if the owner provides an Expo access token (secure form, never chat).
 
 ### 2026-12-01 — Claude Code — Studioma evolution program: audit (documentation only)
 - Owner's master instructions: evolve Studioma (future brand OManagers, not applied) through eight approved modules
