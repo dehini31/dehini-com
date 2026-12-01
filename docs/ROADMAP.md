@@ -26,22 +26,14 @@ status changes; keep the history of finished items short.
 
 ## In progress
 
-- **Studioma quality, mobile, opportunities on Home and SEO** (2026-11-22): published opportunities in every member's
-  Home feed and Discover; server-rendered public opportunities list / detail, pricing page and sitemap; landing SEO
-  (title, description, social image, structured data); self-hosted font and deferred scripts; mobile fixes (dialog
-  reachability, header, tab bar, pricing table, Create button) and WCAG contrast / naming fixes; DB schema v13. Done and
-  tested on branch `claude/trusting-keller-rynk1j` — **not in `main`, not deployed** (see `HANDOFF.md`,
-  `docs/studioma-quality-audit.md`).
-- **Studioma Creator Journey** (2026-11-21): XP ledger, six verified achievements, six Creator levels, next
-  milestone, celebrations, timeline, public verification pages and Creator Passport, PNG sharing with QR code, client
-  approvals with consent, project completion, admin rules and revocation; DB schema v12. Done and tested on branch
-  `claude/trusting-keller-rynk1j` — **not in `main`, not deployed** (see `HANDOFF.md`).
-- Studioma launch offer (DB v11) is in `main` since PR #81 (`2d53414`); not on the live site as of 2026-11-21
-  (`studioma/assets/promo.js` answered 404).
-- Studioma Share & publish (DB v10) is in `main` since PR #80 (`e8f118b`) and live (`studioma/assets/publish.js`
-  answered 200 on 2026-11-21).
-- Studioma administration (v6) and billing (v9) are in `main` since PR #79 (`f5ff9f3`, 2026-11-21); whether they
-  were copied to the live site is *(unverified)* — the server has no deployment cron.
+- **Studioma evolution program** (2026-12-01, decision S42): audit done (`docs/studioma-evolution.md`, documentation
+  only). Modules M1–M8 **not started**; waiting for the owner's answers to Q1–Q6 and the M1 prompt. Progress table:
+  § 12 of that document.
+- **Studioma PayPal billing**: in `main` since PR #86 (`ed3341d`) and **live** (verified 2026-11-23); payment open in
+  **sandbox** only. A sandbox payment succeeded with a US seller and failed with the Algerian (DZ) seller — see
+  « Pending — owner actions » and `HANDOFF.md`.
+- Studioma Creator Journey (PR #83), quality pass (PR #84, DB v13) and legal pages (PR #85) are in `main` and were
+  deployed with PR #86 (same `cp -rf studioma` copy); the root `robots.txt` copy is *(unverified)*.
 
 ## Pending — owner actions (outside the code)
 

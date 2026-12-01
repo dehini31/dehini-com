@@ -4,6 +4,9 @@ Shared reference for coding agents (Claude Code, OpenAI Codex). Facts below were
 README, Git history and read-only checks of the live site on **2026-11-20**; anything not verified is marked
 *(unverified)*. The detailed human documentation, in French, is `README.md` (one section per project).
 
+Studioma's evolution program (approved modules, audit, roadmap) is in `docs/studioma-evolution.md`; its security model
+in `docs/studioma-security.md`; its MCP tools in `docs/studioma-mcp-tools.md`.
+
 ## Purpose
 
 `dehini.com` is the personal site of Mohammed Dehini and the home of several web platforms he builds and runs,
@@ -70,9 +73,9 @@ Each platform creates and migrates its own SQLite database on first request (sch
 
 Studioma (most active project) — `~/studioma-data/studioma.sqlite`, schema **version 12** in `main` (v6 admin, v7
 `users.terms_at`, v8 `visitors` + `visit_days`, v9 billing, v10 card sharing and Community, v11 launch offer, v12
-Creator Journey), **version 13** (opportunities in the feed: data backfill only, `main` since PR #84), **version
-14** (`subscriptions.prev_plan`, `prev_until` for PayPal downgrades) on branch `claude/trusting-keller-rynk1j` until
-merged (`studioma/lib/core.php` › `migrate()`):
+Creator Journey), **version 13** (opportunities in the feed: data backfill only, PR #84), **version 14**
+(`subscriptions.prev_plan`, `prev_until` for PayPal downgrades, PR #86) — v14 is in `main` and live
+(`studioma/lib/core.php` › `migrate()`, 69 tables):
 
 - accounts & network: `users`, `sessions`, `companies`, `company_members`, `follows`, `connections`, `posts`,
   `post_likes`, `post_saves`, `post_comments`, `portfolio`, `recommendations`, `opps`, `opp_apps`,

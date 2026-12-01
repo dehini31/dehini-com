@@ -15,3 +15,14 @@ is a single source of truth:
 - Before ending a turn after meaningful work, or when usage is running low, update `HANDOFF.md` and commit it on
   your branch so Codex can continue from that checkpoint.
 - Long test suites (`tests/studioma/run.sh`, about 5 minutes) need a generous command timeout.
+
+## Studioma evolution program (owner's instructions, 2026-12-01)
+
+- Scope, audit, order and acceptance criteria: `docs/studioma-evolution.md` (decision S42). Only the eight approved
+  modules; anything else needs the owner's explicit request.
+- One module per prompt: read the code → list what exists/missing → plan (files, DB, risks) → smallest coherent
+  implementation reusing existing APIs/components → additive migration with backup/rollback notes → server-side
+  authorization and validation (`docs/studioma-security.md` § 8) → tests → lint and suites → docs (progress table,
+  MCP inventory, README, DECISIONS, ROADMAP, HANDOFF) → **stop** and wait for the next module prompt.
+- MCP tools call the same `api_*` functions as the app (`docs/studioma-mcp-tools.md`); AI output is untrusted input.
+- Do not rebrand (OManagers) or rename identifiers unless asked; keep Studioma usable without AI; new UI RTL-safe.

@@ -1,0 +1,91 @@
+# Studioma — security and permission model
+
+How access is decided today (verified in code on 2026-12-01) and the checklist every evolution module follows. Related:
+`docs/DECISIONS.md` (S1–S41), `docs/studioma-mcp-tools.md`, `docs/billing.md`, README « Studioma › Confidentialité ».
+
+## 1. Principles in force
+
+- **Every check is on the server** (`lib/access.php`, `lib/share.php`, `lib/billing.php`); the UI only hides what a role
+  cannot do. Unknown or inaccessible objects answer **404 « doesn't exist or you don't have access »** (no existence
+  leak); a known object without the capability answers **403**.
+- One API for everything: the app, guest links and MCP call the same `api_*` functions.
+- Prepared statements only (`q/row/rows/val/insert`), user text cleaned (`str_clean`, `rich_clean`, `url_clean`),
+  rendered through the escaping `html` template; strict Content-Security-Policy without inline scripts
+  (`studioma/.htaccess`, mirrored in `tests/studioma/router.php`).
+- Secrets only in `studioma/config.php` on the server (git-ignored, denied by `.htaccess`) or files in
+  `~/studioma-data/` outside the web root. **`config.php` must start with `<?php`** (otherwise its text is printed in
+  every reply — incident 2026-11-23). Never keep copies of it under `public_html`.
+
+## 2. Roles and capabilities
+
+`ROLES` (`lib/access.php`): viewer 1 < client 2 < collaborator 3 < creator 4 < manager 5 < owner 6.
+
+| Capability | Who |
+|---|---|
+| `view` | everyone with a role |
+| `comment` | client and above |
+| `approve` | client, manager, owner (designated approver) |
+| `work` | collaborator and above (collaborator: only cards assigned to them or that they created/joined — `cardedit`) |
+| `edit` | creator and above |
+| `manage` | manager and above (members, levels, columns, sharing) |
+| `own` | owner (delete project, ownership) |
+
+Role resolution: **Studio role = max(project role, Studio membership role)**; company admins are at least `manager` on
+the company's projects; a member beyond the plan's seats is capped to **viewer** (`seat_cap`). A member of only some
+Studios sees the project name and those Studios (`limited`), nothing else.
+
+## 3. Tenant and data isolation
+
+- The **account that owns a project** (`projects.owner_uid`) is the billing account; plan limits and features are
+  checked against it for every action inside its projects (`need_*`, `plan_has`).
+- Loaders `load_project`, `load_studio`, `load_card` resolve the object **and** the role in one step; endpoints never
+  trust ids from the client without them. Listing queries join on membership.
+- Private Studio content (cards, comments, files, history) never appears in feeds, search, public pages or admin lists
+  (admin sees Studio names and counts — decision S19, not card content or messages).
+- Publishing (Share & publish) copies only what the author chose; the card itself is never exposed (S25–S27).
+
+## 4. Guests (share links)
+
+- Share links per Studio or per **card** (`shares.card_id`); kinds `public` (view-only) and `private` (guests added by
+  email, verified with a 6-digit code: 15 min, 5 tries).
+- Guest roles map to member capabilities: viewer → viewer, commenter → client, editor → creator, **inside the link's
+  scope only** (`guest_load_studio`, `guest_load_card`); guests never reach projects, other Studios or other cards.
+- Links are revocable and regenerable; guest sessions are separate from accounts; actions are logged (`share_log`).
+
+## 5. Files
+
+- Stored outside the web root; served only by `api.php?action=file&t=<random token>` after `file_readable()`: public
+  files, the uploader, Studio members with a role, or a guest within the link's scope; otherwise **404**.
+- Upload checks: size (`STM_MAX_UPLOAD_MB` and PHP limits), MIME by content (`finfo`), images re-encoded (GD).
+
+## 6. AI access (MCP / OAuth)
+
+- OAuth 2.1 (dynamic client registration, discovery) or personal AI tokens; tokens stored hashed; one scope
+  `studioma` = the user's own rights, never more. Revocable in `#/settings/ai`.
+- Tools reuse `api_*` (same permissions, validation, plan limits); 300 calls / 10 min per user.
+- Gaps (module M5): no server-side confirmation for public/destructive actions, no read-only scope
+  (`docs/studioma-mcp-tools.md` G1, G2).
+
+## 7. Other entry points
+
+| Entry | Protection |
+|---|---|
+| `api.php` writes | session + `X-CSRF` + `X-Requested-With`, rate limits (`rate()`), terms accepted |
+| Admin (`studioma/admin/`, `admin_*`) | the site's `/admin` session and its CSRF token; actions logged in `admin_log` |
+| `p.php` public pages | read-only, only content the owner made public (passport on, achievement visibility, open opportunities) |
+| `paypal-webhook.php` | signature verified by PayPal (`verify-webhook-signature`), idempotent events |
+| `cron.php` | CLI only (404 over HTTP), single-instance lock |
+| `unsubscribe.php` | signed one-click link |
+
+## 8. Checklist for every new endpoint, tool or page (evolution modules)
+
+1. Load objects through `load_project` / `load_studio` / `load_card` (or a new loader built the same way) with the
+   **minimum capability**; test a direct request with another account's id (expect 404/403).
+2. Check plan entitlements on the **owner account** (`need_feature`, `need_*_slot`) when the feature is paid.
+3. Guests: decide explicitly whether the feature is reachable through a share link; test it.
+4. MCP: same function as the app; annotations honest; sensitive actions confirmable (after M5).
+5. Validate and clean every input (length, enum, ids, URLs); never echo raw HTML.
+6. Public or shared output (reports, templates, profiles): list exactly which fields are exposed; no private comments,
+   internal ids of other users, emails or files unless the owner chose them; links revocable.
+7. Performance: paginate lists, index new query paths, no per-item requests.
+8. Add tests for success, refusal and isolation; update this document if the model changes.

@@ -4,114 +4,79 @@ Shared memory between **Claude Code** and **OpenAI Codex** (protocol: `AGENTS.md
 state » block short and true; add a log entry at the top of « Log » after every meaningful task. Never write
 secrets here. Mark anything you could not verify as *(unverified)*.
 
-## Current state — 2026-11-23
+## Current state — 2026-12-01
 
 | | |
 |---|---|
 | Last agent | Claude Code (cloud session) |
-| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`), based on `origin/main` `666e21c` (PR #85, legal pages). No pull request yet for this work (open one only when the owner asks) |
-| Base code | `main` @ `666e21c` = Merge PR #85 (legal pages; DB v13). **`main` = production** — no deployment cron: the owner copies `main` by hand. Live check 2026-11-23 11:00 UTC: live `passport.css` = PR #84 version → PR #85 not copied yet *(unverified since)* |
+| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`); application code identical to `origin/main` `ed3341d` (the owner merged `main` back into the branch with PR #87). No open pull request |
+| Base code | `main` @ `ed3341d` = Merge PR #86 (PayPal; DB **v14**). **`main` = production**, copied by hand by the owner. PR #86 **verified live** 2026-11-23 (`paypal-webhook.php` 405, `paddle-webhook.php` 404) |
 | Checkpoint | the commit that last changed this file: `git log -1 --format='%H %s' -- HANDOFF.md` |
 | Uncommitted work at checkpoint | none |
-| In progress | **Studioma: PayPal replaces Paddle** (owner's request 2026-11-23). Implemented, tested against a fake PayPal, committed and pushed on `claude/trusting-keller-rynk1j`; **not merged, not deployed, not tested against real PayPal** |
-| Last task changed application code? | **yes** — Studioma billing (DB schema 13 → 14: two columns added) |
+| In progress | **Studioma evolution program** (owner's master instructions 2026-12-01): **audit done, documentation only**; waiting for the owner's answers (Q1–Q6) and the first module prompt |
+| Last task changed application code? | **no** — documentation only |
 | Codex access | **not verified** — Codex has not been run on this repository from this session |
 
 **Start here (Codex or Claude)**
 
 1. `git fetch origin`, then `git switch claude/trusting-keller-rynk1j` (or `git switch -c codex/<topic> origin/claude/trusting-keller-rynk1j`).
-   Production is `origin/main` @ `666e21c`.
-2. Read `docs/billing.md` (whole file: PayPal architecture, lifecycle, owner setup, sandbox test, limitations) and
-   decision S41; S40 for the legal pages; S36–S39 for the quality pass.
-3. Checks: `AGENTS.md` § 5 (lint, then `tests/studioma/run.sh`, ~25 min, 16 suites + `billing-config.php`; a long run
-   may need to be split — each suite can run on its own fresh hosting).
+2. Read **`docs/studioma-evolution.md`** (vision, approved modules M1–M8, audit A–J, sequence, acceptance criteria,
+   progress table, open questions), then `docs/studioma-security.md` and `docs/studioma-mcp-tools.md`; decisions S42
+   (program), S41 (PayPal), S36–S40.
+3. Program protocol (one module per prompt, audit → plan → implement → tests → docs → **stop**): § 14 of
+   `docs/studioma-evolution.md` and `CLAUDE.md` « Studioma evolution program ».
+4. Checks: `AGENTS.md` § 5 (lint, then `tests/studioma/run.sh`, ~25 min, 16 suites + `billing-config.php`).
 
-**Done on this branch, not in `main`** (PayPal):
-- Owner's choices (asked 2026-11-23): **no tax added** (prices final; Studioma is now the seller, tax obligations are
-  the owner's) and **upgrade right away** (new price from the next renewal; PayPal cannot prorate). Downgrades keep the
-  paid plan until the period ends (`subscriptions.prev_plan` / `prev_until`, DB v14).
-- `studioma/lib/paypal.php` (new): OAuth token (memory only), `billing_checkout` (server-created subscription,
-  `custom_id` = `stm:<uid>`, `pending` row, PayPal approval link), `billing_confirm` (re-reads at PayPal after the
-  return), `billing_change` (« revise », approval link or direct), `billing_cancel` (final at PayPal, plan kept until
-  paid-through date, no second subscription meanwhile), sync and status mapping, payments (`PAYMENT.SALE.*`),
-  webhook handling (verified by PayPal's `verify-webhook-signature`, raw body forwarded, subscription always re-read,
-  idempotent, 503 when PayPal is unreachable), `admin_paypal_setup` (creates product + 4 plans, returns config lines).
-- `studioma/paypal-webhook.php` (new); removed `lib/paddle.php`, `paddle-webhook.php`, `tests/studioma/fake-paddle.php`.
-- `lib/billing.php`: PayPal settings (`STM_PAYPAL_ENV` sandbox|live, `_CLIENT_ID`, `_SECRET`, `_WEBHOOK_ID`,
-  `_PLAN_*`), config check, canceled-but-paid and `prev_plan` handling in `account_plan()`, `manage_url`;
-  `billing_config` route removed. `lib/admin.php`: metrics for PayPal (pending excluded, canceled-in-period counted as
-  subscriber, not MRR), `can_setup_plans`, `webhook_url`. `api.php`: routes; **account deletion refused while a
-  PayPal subscription is active**. `lib/core.php`: migration v14.
-- UI: `assets/billing.js` (pricing FAQ and texts, plan choice → PayPal, « Plan & billing » confirmation after return,
-  Manage in PayPal, cancel, payments with refunded/failed states), `assets/pay.js` + `pay/index.html` + `pay/.htaccess`
-  (return page, strict CSP, no third-party script), `assets/admin.js` + `admin.css` (PayPal wording, « Create the
-  PayPal plans », webhook address).
-- Legal pages (`p.php`): Terms / Privacy / Refunds now say paid through PayPal, Studioma (Mohammed Dehini) is the
-  seller, no tax added, plan-change rules, PayPal as independent controller, no PayPal script.
-- Tests: `tests/studioma/fake-paypal.php` (new), `billing.js` rewritten (141 checks), `billing-config.php` (13),
-  `legal.js`, `promo.js`, `promo-e2e.js`, `quality.js`, `admin.js` (schema 14), `setup.sh`, `router.php`, `run.sh`.
-- Docs: `docs/billing.md` (rewritten), README « Studioma › 8 », tests README, DECISIONS S41, ROADMAP,
-  PROJECT_CONTEXT, AGENTS.md map, `.env.example`, `config.example.php`.
+**Done this session (documentation only, committed and pushed)**
+- `docs/studioma-evolution.md` (new): audit A–J, module mapping, debt/risks, DB/API impact, MCP gaps, sequence
+  (M1 → M2 → M6 → M8 → M7 → M4 → M3 → M5), acceptance criteria, owner questions Q1–Q6, progress table, baseline.
+- `docs/studioma-mcp-tools.md` (new, generated from `mcp_tools()`: 44 tools, reuse of `api_*`, gaps G1–G12).
+- `docs/studioma-security.md` (new: roles/capabilities, isolation, guests, files, MCP, entry points, checklist).
+- DECISIONS S42, ROADMAP (program + current statuses), PROJECT_CONTEXT pointers (schema v14 in `main`),
+  `CLAUDE.md` short program section, `AGENTS.md` § 7 pointers.
 
-**Unfinished / waiting (owner)**
+**Owner decisions needed before modules** (details § 11 of the evolution doc): Q1 AI via MCP only or also a built-in
+LLM; Q2 Arabic RTL-safe only or full translation; Q3 one opportunity system (`pubs`) with migration of v1 `opps`;
+Q4 Simple mode default / scope; Q5 client report sharing and branding; Q6 plan gating of new features.
 
-- **PayPal dashboard done by the owner (2026-11-23, reported, *unverified* by the agent)**: the secrets pasted in a
-  chat are **disabled** (sandbox and live apps: « Secret key 1 » disabled, « Secret key 2 » active — the new secrets
-  were never shared). Webhooks to `https://dehini.com/studioma/paypal-webhook.php` with the 11 events of
-  `docs/billing.md` § 5: **sandbox** app « Default Application », webhook ID `7D705505XL3910920`; **live** webhook ID
-  `74L10208VA199193E` (IDs are not secrets). Sandbox buyer: the « Personal » sandbox account.
-- **PR #86 (PayPal) merged by the owner (`main` @ `ed3341d`) and deployed** — verified from outside 2026-11-23:
-  `paypal-webhook.php` answers 405 to GET (exists), `paddle-webhook.php` 404 (removed), `lib/paypal.php` 403.
-- **Incident 2026-11-23**: the server's `~/public_html/studioma/config.php` was created with the 4 PayPal lines but
-  **without `<?php`** (`php -l` does not catch that), so every Studioma response started with the file's text,
-  exposing the sandbox secret « Secret key 2 » publicly and breaking JSON replies; the settings were not applied.
-  Fixed the same day (`<?php` added; a duplicate `<?php` briefly caused HTTP 500, then removed): **verified** the
-  live API answers 200 with JSON, no leak, `env` sandbox. The agent deleted its local copy of the leaked reply.
-  Then the owner generated a new sandbox secret; a manual edit broke the file's syntax (HTTP 500 for a few minutes);
-  the file was rewritten with a one-line `printf` (secret typed with `read -rs`, never shown) — **verified** 200 JSON,
-  no leak. Lesson: `php -l` does not catch a missing `<?php`; never keep a copy of `config.php` under `public_html`.
-- **Real PayPal sandbox, 2026-11-23/24 (owner's screenshots + live API check)** — working: OAuth with the new secret,
-  « Create the PayPal plans » (4 plans), `STM_BILLING_ENABLED` (live API `checkout: true`, `env: sandbox`),
-  subscription creation, redirect to PayPal's approval page (« Studioma », 12.00 USD), cancel return to pricing,
-  webhooks delivered and **verified by PayPal** (`BILLING.SUBSCRIPTION.CREATED` ×4 « processed »). **Not yet seen**:
-  an approved payment (`ACTIVATED`, `PAYMENT.SALE.COMPLETED`). The first approval failed on PayPal's page (« couldn't
-  set up your subscription using the card you selected ») with the default sandbox buyer; the sandbox **seller is
-  country DZ** — possible cause *(unverified)*: PayPal limits for Algerian sellers. Next test: a US sandbox buyer
-  with balance; if it fails the same way, test with a US sandbox seller + app, and ask PayPal about the live account.
-- **Key finding 2026-11-26 (sandbox)**: with the Algerian (DZ) sandbox seller every approval failed on PayPal's page;
-  with a **US sandbox seller** (app « Studioma US test », webhook `6YW32179BD764180N`, server `config.php` switched
-  by the owner; DZ settings saved outside the web root in `~/studioma-config-dz.php`) the first payment **succeeded**:
-  `BILLING.SUBSCRIPTION.ACTIVATED` + `PAYMENT.SALE.COMPLETED` « processed ». So Studioma's PayPal code works end to
-  end, and the DZ seller account is the likely blocker for live payments *(to confirm with PayPal)*. PayPal's guest
-  card form (« Pay with debit or credit card ») appears in sandbox with the current redirect flow — no extra code
-  needed for cards. The US test app's secret was pasted in chat once (sandbox only): delete that app after testing.
-- Open owner questions: buyers without a PayPal account (guest card option depends on PayPal and the seller's
-  country; « PayPal account optional » setting; else a second provider), and the trial display fix (a member who pays
-  during the 30-day trial does not see the PayPal subscription in « Plan & billing » until the trial ends — offered,
-  not done).
-- Confirm the live PayPal account can **receive** payments (Algeria: *unverified*); tax obligations as seller.
-- Setup and sandbox test: `docs/billing.md` § 5 and § 8.1 (config, webhook + its ID, « Create the PayPal plans »,
-  `STM_BILLING_ENABLED`, buy Solo with a sandbox personal account, upgrade, downgrade, cancel, refund).
-- Review, ask for the pull request, merge, deploy (`cp -rf studioma ~/public_html/`). Also still to deploy: PR #85.
-- Carried over: cookie consent for the Meta pixel; lawyer review of the legal pages; Search Console; Safari / Firefox.
+**PayPal — still open (outside the program)**
+- Sandbox, 2026-11-26: with the **Algerian (DZ)** sandbox seller every approval failed on PayPal's page; with a **US
+  sandbox seller** (app « Studioma US test », webhook `6YW32179BD764180N`) the first payment **succeeded**
+  (`BILLING.SUBSCRIPTION.ACTIVATED` + `PAYMENT.SALE.COMPLETED` processed). Last step seen: the owner switched the server
+  back to the DZ sandbox seller with new plans to retest with a US buyer — **result not reported**. Server config
+  backups outside the web root: `~/studioma-config-dz.php`, `~/studioma-config-us.php` *(as instructed; unverified)*.
+- Owner to ask PayPal whether an Algerian business account can receive subscription payments (likely blocker for live).
+- Delete the sandbox app « Studioma US test » after testing (its secret was pasted in chat once; sandbox only).
+- Pending fix offered, not done: a member who pays during the 30-day trial does not see the PayPal subscription
+  (nor Cancel) in « Plan & billing » until the trial ends.
+- Webhook IDs (not secrets): sandbox DZ `7D705505XL3910920`, live `74L10208VA199193E`. Never write secrets here.
+- Incidents 2026-11-23 (`config.php` without `<?php` leaked the sandbox secret; then a syntax error): fixed and
+  verified; lesson in `docs/studioma-security.md` § 1.
 
 **Next recommended action**
 
-1. **Owner**: rotate the PayPal secrets, then follow `docs/billing.md` § 5 → § 8.1 in **sandbox**; ask for the PR.
-2. **Agent, after the owner's sandbox test**: fix whatever real PayPal does differently from the fake (see
-   `docs/billing.md` § 7 « not tested against real PayPal yet »).
+1. **Owner**: answer Q1–Q6 (or accept the recommendations), then send the **M1 Simple/Advanced Mode** prompt.
+2. **Agent**: implement only that module following § 14 of `docs/studioma-evolution.md`, then stop.
 
-**Blockers**: real PayPal behaviour unverified (no PayPal access from the development environment).
+**Blockers**: none for the program. Live payments: PayPal country question (owner).
 
-**Validation at this checkpoint** (2026-11-23, branch `claude/trusting-keller-rynk1j`): all 16 Studioma suites +
-config check, each on a fresh fake hosting (same `setup.sh` as `run.sh`), **0 failures** — api 239, share 144,
-meta 73, mcp 155, admin 116, **billing 141** (fake PayPal, browser round trip through PayPal and `studioma/pay/`),
-promo 76, promo-e2e 44, journey 135, journey-e2e 57, publish 130, publish-e2e 37, quality 53, quality-e2e 36,
-legal 77, e2e 202, billing-config 13. (api, billing, admin and promo were re-run after the last code change;
-the others ran before the account-deletion guard, which only adds a refusal for accounts with a PayPal
-subscription.) `php -l` 121 PHP files, `node --check` 36 JS files: 0 errors.
+**Validation at this checkpoint** (2026-12-01, unmodified code = `main` @ `ed3341d`, each suite on a fresh fake
+hosting): **all 16 Studioma suites pass, 0 failures** — api 239, share 144, meta 73, mcp 155, admin 116, billing 141,
+promo 76, promo-e2e 44, journey 135, journey-e2e 57, publish 130, publish-e2e 37, quality 53, quality-e2e 36, legal 77,
+e2e 202 (1,715 checks) + billing-config 13. `php -l` 121 PHP files, `node --check` 36 JS files: 0 errors.
 
 ## Log (newest first)
+
+### 2026-12-01 — Claude Code — Studioma evolution program: audit (documentation only)
+- Owner's master instructions: evolve Studioma (future brand OManagers, not applied) through eight approved modules
+  (Modes, Smart Card, Network, Reputation, AI & Automation via MCP, Templates, Reports, Onboarding); first task =
+  audit only, documentation-only changes, then stop.
+- Inspected routes (180 actions), schema (69 tables, v14), 21 lib files, 19 UI scripts, MCP (44 tools, generated
+  inventory), permissions, guests, files, jobs, i18n (none, no RTL), tests. Found duplicated domains (two opportunity
+  systems; three achievement-like concepts), no server-side confirmation for sensitive MCP actions, single MCP scope.
+- Baseline run on unmodified code: 16 suites green (see Validation). Wrote the three new docs and updated the shared
+  docs. No application code, schema or data changed.
+
 
 ### 2026-11-23 — Claude Code — Studioma: PayPal replaces Paddle
 - Owner: « change Paddle to PayPal payment » (developer.paypal.com/checkout) and pasted sandbox and live API
