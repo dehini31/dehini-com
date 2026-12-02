@@ -48,6 +48,9 @@ $defaults = [
     'STM_META_LOG'       => '',          // tests : les événements sont écrits dans ce fichier au lieu d'être envoyés
     // Pages légales (p.php : /terms/, /privacy/, /refunds/) : exploitant, adresse de contact publique, pays et droit
     // applicable, âge minimum, garantie de remboursement (jours après le premier paiement). Choisis par le propriétaire.
+    // Mode Simple (lib/views.php) : affichage par défaut des nouveaux comptes et des Studios créés depuis un modèle
+    // standard. false = tout le monde reste en Mode Avancé tant qu'il ne choisit pas (interrupteur de secours).
+    'STM_SIMPLE_MODE_DEFAULT' => true,
     'STM_LEGAL_NAME'     => 'Mohammed Dehini',
     'STM_LEGAL_EMAIL'    => 'contact@dehini.com',
     'STM_LEGAL_COUNTRY'  => 'Algeria',
@@ -202,7 +205,7 @@ function marks(array $a): string
 /** Schéma compatible avec les vieilles versions de SQLite des hébergeurs mutualisés. */
 function migrate(PDO $pdo): void
 {
-    if ((int) $pdo->query('PRAGMA user_version')->fetchColumn() >= 14) return;
+    if ((int) $pdo->query('PRAGMA user_version')->fetchColumn() >= 15) return;
     // Deux premières visites simultanées : la seconde attend la fin de la création, puis ne fait rien.
     $pdo->exec('BEGIN IMMEDIATE');
     try {
@@ -1310,6 +1313,33 @@ function migrate(PDO $pdo): void
             if (!in_array('prev_plan', $cols, true)) $pdo->exec("ALTER TABLE subscriptions ADD COLUMN prev_plan TEXT NOT NULL DEFAULT ''");
             if (!in_array('prev_until', $cols, true)) $pdo->exec('ALTER TABLE subscriptions ADD COLUMN prev_until INTEGER NOT NULL DEFAULT 0');
             $pdo->exec('PRAGMA user_version = 14');
+        }
+        if ($v < 15) {
+            // Mode Simple / Mode Avancé (lib/views.php) : une présentation de plus sur les mêmes données.
+            //   cols.stage       étape simple d'une colonne (ideas | progress | review | ready ; '' = non attribuée),
+            //                    choisie par un responsable ou par le modèle du Studio ; « done » et « cancelled »
+            //                    viennent de cols.kind
+            //   studios.view_mode   affichage par défaut du Studio ('' = aucun, simple | advanced)
+            //   studio_views     choix d'affichage d'une personne pour un Studio (n'affecte personne d'autre)
+            //   meta views_since date de mise en service : les comptes plus anciens gardent l'affichage actuel
+            // Colonnes et table ajoutées seulement ; aucune donnée existante n'est modifiée. Rejouable.
+            $has = function (string $table, string $col) use ($pdo): bool {
+                return in_array($col, array_column($pdo->query('PRAGMA table_info(' . $table . ')')->fetchAll(), 'name'), true);
+            };
+            if (!$has('cols', 'stage')) $pdo->exec("ALTER TABLE cols ADD COLUMN stage TEXT NOT NULL DEFAULT ''");
+            if (!$has('studios', 'view_mode')) $pdo->exec("ALTER TABLE studios ADD COLUMN view_mode TEXT NOT NULL DEFAULT ''");
+            $pdo->exec(<<<SQL
+        CREATE TABLE IF NOT EXISTS studio_views (
+            uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            studio_id INTEGER NOT NULL REFERENCES studios(id) ON DELETE CASCADE,
+            mode TEXT NOT NULL,
+            updated INTEGER NOT NULL,
+            PRIMARY KEY (uid, studio_id)
+        );
+        SQL);
+            // Jamais réécrite : une migration rejouée ne fait pas passer les comptes existants pour nouveaux.
+            $pdo->prepare('INSERT OR IGNORE INTO meta (k, v) VALUES (?, ?)')->execute(['views_since', (string) time()]);
+            $pdo->exec('PRAGMA user_version = 15');
         }
         $pdo->exec('COMMIT');
     } catch (Throwable $e) {

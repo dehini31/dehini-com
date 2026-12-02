@@ -1460,7 +1460,8 @@ Grow professionally. Get discovered.* L'interface est en anglais.
 3. **Modèle par défaut** — le premier Studio propose *Creation* (💡 Ideas, ✍️ Script in Progress, ✅ Script
    Approved), *Production* (✅ Script Approved, 🎬 Video in Progress, 🎨 Design in Progress, 🚀 Ready to Publish)
    et *Publication* (🚀 Ready to Publish, 📅 Scheduled, ✔️ Published, 🚫 Cancelled). Deux autres modèles : un
-   tableau simple et un Studio vide.
+   tableau simple et un Studio vide. Chaque Studio s'affiche en **Mode Simple** (quelques étapes claires) ou en
+   **Mode Avancé** (le tableau complet), au choix de chacun (voir « 16. Mode Simple et Mode Avancé »).
 4. **Passage de relais** — une carte qui arrive dans la colonne finale d'un niveau est transmise à la colonne
    principale du niveau suivant : automatiquement, à la demande (bouton « Send to… ») ou jamais, au choix pour
    chaque niveau (menu du niveau › *Icon, color and handoff*). **C'est la même carte qui change de colonne**
@@ -1549,7 +1550,7 @@ du compte Google.
 - `studioma/assets/` — `core.js` (appels à l'API, gabarits HTML échappés, routeur, fenêtres, menus,
   glisser-déposer souris et tactile, texte mis en forme), `app.js` (cadre, connexion, premiers pas,
   notifications, réglages), `studio.js` (projets, Studios, partage), `board.js` (tableau, calendrier, My work,
-  Insights), `card.js` (panneau d'une carte), `social.js` (fil, profils, portfolio, réseau), `talent.js`
+  Insights), `simple.js` (le **Mode Simple** d'un Studio, voir « 16 »), `card.js` (panneau d'une carte), `social.js` (fil, profils, portfolio, réseau), `talent.js`
   (entreprises, opportunités, talents, messages), `guest.js` (un Studio ouvert par un lien de partage : porte du
   lien privé, vérification de l'adresse, demande de droits), `ai.js` (écran d'accord des assistants IA, Settings › AI
   assistants), `icons.js` (icônes Lucide utilisées), `app.css` (système de design, thèmes clair et sombre).
@@ -1562,7 +1563,8 @@ du compte Google.
   et la liste des événements.
 - `studioma/lib/` — `core.php` (configuration, base, listes de référence, emails), `auth.php` (comptes,
   sessions, notifications), `google.php` (connexion avec Google), `access.php` (**rôles et droits**), `files.php` (fichiers envoyés), `studio.php`
-  (projets, Studios, niveaux, colonnes, cartes, passage de relais), `cards.php` (check-lists, commentaires,
+  (projets, Studios, niveaux, colonnes, cartes, passage de relais), `views.php` (**Mode Simple / Mode Avancé** :
+  affichage de chacun, étapes simples des colonnes), `cards.php` (check-lists, commentaires,
   pièces jointes, validations), `collab.php` (invitations, membres), `social.php` (profils, fil, relations,
   portfolio, recommandations, recherche), `talent.php` (entreprises, opportunités, talents, messages),
   `oauth.php` (OAuth et jetons des assistants IA), `mcp.php` (outils du serveur MCP), `share.php` (**partage avec
@@ -2075,7 +2077,12 @@ Tout tient dans `~/studioma-data/` : copier ce dossier sauvegarde la base et les
 tests/studioma/run.sh /tmp/stm-test
 ```
 
-Faux hébergement neuf, puis seize batteries : `legal.js` (pages légales : contenu tiré de la configuration et
+Faux hébergement neuf, puis dix-sept batteries : `modes.js` (Mode Simple et Mode Avancé, avec `SIMPLE=1` : schéma
+v15, étapes des modèles, règle d'affichage échelon par échelon, bouton personnel sans effet sur les données ni sur les
+autres, invités refusés, correspondance des colonnes réservée aux responsables et jamais déduite des noms, colonnes
+créées / dupliquées / restaurées, interrupteur coupé ; navigateur : premiers pas, ajout rapide, même carte dans les deux
+modes, étape suivante avec relais automatique et manuel, validation en attente, réglage des étapes, Studio non
+correspondant, droits, Settings, lien d'invité, téléphone à 375 et 320 px, droite à gauche), `legal.js` (pages légales : contenu tiré de la configuration et
 remplaçable, sommaire, liens croisés et depuis le reste du site, plan du site, lisibles sans base de données, aucun
 script en ligne, 320 px, liens de l'inscription, de la fenêtre des conditions et de la FAQ des prix), `quality.js` (opportunités dans le fil de tout le monde, détails,
 modification, fermeture et réouverture sans doublon, modération, suppression, droits, rien de privé ; pages publiques
@@ -2111,6 +2118,43 @@ confirmées, pièces jointes privées, validations,
 archivage, portfolio et autorisations, entreprises, talents, messages) et `e2e.js` (Chromium / Playwright : le
 parcours complet dans le navigateur, sur ordinateur et sur mobile, avec deux comptes synchronisés). Voir
 `tests/studioma/README.md`.
+
+### 16. Mode Simple et Mode Avancé
+
+Rien à configurer : la base passe d'elle-même à la version 15 (migration additive : `cols.stage`, `studios.view_mode`,
+table `studio_views`, date de mise en service `views_since` dans `meta` ; aucune donnée existante n'est modifiée).
+Décision S43 de `docs/DECISIONS.md` ; programme : `docs/studioma-evolution.md` (module 01).
+
+- **Deux affichages du même Studio**, pas deux Studios : le Mode Avancé est le tableau habituel (niveaux, colonnes,
+  relais, glisser-déposer, sélection multiple) ; le **Mode Simple** regroupe les colonnes en cinq étapes —
+  *Ideas, In Progress, Review, Ready, Published / Completed* — avec un **ajout rapide** (« Add an idea… », dans la
+  première colonne Ideas), et sur chaque carte son **étape suivante** : « Next: <colonne suivante de son niveau> », ou
+  « Send to <niveau> » quand le relais de son niveau est manuel. Ce bouton appelle les mêmes actions que le Mode Avancé
+  (`card_move`, `card_handoff`) : mêmes droits, même relais automatique, mêmes validations annulées en quittant le
+  niveau ; une carte en attente de validation demande une confirmation avant d'avancer. Les cartes annulées sont
+  repliées à part ; le panneau d'une carte (commentaires, pièces jointes, validations), le calendrier, *My work* et les
+  filtres sont les mêmes. Sur téléphone : des puces d'étapes, une étape à l'écran. Mise en page juste de droite à
+  gauche (propriétés CSS logiques).
+- **Étape d'une colonne** — enregistrée (`cols.stage`), **jamais devinée d'après son nom** : les modèles la donnent à
+  la création du Studio (*Content workflow* : Ideas / In Progress / Ready ; *Simple board* : Ideas / In Progress /
+  Review), les colonnes de type « terminé » sont toujours *Published / Completed* et celles d'annulation sont repliées.
+  Une colonne créée, dupliquée ou restaurée dans un Studio déjà « correspondant » reçoit l'étape de sa voisine. Si une
+  colonne n'a pas d'étape (Studios créés avant la version 15, Studio vide), le Mode Simple montre **les vraies
+  colonnes** du Studio dans la même mise en page simple, et un Owner ou un Manager peut les faire correspondre :
+  menu du Studio › **Simple mode stages…** (suggestions pré-remplies d'après le modèle et l'ordre, à confirmer). C'est
+  de la configuration seulement : aucune carte ne bouge.
+- **Qui voit quoi** (`lib/views.php › view_resolve`, une seule règle) : 1) le choix de la personne pour ce Studio
+  (bouton *Simple / Advanced* au-dessus du tableau) ; 2) son affichage par défaut (*Settings › Studio view* : Automatic,
+  Simple ou Advanced — un nouveau choix ici remplace ceux faits Studio par Studio) ; 3) si `STM_SIMPLE_MODE_DEFAULT`
+  vaut `false` (config.php), Mode Avancé ; 4) **compte créé avant la mise en service : Mode Avancé** (l'expérience
+  actuelle est gardée tant que la personne ne choisit pas) ; 5) l'affichage par défaut du Studio (Simple pour un
+  Studio créé d'un modèle standard, Advanced pour un Studio vide ; réglable par un responsable) ; 6) Mode Simple.
+  Choisir un affichage ne change rien pour les autres membres, ni aucune carte, ni la version du tableau. Les invités
+  d'un lien de partage voient toujours le tableau habituel ; le serveur MCP n'est pas concerné (mêmes données).
+- **Interrupteur** : `define('STM_SIMPLE_MODE_DEFAULT', false);` dans `studioma/config.php` garde tout le monde en Mode
+  Avancé tant que personne ne choisit (les choix faits restent appliqués).
+- **Retour en arrière** : l'ancien code fonctionne sur une base v15 (colonnes et table ajoutées ignorées) ; rien à
+  supprimer. Détails : DECISIONS S43.
 
 ### Ce qui n'est pas fait
 

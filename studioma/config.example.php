@@ -50,6 +50,10 @@
 // continuent. Règles anti-abus du parrainage (0 = coupée) : comptes du même parrain depuis la même adresse IP en
 // 7 jours (3), parrainages vérifiés en une heure (10) — au-delà, « à examiner » dans l'administration.
 // define('STM_LAUNCH_PROMO', true);
+// Mode Simple / Mode Avancé des Studios (lib/views.php) : true par défaut — les comptes créés depuis la mise en
+// service arrivent en Mode Simple sur les Studios standard ; les comptes plus anciens gardent le Mode Avancé.
+// false = tout le monde reste en Mode Avancé tant qu'il ne choisit pas (les choix déjà faits restent appliqués).
+// define('STM_SIMPLE_MODE_DEFAULT', true);
 // define('STM_REFERRAL_SAME_IP_MAX', 3);
 // define('STM_REFERRAL_BURST_MAX', 10);
 // Paiement en ligne avec PayPal (abonnements) : reste fermé tant que STM_BILLING_ENABLED n'est pas true ET que tous

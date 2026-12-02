@@ -4,40 +4,55 @@ Shared memory between **Claude Code** and **OpenAI Codex** (protocol: `AGENTS.md
 state » block short and true; add a log entry at the top of « Log » after every meaningful task. Never write
 secrets here. Mark anything you could not verify as *(unverified)*.
 
-## Current state — 2026-12-01
+## Current state — 2026-12-02
 
 | | |
 |---|---|
 | Last agent | Claude Code (cloud session) |
-| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`); application code identical to `origin/main` `ed3341d` (the owner merged `main` back into the branch with PR #87). No open pull request |
-| Base code | `main` @ `ed3341d` = Merge PR #86 (PayPal; DB **v14**). **`main` = production**, copied by hand by the owner. PR #86 **verified live** 2026-11-23 (`paypal-webhook.php` 405, `paddle-webhook.php` 404) |
+| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`), fast-forwarded to `origin/main` `86930d5` (PR #89) before the module; **M1 commit on top**. No open pull request |
+| Base code | `main` @ `86930d5` (Studioma DB **v14**, = live code of PR #86 + docs + Défi Impact mobile app). **`main` = production**, copied by hand by the owner |
 | Checkpoint | the commit that last changed this file: `git log -1 --format='%H %s' -- HANDOFF.md` |
 | Uncommitted work at checkpoint | none |
-| In progress | **Studioma evolution program** (owner's master instructions 2026-12-01): **audit done, documentation only**; waiting for the owner's answers (Q1–Q6) and the first module prompt |
-| Last task changed application code? | **no** — documentation only |
+| In progress | **Studioma evolution program** (decision S42): **M1 Simple Mode / Advanced Mode done** (decision S43, DB **v15**) — committed and pushed on the branch, **not merged, not deployed**. Stopped as the program requires; waiting for the owner's review/merge and the **M2** prompt |
+| Last task changed application code? | **yes** — Studioma (server, UI, migration v15, tests, docs) |
 | Codex access | **not verified** — Codex has not been run on this repository from this session |
 
 **Start here (Codex or Claude)**
 
 1. `git fetch origin`, then `git switch claude/trusting-keller-rynk1j` (or `git switch -c codex/<topic> origin/claude/trusting-keller-rynk1j`).
-2. Read **`docs/studioma-evolution.md`** (vision, approved modules M1–M8, audit A–J, sequence, acceptance criteria,
-   progress table, open questions), then `docs/studioma-security.md` and `docs/studioma-mcp-tools.md`; decisions S42
-   (program), S41 (PayPal), S36–S40.
+2. Read **`docs/studioma-evolution.md`** (§ 12 progress, § 13 acceptance, § 14 rules), DECISIONS **S43** (M1) and S42,
+   then `docs/studioma-security.md` (§ 7 bis) and `docs/studioma-mcp-tools.md`.
 3. Program protocol (one module per prompt, audit → plan → implement → tests → docs → **stop**): § 14 of
    `docs/studioma-evolution.md` and `CLAUDE.md` « Studioma evolution program ».
-4. Checks: `AGENTS.md` § 5 (lint, then `tests/studioma/run.sh`, ~25 min, 16 suites + `billing-config.php`).
+4. Checks: `AGENTS.md` § 5 (lint, then `tests/studioma/run.sh`, ~30 min, **17 suites** + `billing-config.php`).
 
-**Done this session (documentation only, committed and pushed)**
-- `docs/studioma-evolution.md` (new): audit A–J, module mapping, debt/risks, DB/API impact, MCP gaps, sequence
-  (M1 → M2 → M6 → M8 → M7 → M4 → M3 → M5), acceptance criteria, owner questions Q1–Q6, progress table, baseline.
-- `docs/studioma-mcp-tools.md` (new, generated from `mcp_tools()`: 44 tools, reuse of `api_*`, gaps G1–G12).
-- `docs/studioma-security.md` (new: roles/capabilities, isolation, guests, files, MCP, entry points, checklist).
-- DECISIONS S42, ROADMAP (program + current statuses), PROJECT_CONTEXT pointers (schema v14 in `main`),
-  `CLAUDE.md` short program section, `AGENTS.md` § 7 pointers.
-
-**Owner decisions needed before modules** (details § 11 of the evolution doc): Q1 AI via MCP only or also a built-in
-LLM; Q2 Arabic RTL-safe only or full translation; Q3 one opportunity system (`pubs`) with migration of v1 `opps`;
-Q4 Simple mode default / scope; Q5 client report sharing and branding; Q6 plan gating of new features.
+**M1 — what was done (2026-12-02)**
+- Server: `studioma/lib/views.php` (new) — `view_resolve` (one rule: Studio choice › account default › switch off ›
+  account created before `meta.views_since` = Advanced › Studio default › Simple), stage helpers (stored
+  `cols.stage`, never inferred from names; done/cancelled from `cols.kind`), default stage for new / duplicated /
+  restored columns of an already-mapped Studio, template-based **suggestions** for managers, `api_studio_view_save`
+  (personal, no `rev` change), `api_studio_simple_save` (manage only, enum-validated, foreign column → 409).
+  `lib/core.php` migration **v15** (additive) + `STM_SIMPLE_MODE_DEFAULT`; `lib/studio.php` templates carry stages
+  and a default view, `col_view` exposes `stage`, `board_data` adds `view` / `simple` for members only (not guests);
+  `api.php` routes + `account_save` `settings.ui_mode` (a new default clears per-Studio choices); `lib/auth.php`
+  default `ui_mode`; `views.php` required by `api.php`, `mcp.php`, `cron.php`.
+- UI: `assets/simple.js` (new: lanes, quick add, next step through `card_move` / `card_handoff`, confirmation when an
+  approval is pending, cancelled cards folded, unmapped Studio = real columns + « Match stages », « Simple mode
+  stages… » dialog, Move-to grouped by stage, phone stage chips), `assets/board.js` (Simple / Advanced switch,
+  hooks, drag and bulk only in Advanced), `assets/app.js` (Settings › Studio view), `assets/app.css` (logical
+  properties, RTL arrow), `app/index.html` (script tag).
+- Tests: `tests/studioma/modes.js` (new, API + browser, desktop / 375 / 320 px / RTL), `setup.sh` (`SIMPLE=1`;
+  historical suites run with `STM_SIMPLE_MODE_DEFAULT` false = today's board), `run.sh`, schema 15 in `admin.js` and
+  `billing.js`.
+- Docs: README « Studioma › 16 » (+ organisation, tests), DECISIONS S43, evolution doc § 11 (Q4 answered) and § 12,
+  ROADMAP, PROJECT_CONTEXT (v15), security § 7 bis, MCP doc (no new tool), tests README, `config.example.php`.
+- Interpretation recorded in S43: accounts created before the deployment of v15 stay in Advanced everywhere (even in
+  new standard Studios) until they choose — « preserve the current experience for existing users » wins; new accounts
+  get Simple in standard Studios, Advanced in a blank Studio.
+- Rollback: deploy the previous code; the v15 columns/table are ignored by it; nothing to drop. Backup before deploy:
+  copy `~/studioma-data/` (README « Studioma › 14 »).
+- Found, not fixed (outside the module, suggested as a separate task): `html` template drops booleans, so the
+  existing `aria-pressed="${bool}"` on the board's « Mine » and card-select buttons render empty.
 
 **PayPal — still open (outside the program)**
 - Sandbox, 2026-11-26: with the **Algerian (DZ)** sandbox seller every approval failed on PayPal's page; with a **US
@@ -50,22 +65,36 @@ Q4 Simple mode default / scope; Q5 client report sharing and branding; Q6 plan g
 - Pending fix offered, not done: a member who pays during the 30-day trial does not see the PayPal subscription
   (nor Cancel) in « Plan & billing » until the trial ends.
 - Webhook IDs (not secrets): sandbox DZ `7D705505XL3910920`, live `74L10208VA199193E`. Never write secrets here.
-- Incidents 2026-11-23 (`config.php` without `<?php` leaked the sandbox secret; then a syntax error): fixed and
-  verified; lesson in `docs/studioma-security.md` § 1.
+
+**Owner decisions still open** (§ 11 of the evolution doc): Q1 AI via MCP only or built-in LLM; Q2 Arabic RTL-safe
+only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan gating. Q4 answered by the M1 prompt.
 
 **Next recommended action**
 
-1. **Owner**: answer Q1–Q6 (or accept the recommendations), then send the **M1 Simple/Advanced Mode** prompt.
-2. **Agent**: implement only that module following § 14 of `docs/studioma-evolution.md`, then stop.
+1. **Owner**: review the branch (or ask for a pull request), merge when satisfied, back up `~/studioma-data/`, deploy
+   (DB upgrades itself to v15 on the first request); then send the **M2 Smart Card** prompt.
+2. **Agent**: implement only M2 following § 14 of `docs/studioma-evolution.md`, then stop.
 
 **Blockers**: none for the program. Live payments: PayPal country question (owner).
 
-**Validation at this checkpoint** (2026-12-01, unmodified code = `main` @ `ed3341d`, each suite on a fresh fake
-hosting): **all 16 Studioma suites pass, 0 failures** — api 239, share 144, meta 73, mcp 155, admin 116, billing 141,
-promo 76, promo-e2e 44, journey 135, journey-e2e 57, publish 130, publish-e2e 37, quality 53, quality-e2e 36, legal 77,
-e2e 202 (1,715 checks) + billing-config 13. `php -l` 121 PHP files, `node --check` 36 JS files: 0 errors.
+**Validation at this checkpoint** (2026-12-02, branch code with M1, each suite on a fresh fake hosting):
+16 of 17 Studioma suites pass, **0 failures** — api 239, share 144, meta 73, mcp 155, admin 116, billing 141, promo 76,
+promo-e2e 44, journey 135, journey-e2e 57, publish 130, publish-e2e 37, quality 53, quality-e2e 36, legal 77 (same counts
+as the 2026-12-01 baseline) and the new **modes 86** + billing-config 13/13; **e2e.js still running at this commit**
+(result recorded in the next commit). `php -l` on every PHP file and `node --check` on every Studioma and test JS file:
+0 errors. Screenshots checked by eye: Simple mode desktop, after « Next », stages dialog, phone 375 px, phone RTL.
 
 ## Log (newest first)
+
+### 2026-12-02 — Claude Code — Studioma M1: Simple Mode / Advanced Mode (DB v15)
+- Owner's module prompt « MODULE 01 — SIMPLE MODE & ADVANCED MODE »: two presentations of the same Studio data,
+  reliable column → stage mapping (not from names), managers configure custom workflows, real columns when unmapped,
+  never bypass approvals/permissions/handoffs, switching changes no data, Simple default for new users and new
+  standard Studios, existing users keep their experience, preference per user and per Studio, mobile and RTL.
+- Branch fast-forwarded to `origin/main` `86930d5` (PRs #88, #89 merged by the owner) before starting.
+- Design reviewed with the advisor (precedence order, stored stages, hints only for managers, view resolved after the
+  `rev` short-circuit, restore paths keep a Studio mapped, filters kept in Simple).
+- Implementation, tests and docs: see « M1 — what was done » above. Committed and pushed; not merged; not deployed.
 
 ### 2026-12-01 — Claude Code — Studioma evolution program: audit (documentation only)
 - Owner's master instructions: evolve Studioma (future brand OManagers, not applied) through eight approved modules

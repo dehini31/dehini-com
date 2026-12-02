@@ -255,7 +255,8 @@ function my_companies(int $uid): array
 function user_settings(array $u): array
 {
     // email_news : annonces et nouveautés envoyées depuis l'administration (désinscription en un clic).
-    return jarr($u['settings']) + ['theme' => 'auto', 'email_notifs' => true, 'email_news' => true, 'show_activity' => false];
+    // ui_mode : affichage par défaut des Studios, simple | advanced | '' (automatique, lib/views.php › view_resolve).
+    return jarr($u['settings']) + ['theme' => 'auto', 'email_notifs' => true, 'email_news' => true, 'show_activity' => false, 'ui_mode' => ''];
 }
 /** Tout ce que l'application doit savoir sur le compte connecté. */
 function me_view(array $u, string $csrf): array

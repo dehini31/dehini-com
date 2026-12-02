@@ -9,8 +9,9 @@ politique de sécurité (CSP).
 tests/studioma/run.sh /tmp/stm-test
 ```
 
-`run.sh` prépare un hébergement neuf, lance le serveur PHP (port 8097) et exécute seize batteries, chacune sur une
-base vide. Les événements Meta (API Conversions) sont écrits dans `meta.jsonl` (faux ensemble de données) ; dans le
+`run.sh` prépare un hébergement neuf, lance le serveur PHP (port 8097) et exécute dix-sept batteries, chacune sur une
+base vide. Les batteries historiques tournent avec `STM_SIMPLE_MODE_DEFAULT` à `false` (le tableau actuel, Mode
+Avancé) ; `modes.js` tourne avec `SIMPLE=1` (réglage de production). Les événements Meta (API Conversions) sont écrits dans `meta.jsonl` (faux ensemble de données) ; dans le
 navigateur, un faux script du pixel note les appels à `fbq` :
 
 **`api.js` — l'API seule** (Node, sans navigateur) :
@@ -241,6 +242,18 @@ passe de test `test-owner-pass`) :
 - page de désinscription (GET sans effet, POST en un clic, réinscription, signature fausse refusée) ; `cron.php`
   (404 depuis le web, exécution en ligne de commande) ; journal de l'administration ; page sans script en ligne
   ni pixel, CSP appliquée.
+
+**`modes.js` — Mode Simple et Mode Avancé** (`setup.sh` avec `SIMPLE=1`) : schéma v15 ; étapes des modèles et
+affichage par défaut des Studios ; règle d'affichage échelon par échelon (choix du Studio, défaut du compte qui remplace
+les choix par Studio, interrupteur coupé, compte existant gardé en Mode Avancé, défaut du Studio, nouveau compte) ;
+bascule sans effet sur les cartes, colonnes, niveaux, historique, validations ni « rev », ni sur l'affichage des autres ;
+non-membre, sans compte, invité d'un lien refusés ; correspondance des colonnes réservée aux responsables, validée
+(étape, Studio d'un autre, défaut inconnu), jamais déduite d'un nom ; colonnes créées, dupliquées, redevenues ordinaires,
+restaurées (colonne et niveau) ; déplacements avec les mêmes droits. Navigateur : premiers pas → Mode Simple, ajout
+rapide, mêmes cartes dans les deux modes, étape suivante (relais automatique, validation en attente confirmée ou non,
+relais manuel), panneau de la carte, réglage des étapes, Studio non correspondant et suggestions, cliente et
+collaborateur, Settings › Studio view, lien d'invité, téléphone (puces, 375 et 320 px), droite à gauche, aucune erreur
+ni violation de CSP.
 
 **`e2e.js` — l'application dans Chromium** (Playwright), avec trois comptes dans trois navigateurs :
 

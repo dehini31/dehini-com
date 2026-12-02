@@ -92,6 +92,11 @@ re-verify them against direct-ID access.
 | G11 | Guest/share links: list, create, revoke (sensitive: exposes work outside the team) | M5 (with G1) |
 | G12 | MCP `prompts` for ready-made workflows (weekly report, plan a month of content, prepare a client approval round) | M5, M7 |
 
+Module 01 (Simple / Advanced Mode, 2026-12-02) adds **no MCP tool**: the mode is a personal presentation choice of
+the app, `get_board` output is unchanged (`mcp_board` maps fields explicitly), and assistants keep moving cards with
+`move_card` (same `card_move`). Setting a Studio's simple stages from an assistant is not exposed (configuration;
+candidate for M5 with confirmation G1).
+
 ## Rules for new tools
 
 1. Call the existing `api_*` function (or the shared service it uses); never duplicate business logic in `lib/mcp.php`.
