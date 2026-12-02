@@ -75,7 +75,7 @@
       ${w.invites.length ? html`<section><h2 class="section-title">${icon('mail')}Team invitations</h2><div class="stack">${w.invites.map(inviteCard)}</div></section>` : ''}
       <div class="with-rail">
         <div class="stack-l">
-          ${!w.projects.length ? SM.empty('folder', 'Create your first project', 'Start with a brand, a client or a campaign. Your first Studio comes with a ready-to-use content workflow.', html`<button class="btn btn-primary" data-act="project-new">${icon('plus')}New project</button>`) : ''}
+          ${!w.projects.length ? SM.empty('folder', 'Create your first project', 'Start with a brand, a client or a campaign. Your first Studio comes with a ready-to-use content workflow.', html`<div class="row row-wrap center"><a class="btn btn-primary" href="#/setup">${icon('sparkles')}Guided setup</a><button class="btn btn-soft" data-act="project-new">${icon('plus')}New project</button></div>`) : ''}
           ${owned.length ? html`<section><h2 class="section-title">Owned by me</h2><div class="grid grid-2">${owned.map(projectCard)}</div></section>` : ''}
           ${joined.length ? html`<section><h2 class="section-title">Joined</h2><div class="grid grid-2">${joined.map(projectCard)}</div></section>` : ''}
           <label class="check muted small"><input type="checkbox" data-change="show-archived" ${showArchived ? 'checked' : ''}><span>Show archived projects and Studios</span></label>
@@ -259,7 +259,8 @@
         <div class="field"><span>Color</span>${SM.swatches('color', p ? p.color : 'iris')}</div>
         ${!p && companies.length ? html`<label class="field"><span>Owner</span><select class="input" name="company_id"><option value="0">Me — personal project</option>${companies.map((c) => html`<option value="${c.id}">${c.name}</option>`)}</select></label>` : ''}
         ${!p ? html`<label class="field"><span>First Studio</span><input class="input" name="studio_name" maxlength="80" value="Content Studio"></label>
-          <div class="field"><span>Workflow</span>${SM.templatePicker('content')}</div>` : ''}
+          <div class="field"><span>Workflow</span>${SM.templatePicker('content')}</div>
+          <p class="small"><a href="#/setup" data-act="modal-close-go">${icon('sparkles')}Not sure? Use the guided setup: pick a goal and get a recommended workspace</a></p>` : ''}
         <p class="form-error" data-error hidden></p>
         <footer class="modal-foot"><button type="button" class="btn btn-ghost" data-act="modal-close">Cancel</button><button class="btn btn-primary">${p ? 'Save' : 'Create project'}</button></footer>
       </form>`, { size: p ? 'm' : 'l' });

@@ -12,6 +12,8 @@
 # la carte intelligente (cards.js, SIMPLE=1 : contenu, prochaines actions, enregistrement sans perte, boîte à idées),
 # les modèles de Studio (templates.js, SIMPLE=1 : bibliothèque, aperçu, création sans doublon, définitions d'assistants IA,
 # brouillons à approuver, Studio enregistré comme modèle sans donnée privée, formules, MCP, navigateur),
+# les premiers pas guidés (onboarding.js, SIMPLE=1 : objectif, premier espace, première action, reprise, passage, aucun
+# doublon, comptes existants, assistant de nouveau projet, mesures d'activation, conseils, navigateur),
 # puis l'application dans un navigateur (e2e.js, Playwright / Chromium).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -70,5 +72,7 @@ SIMPLE=1 fresh
 node "$HERE/cards.js" "http://127.0.0.1:$PORT" "$DIR"
 SIMPLE=1 fresh
 node "$HERE/templates.js" "http://127.0.0.1:$PORT" "$DIR"
+SIMPLE=1 fresh
+node "$HERE/onboarding.js" "http://127.0.0.1:$PORT" "$DIR"
 fresh
 node "$HERE/e2e.js" "http://127.0.0.1:$PORT" "$DIR"

@@ -78,7 +78,9 @@
     </section>`;
   const cardRow = (c) => html`<li><span class="grow"><b>${c.title}</b><small class="muted">${c.column}${c.type ? ' · ' + ((SM.ref.content_types || {})[c.type] || c.type) : ''}${c.checklist ? ' · ' + c.checklist + ' checklist item' + (c.checklist > 1 ? 's' : '') : ''}</small></span>
       ${c.publish_at ? html`<span class="chip">${icon('calendar')}${fmt.day(c.publish_at.slice(0, 10))}${c.publish_at.length > 10 ? ' ' + c.publish_at.slice(11) : ''}</span>` : c.due ? html`<span class="chip">${icon('flag')}Due ${fmt.day(c.due)}</span>` : ''}</li>`;
-  async function preview(ref) {
+  let chooseCb = null;
+  async function preview(ref, opts) {
+    chooseCb = opts && opts.choose ? opts.choose : null;
     await load();
     const t = find(ref);
     if (!t) { SM.toast('This template no longer exists.', 'error'); return; }
@@ -88,7 +90,7 @@
     const p = r.preview;
     const mine = !t.official;
     SM.set(m.el.querySelector('.modal-body'), html`<div class="stack">
-        <p class="row wrap">${t.official ? html`<span class="chip chip-soft">Official</span>` : html`<span class="chip ${ready(t) ? 'chip-ok' : 'chip-warn'}">${ready(t) ? 'Ready' : 'Draft'} · version ${t.version}</span>`}
+        <p class="row row-wrap">${t.official ? html`<span class="chip chip-soft">Official</span>` : html`<span class="chip ${ready(t) ? 'chip-ok' : 'chip-warn'}">${ready(t) ? 'Ready' : 'Draft'} · version ${t.version}</span>`}
           <span class="chip">${catLabel(t.category)}</span><span class="chip">${p.view === 'advanced' ? 'Opens in Advanced mode' : p.view === 'simple' ? 'Opens in Simple mode' : 'Uses each person\'s mode'}</span></p>
         ${t.use ? html`<p class="small"><b>Best for:</b> ${t.use}</p>` : ''}
         ${mine && !ready(t) ? html`<p class="notice notice-warn">${icon('info')}<span>${t.source === 'ai' ? 'An AI assistant wrote this draft.' : 'This template changed since it was last approved.'} Check its levels, columns and example cards: once you approve it, it can create Studios (including from your AI assistant).</span></p>` : ''}
@@ -100,10 +102,15 @@
       </div>
       <footer class="modal-foot">${mine ? html`<button type="button" class="btn btn-ghost btn-danger" data-act="tpl-delete" data-id="${t.id}">${icon('trash')}Delete</button><span class="grow"></span>` : ''}
         <button type="button" class="btn btn-ghost" data-act="modal-close">Close</button>
-        ${ready(t) ? html`<button type="button" class="btn btn-primary" data-act="tpl-use" data-ref="${ref}">Use template</button>`
+        ${chooseCb ? html`<button type="button" class="btn btn-primary" data-act="tpl-choose" data-ref="${ref}">Choose this template</button>`
+          : ready(t) ? html`<button type="button" class="btn btn-primary" data-act="tpl-use" data-ref="${ref}">Use template</button>`
           : html`<button type="button" class="btn btn-primary" data-act="tpl-approve" data-id="${t.id}">${icon('check')}Approve</button>`}</footer>`);
   }
   SM.actions['tpl-preview'] = (el) => preview(el.dataset.ref);
+  // Aperçu réutilisé par les premiers pas (assets/onboarding.js) : « Choose this template » au lieu de « Use template ».
+  SM.actions['tpl-choose'] = (el) => { const cb = chooseCb; chooseCb = null; SM.closeModals(); if (cb) cb(el.dataset.ref); };
+  SM.templatePreview = preview;
+  SM.templateUtil = { today, timezone, requestId };
   SM.actions['tpl-approve'] = async (el) => {
     SM.busy(el, true);
     const r = await SM.try(SM.post('template_approve', { id: +el.dataset.id }));

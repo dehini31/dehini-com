@@ -35,6 +35,13 @@
   /** Lien d'un email ou du menu de la carte : ?cardshare=1[&req&do] ouvre son partage, ?publish=1 « Share & publish ». */
   const fromQuery = () => {
     const q = SM.query();
+    // Lien d'une première action (premiers pas) : ouvrir directement une partie du panneau.
+    if (!SM.guest && P.card && q.get('part') && SECTIONS.some((x) => x[0] === q.get('part'))) {
+      const part = q.get('part');
+      history.replaceState(null, '', '#' + B.cardPath(P.id));
+      setTimeout(() => reveal(part, part === 'collab' ? 'form[data-form="approval-request"] select' : ''), 50);
+      return;
+    }
     if (SM.guest || !P.card || (!q.get('cardshare') && !q.get('publish'))) return;
     history.replaceState(null, '', '#' + B.cardPath(P.id));
     if (q.get('cardshare') && P.card.can.share) SM.cardShareDialog(B.id, P.id, { req: +q.get('req') || 0, do: q.get('do') || '' });

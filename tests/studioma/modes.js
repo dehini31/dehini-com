@@ -256,9 +256,13 @@ const backdate = (c) => sql(`UPDATE users SET created = ${VIEWS_SINCE() - 3600} 
   await login(yCtx, yas.email);
   const yp = await yCtx.newPage();
   watch(yp, 'yasmine');
+  // Premiers pas guidés (module 04) : lien direct vers l'étape 2, sans objectif → le flux de contenu historique recommandé.
   await yp.goto(A + '#/welcome?step=2', { waitUntil: 'load' });
-  await yp.fill('form[data-form="welcome-studio"] input[name="name"]', 'Atlas Café');
-  await yp.click('form[data-form="welcome-studio"] button.btn-primary');
+  await yp.fill('form[data-form="ob-workspace"] input[name="name"]', 'Atlas Café');
+  ok(await yp.locator('form[data-form="ob-workspace"] input[name=template]:checked').getAttribute('value') === 'content', 'premiers pas sans objectif : « Content workflow » recommandé');
+  await yp.click('form[data-form="ob-workspace"] button[type=submit]');
+  await yp.waitForSelector('[data-act="ob-finish"][data-action="studio"]');
+  await yp.click('[data-act="ob-finish"][data-action="studio"]');
   await yp.waitForSelector('.simple .slane', { timeout: 10000 });
   const Y1 = +yp.url().match(/studio\/(\d+)/)[1];
   ok(await yp.locator('.mode-switch [data-mode="simple"][aria-pressed="true"]').count() === 1 && await yp.locator('.levels').count() === 0, 'Studio créé aux premiers pas : Mode Simple, bouton Simple actif');
@@ -379,8 +383,11 @@ const backdate = (c) => sql(`UPDATE users SET created = ${VIEWS_SINCE() - 3600} 
   step('14. Settings › Studio view');
   await yp.goto(A + '#/settings', { waitUntil: 'load' });
   await yp.waitForSelector('#studio-view');
+  // Un « Saved » d'une action précédente peut encore être affiché (3,8 s) : on l'enlève, puis on attend le nouveau et
+  // l'état enregistré sur le serveur (sinon la lecture peut passer avant l'enregistrement).
+  await yp.evaluate(() => document.querySelectorAll('.toast').forEach((t) => t.remove()));
   await yp.click('#studio-view label:has-text("Advanced")');
-  ok(await toast(yp, /Saved/) && (await yas.get('me')).user.settings.ui_mode === 'advanced', 'défaut du compte : Advanced');
+  ok(await toast(yp, /Saved/) && await until(async () => (await yas.get('me')).user.settings.ui_mode === 'advanced'), 'défaut du compte : Advanced');
   await yp.goto(A + '#/studio/' + Y1, { waitUntil: 'load' });
   await yp.waitForSelector('.levels .kcard');
   ok(await yp.locator('.mode-switch [data-mode="advanced"][aria-pressed="true"]').count() === 1, 'les Studios s\'ouvrent en Mode Avancé');

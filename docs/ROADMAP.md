@@ -30,9 +30,10 @@ status changes; keep the history of finished items short.
   only). **M1 Simple Mode / Advanced Mode done and merged in `main`** (PR #90, `69e2f4b`, 2026-12-02, DB v15,
   decision S43); **live** since 2026-12-02 (server DB v15, `simple.js` served). **M2 Smart Card done and merged in
   `main`** (PR #93, `907f91b`, DB v16, decision S44; deployed by the cron, live state *(unverified)*). **M6 Templates
-  (owner's « Module 03 ») done** on branch `claude/trusting-keller-rynk1j` (2026-12-02, DB v17, decision S45, not
-  merged — merging deploys it within 5 minutes); next: the owner's review, then the next module prompt (recommended
-  order: M8 Onboarding). Q4 answered by the M1 prompt; Q1–Q3, Q5, Q6
+  (owner's « Module 03 ») done and merged** (PR #95, `4aba1c1`, DB v17, decision S45; live state *(unverified)*). **M8
+  Onboarding (owner's « Module 04 ») done** on branch `claude/trusting-keller-rynk1j` (2026-12-02, DB v18, decision
+  S46, not merged — merging deploys it within 5 minutes); next: the owner's review, then the next module prompt
+  (recommended order: M7 Reports). Q4 answered by the M1 prompt; Q1–Q3, Q5, Q6
   still open. Progress table: § 12 of that document.
 - **Studioma PayPal billing**: in `main` since PR #86 (`ed3341d`) and **live** (verified 2026-11-23); payment open in
   **sandbox** only. A sandbox payment succeeded with a US seller and failed with the Algerian (DZ) seller — see

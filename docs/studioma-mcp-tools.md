@@ -126,6 +126,10 @@ Flow: the assistant writes a definition → `validate_template` / `preview_templ
 reviews and approves it in `#/templates` (link `review_url`) → `apply_template`. Studioma has no built-in LLM.
 Tests: `tests/studioma/templates.js` § 12.
 
+Module 04 (guided onboarding, program M8, 2026-12-02) adds **no MCP tool**: onboarding is a first-run screen of the
+app; assistants already create projects and Studios with `create_project` / `apply_template`. Studioma stays fully usable
+without connecting any assistant (the AI tip is optional and shown only after first real work).
+
 ## Rules for new tools
 
 1. Call the existing `api_*` function (or the shared service it uses); never duplicate business logic in `lib/mcp.php`.

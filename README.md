@@ -1451,7 +1451,8 @@ Grow professionally. Get discovered.* L'interface est en anglais.
 1. **Comptes** — particulier (community manager, créateur, freelance…) ou entreprise (marque, agence), avec un
    email et un mot de passe ou **« Continue with Google »** (voir « 3. Connexion avec Google »). Un compte
    est une personne : elle peut créer plusieurs pages d'entreprise, rejoindre plusieurs équipes, projets et
-   Studios sans jamais changer d'identifiants. Premiers pas guidés : profil, puis premier Studio.
+   Studios sans jamais changer d'identifiants. Premiers pas guidés en trois étapes : objectif, premier espace, première
+   action (voir « 19 »).
 2. **Espace de travail privé** — `Projet → Studios → Niveaux → Colonnes → Cartes`. Un projet est une marque, un
    client ou une campagne ; un Studio est un tableau privé. Niveaux et colonnes se créent, se renomment (clic sur
    le nom), se réordonnent au glisser-déposer, se dupliquent, s'archivent et se suppriment ; une colonne se
@@ -1554,7 +1555,8 @@ du compte Google.
   notifications, réglages), `studio.js` (projets, Studios, partage), `board.js` (tableau, calendrier, My work,
   Insights), `simple.js` (le **Mode Simple** d'un Studio, voir « 16 »), `card.js` (panneau d'une carte : six
   parties, prochaine action, enregistrement sans perte, voir « 17 »), `templates.js` (**modèles de Studio** :
-  bibliothèque, aperçu, création, brouillons à approuver, voir « 18 »), `social.js` (fil, profils, portfolio, réseau), `talent.js`
+  bibliothèque, aperçu, création, brouillons à approuver, voir « 18 »), `onboarding.js` (**premiers pas guidés** et
+  assistant de nouveau projet, voir « 19 »), `social.js` (fil, profils, portfolio, réseau), `talent.js`
   (entreprises, opportunités, talents, messages), `guest.js` (un Studio ouvert par un lien de partage : porte du
   lien privé, vérification de l'adresse, demande de droits), `ai.js` (écran d'accord des assistants IA, Settings › AI
   assistants), `icons.js` (icônes Lucide utilisées), `app.css` (système de design, thèmes clair et sombre).
@@ -1570,7 +1572,8 @@ du compte Google.
   (projets, Studios, niveaux, colonnes, cartes, passage de relais), `views.php` (**Mode Simple / Mode Avancé** :
   affichage de chacun, étapes simples des colonnes), `cardflow.php` (**prochaines actions** d'une carte, colonne où
   arrive une idée, **boîte à idées** privée), `templates.php` (**modèles de Studio** : format versionné, vérification,
-  aperçu, création sans doublon, modèles personnels), `cards.php` (check-lists, commentaires,
+  aperçu, création sans doublon, modèles personnels), `onboarding.php` (**premiers pas guidés** : état, recommandations,
+  création, conseils, mesures d'activation), `cards.php` (check-lists, commentaires,
   pièces jointes, validations), `collab.php` (invitations, membres), `social.php` (profils, fil, relations,
   portfolio, recommandations, recherche), `talent.php` (entreprises, opportunités, talents, messages),
   `oauth.php` (OAuth et jetons des assistants IA), `mcp.php` (outils du serveur MCP), `share.php` (**partage avec
@@ -2083,7 +2086,9 @@ Tout tient dans `~/studioma-data/` : copier ce dossier sauvegarde la base et les
 tests/studioma/run.sh /tmp/stm-test
 ```
 
-Faux hébergement neuf, puis dix-neuf batteries : `templates.js` (modèles de Studio, avec `SIMPLE=1` : schéma v17,
+Faux hébergement neuf, puis vingt batteries : `onboarding.js` (premiers pas guidés, avec `SIMPLE=1` : schéma v18,
+trois étapes, recommandations, reprise, passage, aucun doublon même après une réponse perdue, comptes existants et
+assistant, formule, conseils, mesures sans contenu, navigateur, téléphone, droite à gauche), `templates.js` (modèles de Studio, avec `SIMPLE=1` : schéma v17,
 bibliothèque et aperçu, Studio créé sans doublon, chaque modèle officiel parcouru jusqu'à « done », définitions
 invalides refusées, brouillons à approuver, Studio enregistré comme modèle sans donnée privée, formule, MCP, navigateur),
 `cards.js` (carte intelligente, avec `SIMPLE=1` : schéma v16, carte
@@ -2249,6 +2254,49 @@ et `template_runs` ; aucune donnée existante n'est modifiée). Décision S45 de
   brouillon). Aucun LLM dans Studioma.
 - **Retour en arrière** : l'ancien code fonctionne sur une base v17 (colonne et tables ajoutées ignorées ; les cartes
   d'exemple redeviennent des cartes ordinaires pour le parcours). Rien à supprimer. Détails : DECISIONS S45.
+
+### 19. Premiers pas guidés (module 04)
+
+Rien à configurer : la base passe d'elle-même à la version 18 (migration additive : table `onboarding`, clé
+`meta.onboarding_since` ; aucune donnée existante n'est modifiée). Décision S46 de `docs/DECISIONS.md` ; programme :
+`docs/studioma-evolution.md` (module 04 = M8 du programme). Code : `lib/onboarding.php`, `assets/onboarding.js`.
+
+- **Trois étapes courtes** (`#/welcome`, juste après l'inscription) : 1. « *What would you like to achieve?* » — *Manage
+  my content*, *Manage my clients*, *Manage my team*, *Build my professional career*, *Organize my projects* ; 2. le
+  premier espace — nom du projet ou de la marque (seule information obligatoire), catégorie d'activité facultative,
+  **modèle recommandé** pour l'objectif (et deux autres) pris dans la bibliothèque partagée (« 18 »), avec son aperçu
+  (*Choose this template*), quelques cartes d'exemple (4 au plus) ; 3. création, puis **une première action utile** :
+  *Create an idea* (champ « Add an idea… » prêt), *Plan content* (calendrier), *Request an approval* (Share pour inviter
+  le client si personne ne peut encore approuver, sinon la collaboration d'une carte ; seulement si la formule a les
+  validations), *Start your portfolio project*. *Skip for now* à chaque étape.
+- **Services existants** : le projet et le Studio sont créés par `template_apply` (`studio_create`, mêmes droits, mêmes
+  limites de formule, une transaction : un refus ne laisse rien) ; le compte d'une entreprise crée le projet de son
+  entreprise. Le Studio s'ouvre en **Mode Simple** pour la personne (son choix d'affichage pour ce Studio,
+  `studio_views`) — sauf si le Mode Simple par défaut est coupé (`STM_SIMPLE_MODE_DEFAULT`) ; *Advanced* reste à un clic,
+  mêmes cartes.
+- **Reprise et doublons** : l'avancement est enregistré (objectif, catégorie, modèle, nom tapé) ; après une
+  interruption, l'accueil propose *Finish setting up your workspace — step N of 3*. Passés, les premiers pas peuvent être
+  repris. L'identifiant de création est tiré une fois avec l'état : une demande rejouée (réponse perdue, double clic,
+  envois simultanés) renvoie le même espace, jamais un second projet. Les premiers pas se terminent aussi d'eux-mêmes
+  quand la personne travaille déjà dans son espace (première carte ou première action).
+- **Comptes existants** (créés avant la mise en service) : jamais renvoyés vers les premiers pas, rien ne change dans
+  leurs projets ni leurs préférences. Tout le monde peut utiliser le même **assistant pour un nouveau projet**
+  (`#/setup` : lien *Guided setup* de Projects, lien de la fenêtre *New project*), qui ne touche ni à l'affichage ni à
+  l'état des premiers pas.
+- **Rien d'obligatoire** au-delà du nom : ni profil complet (*Complete your profile* reste sur l'accueil), ni invitation,
+  ni paiement (au-delà des limites habituelles de la formule), ni assistant IA, ni configuration avancée.
+- **Ensuite, un conseil à la fois**, là où il sert (accueil, Studio des premiers pas), seulement après des premiers pas
+  terminés : ajouter une première idée, faire avancer une carte, inviter son client ou son équipe, transformer une carte
+  terminée en étude de cas, le Mode Avancé, et — facultatif — un assistant IA. Chacun peut être écarté ; *Hide tips* les
+  arrête tous.
+- **Mesures d'activation** (administration › *Live overview* › *Guided setup*) : commencés, objectif choisi, modèle choisi,
+  premier projet, première carte, première action utile, terminés, passés — sur 30 jours, en nombres de comptes, avec la
+  répartition des objectifs et des modèles. Seulement des clés et des dates (le nom tapé, gardé pour reprendre, est
+  effacé à la création). Aucun nouveau service de suivi : les événements Meta existants (*CreateProject*,
+  *CreateStudio*, *CreateCard*) suffisent.
+- **Langues** : l'interface de Studioma est en anglais ; les nouveaux écrans sont prêts pour la droite à gauche.
+- **Retour en arrière** : l'ancien code fonctionne sur une base v18 (table ignorée ; ses anciens premiers pas en deux
+  étapes reviennent). Rien à supprimer. Détails : DECISIONS S46.
 
 ### Ce qui n'est pas fait
 

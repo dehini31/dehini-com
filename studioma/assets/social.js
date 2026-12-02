@@ -186,6 +186,8 @@
       <div class="feed-col">
         <h1 class="sr-only">Home</h1>
         ${SM.promoBanner ? SM.promoBanner() : ''}
+        ${SM.setupBanner ? SM.setupBanner() : ''}
+        <div id="ob-tip-home" class="ob-tip-slot"></div>
         <div id="ms-feed" class="ms-mobile"></div>
         <div class="panel composer" data-act="compose" role="button" tabindex="0">${SM.avatar(SM.me, 'av-m')}<span class="composer-in">Share a result, a lesson learned, a behind-the-scenes…</span><span class="btn btn-soft btn-sm">${icon('image')}Media</span></div>
         <div class="tabs"><a class="tab${tab === 'home' ? ' is-active' : ''}" href="#/">${icon('home')}For you</a><a class="tab${tab === 'saved' ? ' is-active' : ''}" href="#/?tab=saved">${icon('bookmark')}Saved</a></div>
@@ -201,6 +203,7 @@
     </div>`);
     // Parcours du créateur : le prochain jalon (assets/journey.js), dans la colonne de droite ou, sur téléphone, dans le fil.
     if (SM.milestoneWidget) SM.milestoneWidget([SM.$('#ms-rail'), SM.$('#ms-feed')]);
+    if (SM.onboardTip) SM.onboardTip(SM.$('#ob-tip-home'), 'home', 0);
     const empty = tab === 'saved'
       ? SM.empty('bookmark', 'Nothing saved yet', 'Tap the bookmark on a post to keep it here.')
       : SM.empty('compass', 'Your feed is ready to fill', 'Follow professionals and companies, or share your first update.', html`<div class="row"><a class="btn btn-primary" href="#/discover">${icon('compass')}Discover people</a><button class="btn btn-soft" data-act="compose">Write a post</button></div>`);

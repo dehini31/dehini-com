@@ -415,47 +415,7 @@
 
   /* ---------------------------------------------------------- premiers pas */
   SM.toggles = (name, options, selected) => html`<div class="toggles">${Object.entries(options).map(([k, label]) => html`<label class="toggle"><input type="checkbox" name="${name}[]" value="${k}" ${(selected || []).includes(k) ? 'checked' : ''}><span>${label}</span></label>`)}</div>`;
-  SM.route(/^\/welcome$/, async (m, ctx) => {
-    const company = SM.me.kind === 'company' && SM.adminCompanies()[0];
-    const step1 = company
-      ? html`<form data-form="welcome-company" class="stack"><input type="hidden" name="id" value="${company.id}"><input type="hidden" name="name" value="${company.name}">
-          <label class="field"><span>What does ${company.name} do?</span><input class="input" name="tagline" maxlength="140" placeholder="e.g. Handmade home décor, shipped everywhere" autofocus></label>
-          <div class="field-row"><label class="field"><span>Industry</span><select class="input" name="industry"><option value="">Choose…</option>${SM.ref.industries.map((i) => html`<option>${i}</option>`)}</select></label>
-          <label class="field"><span>Location</span><input class="input" name="location" maxlength="80" placeholder="City, country"></label></div>
-          <p class="form-error" data-error hidden></p>
-          <div class="row between"><a href="#/welcome?step=2" class="muted">Skip for now</a><button class="btn btn-primary">Continue ${icon('arrow-right')}</button></div></form>`
-      : html`<form data-form="welcome-profile" class="stack">
-          <label class="field"><span>Your professional title</span><input class="input" name="title" maxlength="100" placeholder="e.g. Freelance community manager" autofocus></label>
-          <div class="field"><span>Your skills</span>${SM.chips.render('skills', [], { suggest: SM.ref.skills, placeholder: 'Add a skill and press Enter' })}</div>
-          <div class="field"><span>Platforms you work on</span>${SM.toggles('platforms', SM.ref.platforms, [])}</div>
-          <p class="form-error" data-error hidden></p>
-          <div class="row between"><a href="#/welcome?step=2" class="muted">Skip for now</a><button class="btn btn-primary">Continue ${icon('arrow-right')}</button></div></form>`;
-    const step2 = html`<form data-form="welcome-studio" class="stack">
-        <div class="field-row"><label class="field"><span>Project — a brand, a client or a campaign</span><input class="input" name="name" maxlength="80" required placeholder="e.g. ${company ? company.name : 'My brand'}" value="${company ? company.name : ''}" autofocus></label>
-        <label class="field"><span>Studio name</span><input class="input" name="studio_name" maxlength="80" value="Content Studio" required></label></div>
-        ${company ? html`<input type="hidden" name="company_id" value="${company.id}">` : ''}
-        <div class="field"><span>Workflow</span>${SM.templatePicker('content')}</div>
-        <p class="form-error" data-error hidden></p>
-        <div class="row between"><a href="#/" class="muted">I'll do it later</a><button class="btn btn-primary">Create my Studio ${icon('arrow-right')}</button></div></form>`;
-    const step = SM.query().get('step') === '2' ? 2 : 1;
-    SM.set(ctx.view, html`<div class="welcome"><div class="welcome-card panel">
-      <div class="steps"><span class="${step === 1 ? 'is-on' : 'is-done'}">1</span><i></i><span class="${step === 2 ? 'is-on' : ''}">2</span></div>
-      ${step === 1
-        ? html`<h1>Welcome, ${SM.me.name.split(' ')[0]} 👋</h1><p class="muted">${company ? 'Tell professionals what your company is about.' : 'Tell companies and collaborators what you do. You can refine your profile later.'}</p>${step1}`
-        : html`<h1>Create your first Studio</h1><p class="muted">A Studio is your private workspace: ideas become scripts, scripts become content, content gets published.</p>${step2}`}
-    </div></div>`);
-  });
-  SM.forms['welcome-profile'] = async (form, data) => {
-    await SM.post('profile_save', Object.assign({ name: SM.me.name, handle: SM.me.handle, pro: true, availability: 'open' }, data));
-    SM.me.title = data.title;
-    SM.go('/welcome?step=2');
-  };
-  SM.forms['welcome-company'] = async (form, data) => { await SM.post('company_save', data); SM.go('/welcome?step=2'); };
-  SM.forms['welcome-studio'] = async (form, data) => {
-    const r = await SM.post('project_save', data);
-    SM.toast('Your Studio is ready');
-    SM.go('/studio/' + r.studio_id);
-  };
+  // Premiers pas guidés (#/welcome) et assistant de nouveau projet (#/setup) : assets/onboarding.js.
 
   /* --------------------------------------------------------- notifications */
   const NOTIF_ICONS = { assigned: 'user-plus', mention: 'comment', comment: 'comment', approval: 'shield', handoff: 'zap', invite: 'mail', post: 'heart', network: 'users', portfolio: 'award', opp: 'briefcase', guest: 'globe' };
