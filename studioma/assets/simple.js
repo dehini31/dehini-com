@@ -23,7 +23,6 @@
   const mapped = () => !!(B.data.simple && B.data.simple.mapped);
   /** Colonnes dans l'ordre du flux : niveaux, puis colonnes de chaque niveau. */
   const flow = () => B.data.levels.flatMap((level) => K().colsOf(level.id).map((col) => ({ col, level })));
-  const placeOf = (card) => flow().find((x) => x.col.id === card.col_id) || null;
   const cardsIn = (places) => places.flatMap((x) => K().cardsOf(x.col.id).map((c) => ({ c, x })));
   /** Étapes affichées : celles du Studio correspondant (seulement celles qui ont des colonnes), sinon une par colonne. */
   function lanes() {
@@ -32,38 +31,21 @@
     return all.map((x) => ({ key: 'c' + x.col.id, label: x.col.name, sub: B.data.levels.length > 1 ? x.level.name : '', ic: x.col.kind === 'done' ? 'check-circle' : '', places: [x] }));
   }
   const stageLabel = (key) => (STAGES.find((s) => s[0] === key) || [key, key])[1];
-  /** Colonne où arrive une nouvelle idée : la première colonne « Ideas », sinon la colonne principale du premier niveau. */
+  /** Colonne où arrive une nouvelle idée : décidée par le serveur (lib/cardflow.php › studio_idea_col, même règle que MCP). */
   function ideaColumn() {
-    const all = flow();
-    const ideas = mapped() ? all.find((x) => x.col.stage === 'ideas') : null;
-    if (ideas) return ideas;
-    const first = B.data.levels[0];
-    if (!first) return null;
-    const cols = K().colsOf(first.id);
-    const col = cols.find((c) => c.principal) || cols[0];
-    return col ? { col, level: first } : null;
+    const id = B.data.simple && B.data.simple.idea_col;
+    return id ? flow().find((x) => x.col.id === id) || null : null;
   }
   /**
-   * Étape suivante d'une carte, dans son flux réel : relais manuel de son niveau (« Send to … »), sinon la colonne
-   * qui suit dans son niveau (hors colonne d'annulation). Arrivée dans la colonne finale d'un relais automatique, la
-   * carte passe au niveau suivant (le serveur s'en charge, comme en Mode Avancé). Rien pour une carte qu'on ne peut pas modifier.
+   * Étape suivante d'une carte : calculée par le serveur (lib/cardflow.php, même règle que le panneau de la carte) —
+   * colonne suivante du niveau, relais manuel, ou fin confirmée. Rien pour une carte qu'on ne peut pas modifier.
    */
-  function nextStep(card, x) {
-    if (!x || !B.canEditCard(card)) return null;
-    const { col, level } = x;
-    const target = K().targetOf(level);
-    if (level.handoff === 'manual' && level.handoff_col === col.id && target) return { kind: 'handoff', label: 'Send to ' + target.name, hint: 'Hand this card off to ' + target.name };
-    if (col.kind) return null;
-    const cols = K().colsOf(level.id);
-    const next = cols.slice(cols.indexOf(col) + 1).find((c) => c.kind !== 'cancelled');
-    if (!next) return null;
-    return { kind: 'move', col: next, label: (next.kind === 'done' ? 'Mark ' : 'Next: ') + next.name, hint: 'Move this card to ' + next.name };
-  }
+  const nextStep = (card) => card.next || null;
 
   /* ---------------------------------------------------------------- écran */
   function cardView(c, x, showWhere) {
     const assignee = c.assignee ? B.member(c.assignee) : null;
-    const next = nextStep(c, x);
+    const next = nextStep(c);
     const done = x.col.kind !== '';
     return html`<article class="scard${c.priority ? ' kprio-' + c.priority : ''}${x.col.kind === 'cancelled' ? ' is-cancelled' : ''}" data-card="${c.id}" data-act="card-open" data-id="${c.id}" tabindex="0" aria-label="${c.title}">
       <h3>${c.title}</h3>
@@ -78,7 +60,7 @@
         <span class="grow"></span>${assignee ? SM.avatar(assignee, 'av-s') : ''}
       </footer>` : ''}
       <div class="scard-actions">
-        ${next ? html`<button type="button" class="btn btn-soft btn-sm s-next" data-act="simple-next" data-id="${c.id}" title="${next.hint}"><span>${next.label}</span>${icon('arrow-right')}</button>` : ''}
+        ${next ? html`<button type="button" class="btn btn-soft btn-sm s-next" data-act="simple-next" data-id="${c.id}" title="${next.hint || (next.name ? 'Move this card to ' + next.name : '')}"><span>${next.label}</span>${next.kind === 'complete' ? icon('check') : icon('arrow-right')}</button>` : ''}
         <span class="grow"></span>
         <button type="button" class="btn-icon btn-xs" data-act="simple-card-menu" data-id="${c.id}" aria-label="More actions for ${c.title}" aria-haspopup="menu">${icon('more')}</button>
       </div>
@@ -134,6 +116,7 @@
         <form class="s-quick" data-form="simple-add" hidden>
           <label class="sr-only" for="s-quick-title">New card</label>
           <input class="input" id="s-quick-title" name="title" maxlength="200" autocomplete="off" placeholder="Add an idea…">
+          <select class="input" name="ctype" aria-label="Type (optional)"><option value="">Type (optional)</option>${Object.entries(SM.ref.content_types).map(([k, l]) => html`<option value="${k}">${l}</option>`)}</select>
           <button class="btn btn-primary" aria-label="Add">${icon('plus')}<span>Add</span></button>
         </form>
         <div class="s-main"></div>
@@ -181,21 +164,22 @@
   SM.actions['simple-next'] = async (el, e) => {
     e.stopPropagation();
     const c = B.card(+el.dataset.id);
-    const x = c ? placeOf(c) : null;
-    const next = c ? nextStep(c, x) : null;
+    const next = c ? nextStep(c) : null;
     if (!next) return;
     if (c.approval === 'pending' && !await SM.confirm({ title: 'Waiting for approval', text: `“${c.title}” is waiting for approval. Move it on anyway? If it leaves its level, the pending request is cancelled.`, ok: 'Move on' })) return;
+    // Jamais « publiée » ni « terminée » sans que la personne le confirme.
+    if (next.kind === 'complete' && !await SM.confirm({ title: next.label, text: next.confirm || '', ok: next.label })) return;
     if (next.kind === 'handoff') {
       const r = await B.run('card_handoff', { id: c.id });
       if (r) SM.toast(`Handed off to ${r.handoff.level} › ${r.handoff.col}`, 'handoff');
       return;
     }
-    await K().moveCard(c.id, next.col.id, K().cardsOf(next.col.id).length);
+    await K().moveCard(c.id, next.col, K().cardsOf(next.col).length);
   };
   SM.forms['simple-add'] = async (form, data) => {
     const title = (data.title || '').trim();
     if (!title) { form.title.focus(); return; }
-    const r = await SM.post('card_create', { col_id: +form.dataset.col, title });
+    const r = await SM.post('card_create', { col_id: +form.dataset.col, title, ctype: data.ctype || '' });
     B.data.cards.push(r.card);
     B.data.rev = -1;   // la prochaine synchronisation récupère la version à jour
     form.title.value = '';

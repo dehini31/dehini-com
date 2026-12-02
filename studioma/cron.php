@@ -23,6 +23,7 @@ require __DIR__ . '/lib/access.php';
 require __DIR__ . '/lib/files.php';
 require __DIR__ . '/lib/studio.php';
 require __DIR__ . '/lib/views.php';
+require __DIR__ . '/lib/cardflow.php';
 require __DIR__ . '/lib/cards.php';
 require __DIR__ . '/lib/collab.php';
 require __DIR__ . '/lib/social.php';

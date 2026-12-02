@@ -9,12 +9,12 @@ secrets here. Mark anything you could not verify as *(unverified)*.
 | | |
 |---|---|
 | Last agent | Claude Code (cloud session) |
-| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`), fast-forwarded to `origin/main` `86930d5` (PR #89) before the module; **M1 commits on top**; `origin/main` `5e7182a` (PR #91, boolean ARIA fix) **merged into the branch** 2026-12-02 (conflict in this file only, resolved by hand; no rebase, no force-push). Pull request [dehini31/dehini-com#90](https://github.com/dehini31/dehini-com/pull/90) **merged by the owner** (`69e2f4b`), then the docs-only PR [#92](https://github.com/dehini31/dehini-com/pull/92) (`56924e7`); the branch was fast-forwarded to `main` again and holds only this deployment note on top. No open pull request |
-| Base code | `main` @ `56924e7` = Merge PR #92 (docs) on top of PR #90 (Studioma M1, DB **v15**) and PR #91 (boolean ARIA states). **`main` = production, deployed automatically**: since 2026-12-02 the README « Installation › 4 » cron runs every 5 minutes on the server (verified in the owner's `crontab -l`; `~/deploy-dehini.log` created at its first run and empty = no error), so **a merge into `main` is live within 5 minutes**, migrations included. Nightly backup of Studioma's SQLite at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days). `MAILTO=""` on that crontab: errors are only in the log file. **M1 is live**: server DB `PRAGMA user_version` = **15**, `api.php?action=me` = 200 (owner's terminal), `/studioma/assets/simple.js` = 200 and loaded by the app (checked from this session) |
+| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): equal to `main` `56924e7` plus the deployment-docs commit `5f074bb`, then the **M2 commit(s)** on top (M1 = PR #90 and its docs = PR #92, both merged by the owner). **No open pull request** for M2 (not asked yet) |
+| Base code | `main` @ `56924e7` (Studioma M1 live, DB **v15**). **`main` = production, deployed automatically**: the README « Installation › 4 » cron runs every 5 minutes on the server (verified 2026-12-02 in the owner's `crontab -l`; errors in `~/deploy-dehini.log`), so **a merge into `main` is live within 5 minutes, migrations included, for every user**. Nightly SQLite backup at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days) |
 | Checkpoint | the commit that last changed this file: `git log -1 --format='%H %s' -- HANDOFF.md` |
 | Uncommitted work at checkpoint | none |
-| In progress | **Studioma evolution program** (decision S42): **M1 Simple Mode / Advanced Mode done** (decision S43, DB **v15**) — **merged into `main` (PR #90) and live** (DB v15 on the server). Stopped as the program requires; waiting for the **M2** prompt |
-| Last task changed application code? | **yes** — Studioma (server, UI, migration v15, tests, docs) |
+| In progress | **Studioma evolution program** (decision S42): M1 done and live; **M2 Smart Card done** (decision S44, DB **v16**) — committed and pushed on the branch, **not merged, not deployed**. Stopped as the program requires; waiting for the owner's review (merging deploys it within 5 minutes) and the next module prompt (recommended order: M6 Templates) |
+| Last task changed application code? | **yes** — Studioma (server, card panel, migration v16, quick capture, MCP fields, tests, docs) |
 | Codex access | **not verified** — Codex has not been run on this repository from this session |
 
 **Start here (Codex or Claude)**
@@ -24,7 +24,46 @@ secrets here. Mark anything you could not verify as *(unverified)*.
    then `docs/studioma-security.md` (§ 7 bis) and `docs/studioma-mcp-tools.md`.
 3. Program protocol (one module per prompt, audit → plan → implement → tests → docs → **stop**): § 14 of
    `docs/studioma-evolution.md` and `CLAUDE.md` « Studioma evolution program ».
-4. Checks: `AGENTS.md` § 5 (lint, then `tests/studioma/run.sh`, ~30 min, **17 suites** + `billing-config.php`).
+4. Checks: `AGENTS.md` § 5 (lint, then `tests/studioma/run.sh`, ~35 min, **18 suites** + `billing-config.php`).
+
+**M2 — what was done (2026-12-02)**
+- Server: migration **v16** (`lib/core.php`, additive: `cards.script`, `cards.caption`, `cards.direction`, table `ideas`);
+  content types **Post** and **Task** (`STM_UNPUBLISHED_TYPES = ['task']`). `lib/cardflow.php` (new): `cardflow_ctx`
+  (one load per Studio), **`card_actions`** (advisory next actions — Develop idea, Start production, Request review,
+  Request client approval, Prepare publication, Mark as published / completed (confirmed), Add publication results,
+  Create / Open a portfolio draft, Send to <level>, Review and decide, Waiting, Set the publication date; stage labels
+  when the Studio is mapped, « Next: <column> » otherwise; only what the server would accept), `card_board_next`
+  (Simple board), **`studio_idea_col`** (one rule for quick add, idea inbox and MCP `create_card`), idea inbox API
+  (`ideas`, `idea_save`, `idea_delete`, `idea_file` → `api_card_create`). Threaded through `card_full` (fields,
+  `actions`, `portfolio`, `publishes`), `card_save` (script rich_clean, caption ≤ 5000, direction ≤ 4000, events),
+  `api_card_create` (optional `ctype`, `body` for filed ideas), `api_card_duplicate`, `board_data` (`next` per card for
+  members), Journey eligibility (four texts count together), Insights (no Task in « published by type »), Meta and
+  Journey hooks for `idea_file`, MCP (`script`, `caption`, `creative_direction`, `next_actions`, Post/Task, idea column),
+  `lib/views.php` (`simple.idea_col`). `cardflow.php` required by `api.php`, `mcp.php`, `cron.php`.
+- UI: `assets/card.js` rewritten around six sections (Overview, Content, Planning `#cp-props`, Collaboration, Results,
+  History) with a section nav, collapsible parts (Simple: essentials; Advanced and guests: all open), next-action box,
+  caption counter per platform + copy, script added on demand, results/portfolio, history filters, **save state with
+  Retry that keeps typed text**, flush on close (Escape included), comment drafts kept, `beforeunload` warning.
+  `assets/simple.js` uses the server `next` (confirmation for completion and pending approvals) and `simple.idea_col`;
+  quick add with optional type (Simple and Advanced); `assets/studio.js` capture dialog + **Idea inbox** on My work;
+  `assets/app.js` Create › Idea; `assets/app.css` (logical properties, RTL arrows).
+- Tests: `tests/studioma/cards.js` (new, 88 checks, API + browser, 375 / 320 px, RTL), `run.sh`; schema 16 in
+  `admin.js` / `billing.js`; `modes.js` (schema `>= 15`; Simple board label now « Start production »); `quality-e2e.js`
+  (editor renamed « Description & brief »); `e2e.js` (pre-existing race fixed: wait for the revoked row to disappear
+  instead of a toast that may still be shown from the previous revocation).
+- Docs: README « Studioma › 17 » (+ cards item, organisation, tests), DECISIONS S44, evolution § 12, ROADMAP,
+  PROJECT_CONTEXT (v16, 71 tables), security § 7 ter, MCP doc (no new tool), tests README.
+
+**M2 — points for the owner to confirm** (decided without asking; easy to change)
+1. **Three new card fields** (script, caption, creative direction): the audit preferred no new fields, but the module lists
+   them and each is read on its own (the template approves a *script*; the caption is the published text; MCP writes
+   them separately). Existing descriptions are never split: old cards show their text in « Description & brief ».
+2. **Merging deploys the new panel to everyone within 5 minutes** (no switch): Advanced users see all sections open, so
+   the same fields as before, rearranged; Simple users see the essentials first.
+3. **« Mark as published / completed » is confirmed in the app only**: the server adds no gate, so drag and drop, bulk
+   actions and MCP `move_card` still move cards to a done column without a confirmation (as before).
+4. Collaborators are still **auto-assigned to cards they create** (existing permission rule, not a new default).
+5. The idea inbox is private and **not exposed to MCP** (candidate for M5).
 
 **M1 — what was done (2026-12-02)**
 - Server: `studioma/lib/views.php` (new) — `view_resolve` (one rule: Studio choice › account default › switch off ›
@@ -83,34 +122,37 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 
 **Next recommended action**
 
-1. **Owner**: send the **M2 Smart Card** prompt when ready. Deployment is automatic now: merge a pull request and it
-   is live within 5 minutes; if something does not appear, `cat ~/deploy-dehini.log` on the server. M1 code rollback
-   if ever needed (without touching the clone): `git archive 5e7182a studioma | tar -x -C ~/public_html/` (the v15
-   database stays compatible) — note that the cron would copy `main` back within 5 minutes, so a real rollback is a
-   revert pull request merged into `main`.
-2. **Agent**: implement only M2 following § 14 of `docs/studioma-evolution.md`, then stop.
+1. **Owner**: review M2 on the branch (or ask for a pull request); merging deploys it to everyone within 5 minutes (the
+   database upgrades itself to v16). Then send the next module prompt (recommended order: **M6 Templates**).
+2. **Agent**: implement only the next module following § 14 of `docs/studioma-evolution.md`, then stop.
 
 **Blockers**: none for the program. Live payments: PayPal country question (owner).
 
-**Validation at this checkpoint** (2026-12-02, branch code with M1, each suite on a fresh fake hosting):
-- **All 17 Studioma suites pass, 0 failures**: api 239, share 144, meta 73, mcp 155, admin 116, billing 141, promo 76,
-  promo-e2e 44, journey 135, journey-e2e 57, publish 130, publish-e2e 37, quality 53, quality-e2e 36, legal 77, e2e 202
-  (same counts as the 2026-12-01 baseline) + new **modes 87** + billing-config 13/13 (1,802 checks).
-- `e2e.js` failed once because of M1 (« mobile : un appui long saisit la carte »: on a 390 px phone the new switch took
-  its own row and pushed the board down); fixed in `app.css` (switch and filters share one row; studio bar back to its
-  previous height); e2e, quality-e2e, promo-e2e, journey-e2e, publish-e2e and modes re-run green after the fix.
-- axe-core (WCAG 2.0–2.2 A/AA) on Simple view desktop and phone, stages dialog, Settings › Studio view, light and dark:
-  one new violation found (quick-add button unnamed on phones) and fixed; 0 contrast issues; remaining findings are
-  pre-existing (`label-content-name-mismatch` on the top avatar, members and « Mine » buttons).
-- `php -l` on every PHP file and `node --check` on every Studioma and test JS file: 0 errors. Database v15 = 70 tables;
-  foreign keys on, so `studio_views` rows cascade with their Studio or account.
-- **`tests/studioma/run.sh` itself** (edited for `SIMPLE`), full official run on port 8097 at `2fd1bb9` (before
-  merging PR #91): exit code 0, **1,802 checks, 0 failures**, « Tout est vert », billing-config 13/13.
-- After merging `main` (PR #91: +4 ARIA checks in `e2e.js`), on the merge commit `bd41cfc` (= tree of `main`
-  `69e2f4b`): `node --check` and `php -l` clean; **full `tests/studioma/run.sh`: exit code 0, 1,806 checks, 0
-  failures**, « Tout est vert », billing-config 13/13.
+**Validation at this checkpoint** (2026-12-02, branch code with M2, each suite on a fresh fake hosting):
+- New **`cards.js`: 88 checks, 0 failures**. First regression run on M2 code: 14 suites at their baseline counts; 3
+  failures, all explained: `quality-e2e` (editor label renamed on purpose), `modes` (Simple board label « Start
+  production » on purpose) — both assertions updated — and `e2e` « jeton personnel supprimé » (pre-existing timing race
+  in the test, AI page untouched; passed on re-run; test now waits for the revoked row). Re-runs: e2e 206, modes 87,
+  quality-e2e 36, all green.
+- axe-core (WCAG A/AA) on the card panel (Simple, Advanced/done, phone), capture dialog and idea inbox, light and dark:
+  **0 new violations** (only the pre-existing `label-content-name-mismatch` on avatar / members / « Mine » buttons).
+- `php -l` on every PHP file and `node --check` on every Studioma and test JS file: 0 errors. Database v16 = 71 tables.
+- Official full `tests/studioma/run.sh`: in progress at this commit (result in the next commit).
 
 ## Log (newest first)
+
+### 2026-12-02 — Claude Code — Studioma M2: Smart Card (DB v16)
+- Owner's module prompt « MODULE 02 — SMART CARD EXPERIENCE »: quick creation with only a title and optional types,
+  progressive sections (Overview, Content, Planning, Collaboration, Results, History), a shared contextual-action
+  mechanism adapting to custom workflows (never « published » without confirmation), Simple / Advanced integration on
+  the same record, quick capture without exposing ideas, save state, no data loss, mobile, RTL, MCP compatibility.
+- Read card panel, card API, MCP card tools, Journey/Meta hooks and test selectors first; plan reviewed with the advisor
+  (fields only if read separately, resolver advisory and executed through existing endpoints, old suites as the
+  « existing cards still work » test, failed save must keep text, one rule for where ideas land).
+- Implementation, tests and docs: see « M2 — what was done ». Bugs found while testing and fixed: section state named
+  like the `open()` method (second card never opened), editor selectors (the `data-rich` attribute sits on the editor),
+  portfolio lookup compared a text id with a JSON integer, Simple « More details » used a class instead of hiding.
+- Committed and pushed on the branch; not merged; not deployed.
 
 ### 2026-12-02 — Claude Code — Studioma M1: Simple Mode / Advanced Mode (DB v15)
 - Owner's module prompt « MODULE 01 — SIMPLE MODE & ADVANCED MODE »: two presentations of the same Studio data,

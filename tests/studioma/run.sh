@@ -9,6 +9,7 @@
 # publiques), la qualité (quality.js, quality-e2e.js : opportunités dans le fil, pages publiques, référencement, téléphone),
 # les pages légales (legal.js : conditions, confidentialité, remboursements, liens, téléphone),
 # le Mode Simple et le Mode Avancé d'un Studio (modes.js, SIMPLE=1 : API et navigateur, téléphone, droite à gauche),
+# la carte intelligente (cards.js, SIMPLE=1 : contenu, prochaines actions, enregistrement sans perte, boîte à idées),
 # puis l'application dans un navigateur (e2e.js, Playwright / Chromium).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -63,5 +64,7 @@ fresh
 node "$HERE/legal.js" "http://127.0.0.1:$PORT" "$DIR"
 SIMPLE=1 fresh
 node "$HERE/modes.js" "http://127.0.0.1:$PORT" "$DIR"
+SIMPLE=1 fresh
+node "$HERE/cards.js" "http://127.0.0.1:$PORT" "$DIR"
 fresh
 node "$HERE/e2e.js" "http://127.0.0.1:$PORT" "$DIR"

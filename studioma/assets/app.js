@@ -140,6 +140,7 @@
   };
   SM.actions['create-menu'] = (el) => {
     const items = [
+      { label: 'Idea', hint: 'Capture it now, organize it later (private)', icon: 'sparkles', act: () => SM.captureDialog() },
       { label: 'Post', hint: 'Share an update with your network', icon: 'edit', act: () => SM.composePost() },
       { label: 'Project', hint: 'A brand, a client or a campaign', icon: 'folder', act: () => SM.projectDialog() },
       { label: 'Studio', hint: 'A workspace inside a project', icon: 'board', act: () => SM.studioDialog() },

@@ -22,6 +22,7 @@ require __DIR__ . '/lib/access.php';
 require __DIR__ . '/lib/files.php';
 require __DIR__ . '/lib/studio.php';
 require __DIR__ . '/lib/views.php';
+require __DIR__ . '/lib/cardflow.php';
 require __DIR__ . '/lib/cards.php';
 require __DIR__ . '/lib/collab.php';
 require __DIR__ . '/lib/social.php';
@@ -59,6 +60,8 @@ const ROUTES = [
     'studio_stats' => ['GET', 'user'], 'mywork' => ['GET', 'user'],
     // Mode Simple / Mode Avancé (lib/views.php) : affichage choisi par la personne, étapes réglées par un responsable
     'studio_view_save' => ['POST', 'user'], 'studio_simple_save' => ['POST', 'user'],
+    // Boîte à idées personnelle (capture rapide, lib/cardflow.php) : privée jusqu'à ce que l'idée soit rangée dans un Studio
+    'ideas' => ['GET', 'user'], 'idea_save' => ['POST', 'user'], 'idea_delete' => ['POST', 'user'], 'idea_file' => ['POST', 'user'],
     // Niveaux et colonnes
     'level_save' => ['POST', 'user'], 'level_move' => ['POST', 'user'], 'level_duplicate' => ['POST', 'user'], 'level_archive' => ['POST', 'user'],
     'level_delete' => ['POST', 'user'], 'column_save' => ['POST', 'user'], 'column_move' => ['POST', 'user'], 'column_principal' => ['POST', 'user'],

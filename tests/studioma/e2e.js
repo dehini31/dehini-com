@@ -820,7 +820,8 @@ const cardIn = (page, col, title) => page.locator(`${colSel(col)} .kcard:has(h3:
   ok((await rpc(tok.access_token, 'tools/list')).status === 401, '… et ses jetons refusés aussitôt');
   await ap.click('.list-row:has-text("Script on my laptop") [data-act="ai-revoke"]');
   await ap.click('.modal button.btn-danger');
-  await toast(ap, /Access removed/);
+  // Le message « Access removed » de l'application précédente peut encore être affiché : on attend que la ligne disparaisse.
+  await ap.waitForSelector('.list-row:has-text("Script on my laptop")', { state: 'detached' });
   ok((await rpc(pat, 'tools/list')).status === 401, 'jeton personnel supprimé : refusé');
 
   /* ------------------------------------------- partage avec des invités sans compte */

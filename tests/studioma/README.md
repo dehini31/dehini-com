@@ -9,7 +9,7 @@ politique de sécurité (CSP).
 tests/studioma/run.sh /tmp/stm-test
 ```
 
-`run.sh` prépare un hébergement neuf, lance le serveur PHP (port 8097) et exécute dix-sept batteries, chacune sur une
+`run.sh` prépare un hébergement neuf, lance le serveur PHP (port 8097) et exécute dix-huit batteries, chacune sur une
 base vide. Les batteries historiques tournent avec `STM_SIMPLE_MODE_DEFAULT` à `false` (le tableau actuel, Mode
 Avancé) ; `modes.js` tourne avec `SIMPLE=1` (réglage de production). Les événements Meta (API Conversions) sont écrits dans `meta.jsonl` (faux ensemble de données) ; dans le
 navigateur, un faux script du pixel note les appels à `fbq` :
@@ -254,6 +254,19 @@ rapide, mêmes cartes dans les deux modes, étape suivante (relais automatique, 
 relais manuel), panneau de la carte, réglage des étapes, Studio non correspondant et suggestions, cliente et
 collaborateur, Settings › Studio view, lien d'invité, téléphone (puces, 375 et 320 px), droite à gauche, aucune erreur
 ni violation de CSP.
+
+**`cards.js` — la carte intelligente** (`setup.sh` avec `SIMPLE=1`) : schéma v16 ; carte avec son seul titre (rien
+d'inventé) et type facultatif (Post, Reel, Story, Carousel, Video, Article, Task) ; carte d'avant le module ouverte sans
+perte (description, dates, check-list, commentaire, validation, historique) ; script nettoyé, légende et direction en
+texte brut, historique, copie à la duplication, droits ; prochaines actions (idée vide, production, publication à
+confirmer, tâche « completed », résultats, étude de cas sans doublon, Insights sans Task, validation : demandeur, manager,
+cliente, propriétaire, modifications demandées, relais manuel, Studio correspondant ou non, invité) ; actions proposées
+exécutées avec succès ; serveur MCP (lecture, écriture des nouveaux champs, compatibilité, création là où arrivent les
+idées) ; boîte à idées (privée, isolement, refus sans perte, rangement en carte). Navigateur : six parties, Mode Simple
+(replié) et Mode Avancé (tout ouvert), « Develop idea » puis Échap (enregistré quand même), action exécutée, « Mark as
+published » confirmé ou annulé, échec d'enregistrement simulé (texte gardé, synchronisation sans effacement, « Retry »),
+alerte avant de quitter, brouillon de commentaire, historique filtré, cliente, invité, capture rapide et rangement,
+ajout rapide avec type, téléphone 375 / 320 px, droite à gauche, aucune erreur ni violation de CSP.
 
 **`e2e.js` — l'application dans Chromium** (Playwright), avec trois comptes dans trois navigateurs :
 

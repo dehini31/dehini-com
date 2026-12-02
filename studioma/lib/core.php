@@ -71,9 +71,11 @@ const STM_PLATFORMS = [
     'whatsapp' => 'WhatsApp', 'telegram' => 'Telegram', 'website' => 'Website / Blog', 'newsletter' => 'Newsletter',
 ];
 const STM_CONTENT_TYPES = [
-    'reel' => 'Reel', 'video' => 'Video', 'short' => 'Short', 'story' => 'Story', 'carousel' => 'Carousel',
-    'image' => 'Image', 'text' => 'Text', 'live' => 'Live', 'article' => 'Article', 'podcast' => 'Podcast',
+    'post' => 'Post', 'reel' => 'Reel', 'video' => 'Video', 'short' => 'Short', 'story' => 'Story', 'carousel' => 'Carousel',
+    'image' => 'Image', 'text' => 'Text', 'live' => 'Live', 'article' => 'Article', 'podcast' => 'Podcast', 'task' => 'Task',
 ];
+/** Types de carte qui ne se publient pas (lib/cardflow.php) : « terminée », jamais « publiée », ni résultats de publication. */
+const STM_UNPUBLISHED_TYPES = ['task'];
 const STM_SKILLS = [
     'Community management', 'Content strategy', 'Copywriting', 'Scriptwriting', 'Video editing', 'Motion design',
     'Graphic design', 'Photography', 'Social ads', 'Influencer marketing', 'Analytics & reporting', 'SEO',
@@ -205,7 +207,7 @@ function marks(array $a): string
 /** Schéma compatible avec les vieilles versions de SQLite des hébergeurs mutualisés. */
 function migrate(PDO $pdo): void
 {
-    if ((int) $pdo->query('PRAGMA user_version')->fetchColumn() >= 15) return;
+    if ((int) $pdo->query('PRAGMA user_version')->fetchColumn() >= 16) return;
     // Deux premières visites simultanées : la seconde attend la fin de la création, puis ne fait rien.
     $pdo->exec('BEGIN IMMEDIATE');
     try {
@@ -1340,6 +1342,34 @@ function migrate(PDO $pdo): void
             // Jamais réécrite : une migration rejouée ne fait pas passer les comptes existants pour nouveaux.
             $pdo->prepare('INSERT OR IGNORE INTO meta (k, v) VALUES (?, ?)')->execute(['views_since', (string) time()]);
             $pdo->exec('PRAGMA user_version = 15');
+        }
+        if ($v < 16) {
+            // Carte intelligente (lib/cardflow.php) : contenu structuré et boîte à idées personnelle.
+            //   cards.script     script (texte mis en forme) — ce que « Script Approved » approuve ;
+            //   cards.caption    légende publiée (texte brut, compté par plateforme, copiable) ;
+            //   cards.direction  direction créative (références, ambiance, consignes visuelles) ;
+            //                    body reste « Description & brief » : les cartes existantes ne sont jamais découpées.
+            //   ideas            idées notées en vitesse, privées à leur auteur jusqu'à ce qu'il les range dans un Studio.
+            // Colonnes et table ajoutées seulement ; aucune donnée existante n'est modifiée. Rejouable.
+            $has = function (string $table, string $col) use ($pdo): bool {
+                return in_array($col, array_column($pdo->query('PRAGMA table_info(' . $table . ')')->fetchAll(), 'name'), true);
+            };
+            foreach (['script', 'caption', 'direction'] as $c) {
+                if (!$has('cards', $c)) $pdo->exec("ALTER TABLE cards ADD COLUMN $c TEXT NOT NULL DEFAULT ''");
+            }
+            $pdo->exec(<<<SQL
+        CREATE TABLE IF NOT EXISTS ideas (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            title TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            ctype TEXT NOT NULL DEFAULT '',
+            created INTEGER NOT NULL,
+            updated INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS ideas_u ON ideas(uid, id);
+        SQL);
+            $pdo->exec('PRAGMA user_version = 16');
         }
         $pdo->exec('COMMIT');
     } catch (Throwable $e) {
