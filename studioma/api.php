@@ -21,6 +21,7 @@ require __DIR__ . '/lib/paypal.php';
 require __DIR__ . '/lib/access.php';
 require __DIR__ . '/lib/files.php';
 require __DIR__ . '/lib/studio.php';
+require __DIR__ . '/lib/views.php';
 require __DIR__ . '/lib/cards.php';
 require __DIR__ . '/lib/collab.php';
 require __DIR__ . '/lib/social.php';
@@ -56,6 +57,8 @@ const ROUTES = [
     'project_delete' => ['POST', 'user'], 'studio_create' => ['POST', 'user'], 'studio_save' => ['POST', 'user'], 'studio_archive' => ['POST', 'user'],
     'studio_delete' => ['POST', 'user'], 'board' => ['GET', 'user'], 'studio_archived' => ['GET', 'user'], 'studio_activity' => ['GET', 'user'],
     'studio_stats' => ['GET', 'user'], 'mywork' => ['GET', 'user'],
+    // Mode Simple / Mode Avancé (lib/views.php) : affichage choisi par la personne, étapes réglées par un responsable
+    'studio_view_save' => ['POST', 'user'], 'studio_simple_save' => ['POST', 'user'],
     // Niveaux et colonnes
     'level_save' => ['POST', 'user'], 'level_move' => ['POST', 'user'], 'level_duplicate' => ['POST', 'user'], 'level_archive' => ['POST', 'user'],
     'level_delete' => ['POST', 'user'], 'column_save' => ['POST', 'user'], 'column_move' => ['POST', 'user'], 'column_principal' => ['POST', 'user'],
@@ -269,6 +272,13 @@ function api_account_save(array $b, array $u): array
         if (isset($b['settings']['theme'])) $s['theme'] = in_array($b['settings']['theme'], ['light', 'dark', 'auto'], true) ? $b['settings']['theme'] : 'auto';
         foreach (['email_notifs', 'email_news', 'show_activity'] as $k) {
             if (isset($b['settings'][$k])) $s[$k] = (bool) $b['settings'][$k];
+        }
+        // Affichage par défaut des Studios (lib/views.php) : '' = automatique. Le dernier choix l'emporte : un
+        // nouveau défaut remplace les choix faits jusque-là Studio par Studio.
+        if (array_key_exists('ui_mode', $b['settings'])) {
+            $mode = in_array($b['settings']['ui_mode'], VIEW_MODES, true) ? (string) $b['settings']['ui_mode'] : '';
+            if ($mode !== (string) $s['ui_mode']) q('DELETE FROM studio_views WHERE uid = ?', [$uid]);
+            $s['ui_mode'] = $mode;
         }
         q('UPDATE users SET settings = ? WHERE id = ?', [jenc($s), $uid]);
     }

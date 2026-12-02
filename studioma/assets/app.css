@@ -863,3 +863,52 @@ p > a:not(.btn):not(.chip), small > a:not(.btn), .auth-alt a, .muted > a:not(.bt
 /* Liens vers les pages légales (inscription, fenêtre des conditions, FAQ des prix, page de paiement) */
 .terms-note a, .terms-box a { color: var(--primary-text); text-decoration: underline; text-underline-offset: .15em; }
 .legal-links { margin: 16px 0 0; font-size: 13px; text-align: center; }
+
+/* ------------------------------------------------ Mode Simple d'un Studio (assets/simple.js, lib/views.php)
+   Propriétés logiques (inline-start / inline-end) : la mise en page reste juste de droite à gauche (arabe). */
+.mode-switch { display: inline-flex; gap: 2px; padding: 3px; margin-block-end: 7px; background: var(--sunken); border-radius: 10px; flex: none; }
+.mode-switch button { padding: 5px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--text-2); white-space: nowrap; }
+.mode-switch button:hover { color: var(--text); }
+.mode-switch button.is-on { background: var(--surface); color: var(--text); box-shadow: var(--shadow-s); }
+.simple { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.s-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.s-quick { display: flex; gap: 8px; max-width: 620px; } .s-quick .input { flex: 1; } .s-quick .btn { flex: none; }
+.s-tip .btn-icon, .s-unmapped .btn { flex: none; align-self: center; }
+.s-chips { display: none; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-block-end: 2px; }
+.s-chip { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 13px; font-weight: 600; color: var(--text-2); }
+.s-chip b { font-size: 12px; color: var(--muted); } .s-chip.is-on { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-text); } .s-chip.is-on b { color: var(--primary-text); }
+.slanes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 1fr); gap: 12px; align-items: start; overflow-x: auto; padding-block-end: 6px; }
+.slanes.is-many { grid-auto-columns: 260px; }
+.slane { display: flex; flex-direction: column; min-width: 0; background: var(--sunken); border-radius: 14px; max-height: min(72vh, 760px); }
+.slane-head { display: flex; align-items: center; gap: 8px; padding: 11px 12px 8px; }
+.slane-head h2 { font-size: 14.5px; font-weight: 700; min-width: 0; overflow-wrap: anywhere; } .slane-head h2 small { font-weight: 500; color: var(--muted); font-size: 12px; }
+.slane-head .count { margin-inline-start: auto; }
+.slane-ico { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--surface); color: var(--primary-text); flex: none; } .slane-ico .ico { width: 15px; height: 15px; }
+.slane.is-done .slane-ico { color: var(--ok); }
+.slane-cards { display: flex; flex-direction: column; gap: 8px; padding: 2px 8px 10px; overflow-y: auto; min-height: 46px; scrollbar-width: thin; }
+.slane-empty { margin: 6px 4px; font-size: 13px; color: var(--muted); }
+.scard { display: flex; flex-direction: column; gap: 7px; padding: 11px 12px 9px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-s); cursor: pointer; flex: none; transition: box-shadow .15s, border-color .15s; }
+.scard:hover { border-color: var(--border-strong); box-shadow: var(--shadow-m); }
+.scard:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.scard h3 { font-size: 14px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.scard.kprio-3 { border-inline-start: 3px solid var(--coral); } .scard.kprio-4 { border-inline-start: 3px solid var(--bad); }
+.scard.is-cancelled h3 { text-decoration: line-through; color: var(--muted); }
+.scard-where { font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; } .scard-where span { color: var(--muted); }
+.scard .appr span { display: none; } .scard .appr { padding: 2px 5px; }
+.scard-actions { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.s-next { flex: 0 1 auto; min-width: 0; height: auto; min-height: 30px; padding-block: 5px; white-space: normal; text-align: start; justify-content: flex-start; line-height: 1.3; }
+.s-next span { min-width: 0; overflow-wrap: anywhere; }
+.s-next .ico { flex: none; } [dir="rtl"] .s-next .ico { transform: scaleX(-1); }
+.s-cancelled { border: 1px dashed var(--border-strong); border-radius: var(--r-m); padding: 8px 12px; }
+.s-cancelled summary { display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; color: var(--text-2); font-size: 13.5px; } .s-cancelled summary .ico { width: 14px; height: 14px; }
+.s-cancelled-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin-block-start: 10px; }
+.stage-map { gap: 8px; } .stage-row { display: flex; align-items: center; gap: 10px; min-width: 0; } .stage-row > span.grow { min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+.stage-row select { width: auto; flex: none; max-width: 52%; }
+@media (max-width: 760px) {
+  .s-chips { display: flex; }
+  .slanes { display: block; overflow: visible; } .slane { display: none; max-height: none; } .slane.is-current { display: flex; }
+  .s-quick { max-width: none; } .s-quick .btn span { display: none; }
+  .mode-switch button { padding: 5px 9px; }
+  /* Bouton Simple / Advanced et filtres sur une seule ligne : le tableau ne descend pas (390 px). */
+  .studio-bar { column-gap: 8px; } .studio-bar > .grow { display: none; } .board-tools .search-in .input { width: 100px; }
+}

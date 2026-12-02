@@ -8,6 +8,7 @@
 # (promo.js, promo-e2e.js), le parcours du créateur (journey.js, journey-e2e.js : XP, réalisations vérifiées, niveaux, pages
 # publiques), la qualité (quality.js, quality-e2e.js : opportunités dans le fil, pages publiques, référencement, téléphone),
 # les pages légales (legal.js : conditions, confidentialité, remboursements, liens, téléphone),
+# le Mode Simple et le Mode Avancé d'un Studio (modes.js, SIMPLE=1 : API et navigateur, téléphone, droite à gauche),
 # puis l'application dans un navigateur (e2e.js, Playwright / Chromium).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -21,7 +22,7 @@ cleanup() { [ -n "$P1" ] || return 0; pkill -P "$P1" 2>/dev/null || true; kill "
 trap cleanup EXIT
 fresh() {
   cleanup
-  BILLING=${1:-0} PROMO=${PROMO:-0} "$HERE/setup.sh" "$DIR" "$PORT" >/dev/null
+  BILLING=${1:-0} PROMO=${PROMO:-0} SIMPLE=${SIMPLE:-0} "$HERE/setup.sh" "$DIR" "$PORT" >/dev/null
   php -r '$i = imagecreatetruecolor(900, 600); imagefill($i, 0, 0, imagecolorallocate($i, 91, 75, 255)); imagefilledellipse($i, 450, 300, 380, 380, imagecolorallocate($i, 255, 122, 89)); imagepng($i, $argv[1]);' "$DIR/photo.png"
   echo "pas une image" > "$DIR/faux.jpg"
   echo "Notes de tournage" > "$DIR/notes.txt"
@@ -60,5 +61,7 @@ fresh
 node "$HERE/quality-e2e.js" "http://127.0.0.1:$PORT" "$DIR"
 fresh
 node "$HERE/legal.js" "http://127.0.0.1:$PORT" "$DIR"
+SIMPLE=1 fresh
+node "$HERE/modes.js" "http://127.0.0.1:$PORT" "$DIR"
 fresh
 node "$HERE/e2e.js" "http://127.0.0.1:$PORT" "$DIR"

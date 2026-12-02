@@ -522,6 +522,12 @@
         <div class="seg seg-3">${[['light', 'sun', 'Light'], ['dark', 'moon', 'Dark'], ['auto', 'monitor', 'Match device']].map(([k, ic, l]) => html`
           <label><input type="radio" name="theme" value="${k}" data-change="theme" ${SM.ls.get('theme', 'auto') === k ? 'checked' : ''}><span>${icon(ic)}<b>${l}</b></span></label>`)}</div>
       </section>
+      <section class="panel pad" id="studio-view"><h2>Studio view</h2>
+        <p class="muted small">How your Studios open. It only changes what you see: cards, columns and handoffs stay the same for everyone.</p>
+        <div class="seg seg-3">${[['', 'sparkles', 'Automatic', 'Studioma picks the view that suits each Studio.'], ['simple', 'columns', 'Simple', 'A few clear stages and a next step on every card.'], ['advanced', 'layers', 'Advanced', 'Every level, column and handoff, with drag and drop.']].map(([k, ic, l, hint]) => html`
+          <label><input type="radio" name="ui_mode" value="${k}" data-change="ui-mode" ${(s.ui_mode || '') === k ? 'checked' : ''}><span>${icon(ic)}<b>${l}</b><small>${hint}</small></span></label>`)}</div>
+        <p class="muted small">Choosing here replaces the view you picked in individual Studios. You can still switch any Studio with the Simple / Advanced buttons above its board.</p>
+      </section>
       <a class="panel pad ai-link" href="#/settings/billing">${icon('zap')}<span class="grow"><b>Plan & billing</b><small class="muted">Your plan, usage, upgrades and payments.</small></span>${icon('chevron-right')}</a>
       <a class="panel pad ai-link" href="#/settings/ai">${icon('sparkles')}<span class="grow"><b>AI assistants</b><small class="muted">Let Claude, ChatGPT or Gemini manage your Studios for you.</small></span>${icon('chevron-right')}</a>
       <section class="panel pad"><h2>Notifications & privacy</h2>
@@ -584,6 +590,14 @@
     if (r) { SM.setMe(r); SM.toast('Google disconnected'); SM.navigate(); }
   };
   SM.changes.theme = (el) => { SM.applyTheme(el.value); SM.post('account_save', { settings: { theme: el.value } }).then((r) => { SM.me.settings = r.user.settings; }).catch(() => {}); };
+  // Affichage par défaut des Studios (Mode Simple / Avancé, lib/views.php) : remplace les choix faits Studio par Studio.
+  SM.changes['ui-mode'] = async (el) => {
+    const before = SM.me.settings.ui_mode || '';
+    const r = await SM.try(SM.post('account_save', { settings: { ui_mode: el.value } }));
+    if (r) { SM.me.settings = r.user.settings; SM.toast('Saved'); return; }
+    const prev = SM.$(`input[name="ui_mode"][value="${before}"]`);
+    if (prev) prev.checked = true;
+  };
   SM.changes.setting = async (el) => {
     const r = await SM.try(SM.post('account_save', { settings: { [el.dataset.name]: el.checked } }));
     if (r) { SM.me.settings = r.user.settings; SM.toast('Saved'); } else el.checked = !el.checked;

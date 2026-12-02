@@ -74,14 +74,17 @@ Each platform creates and migrates its own SQLite database on first request (sch
 Studioma (most active project) — `~/studioma-data/studioma.sqlite`, schema **version 12** in `main` (v6 admin, v7
 `users.terms_at`, v8 `visitors` + `visit_days`, v9 billing, v10 card sharing and Community, v11 launch offer, v12
 Creator Journey), **version 13** (opportunities in the feed: data backfill only, PR #84), **version 14**
-(`subscriptions.prev_plan`, `prev_until` for PayPal downgrades, PR #86) — v14 is in `main` and live
-(`studioma/lib/core.php` › `migrate()`, 69 tables):
+(`subscriptions.prev_plan`, `prev_until` for PayPal downgrades, PR #86) — v14 is in `main` and live; **version 15**
+(Simple / Advanced Mode: `cols.stage`, `studios.view_mode`, table `studio_views`, `meta.views_since`) on branch
+`claude/trusting-keller-rynk1j`, not merged yet (`studioma/lib/core.php` › `migrate()`, 70 tables with v15, counted on a fresh v15 database):
 
 - accounts & network: `users`, `sessions`, `companies`, `company_members`, `follows`, `connections`, `posts`,
   `post_likes`, `post_saves`, `post_comments`, `portfolio`, `recommendations`, `opps`, `opp_apps`,
   `saved_pros`, `threads`, `msgs`, `notifications`;
 - workspace: `projects`, `project_members`, `studios`, `studio_members`, `levels`, `cols`, `cards`,
   `card_members`, `card_checks`, `card_comments`, `card_files`, `card_approvals`, `events`, `files`, `invites`;
+  Simple / Advanced Mode (v15): `cols.stage`, `studios.view_mode`, `studio_views` (uid, studio_id, mode) — see README
+  « Studioma › 16 »;
 - AI assistants (v4): `oauth_clients`, `oauth_requests`, `ai_grants`, `ai_tokens`;
 - guest sharing (v5): `shares`, `share_guests`, `share_codes`, `guest_sessions`, `share_log`
   (+ guest columns on `events`, `card_comments`, `card_approvals`, `cards`, `notifications`);

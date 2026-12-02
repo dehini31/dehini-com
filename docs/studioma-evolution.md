@@ -196,7 +196,7 @@ Keep one home per topic (no duplicates); every module updates the files it touch
 | Q1 | AI: keep « AI = external assistants via MCP » (no API keys, no AI cost, recommended) or also call an LLM from Studioma (API key, cost per use, data sent to a provider)? | M5, M6 « AI-generated », M7 « AI-assisted » |
 | Q2 | Arabic: RTL-safe layout only for now, or a full Arabic (and French?) translation project? | All UI modules |
 | Q3 | Opportunities: make the Community opportunities (`pubs`) the single system and migrate v1 `opps` into it? | M3 |
-| Q4 | Simple Mode default for new accounts, and is the mode per user or also per project? | M1, M8 |
+| Q4 | ~~Simple Mode default for new accounts, and is the mode per user or also per project?~~ **Answered by the M1 prompt (2026-12-02)**: Simple by default for new users and new standard Studios, existing users keep their experience until they choose, preference per user and per Studio — implemented as decision S43 | M1, M8 |
 | Q5 | Reports shared with clients: private link with expiry, or only download/print? Branding (agency logo)? | M7 |
 | Q6 | Plan gating of new features (which modules are Free vs Solo vs Team)? | All |
 
@@ -205,7 +205,7 @@ Keep one home per topic (no duplicates); every module updates the files it touch
 | Module | Status | Date | Notes |
 |---|---|---|---|
 | Audit (this document) | done | 2026-12-01 | Documentation only |
-| M1 Modes | not started | | |
+| M1 Modes | **done** (branch `claude/trusting-keller-rynk1j`, not merged) | 2026-12-02 | DB v15 (`cols.stage`, `studios.view_mode`, `studio_views`, `meta.views_since`); `lib/views.php`, `assets/simple.js`; routes `studio_view_save`, `studio_simple_save`, `account_save` `settings.ui_mode`; Settings › Studio view; Simple hides levels/handoff/column configuration, drag and drop and bulk actions but keeps the card panel, calendar, My work, Insights and filters; no new MCP tool (board output unchanged); `tests/studioma/modes.js`; decision S43 |
 | M2 Smart Card | not started | | |
 | M6 Templates | not started | | |
 | M8 Onboarding | not started | | |

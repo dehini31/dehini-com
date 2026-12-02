@@ -77,6 +77,15 @@ Studios sees the project name and those Studios (`limited`), nothing else.
 | `cron.php` | CLI only (404 over HTTP), single-instance lock |
 | `unsubscribe.php` | signed one-click link |
 
+## 7 bis. View preferences (module 01, Simple / Advanced Mode)
+
+- `studio_view_save` (any member with `view`, never a guest — not in `GUEST_ROUTES`) writes only the caller's row in
+  `studio_views`: no card, Studio setting, event or `rev` changes, nothing visible to other members.
+- `studio_simple_save` (`manage`, owner/manager) changes only `cols.stage` of columns **of that Studio** (a foreign
+  column id → 409, nothing written) and `studios.view_mode`; enum-validated; logged; cards never move.
+- Simple Mode moves cards only through `card_move` / `card_handoff`: same `cardedit` rule for collaborators, same
+  handoffs and approval cancellation. Hints (suggested stages) are sent to managers only. Tests: `tests/studioma/modes.js`.
+
 ## 8. Checklist for every new endpoint, tool or page (evolution modules)
 
 1. Load objects through `load_project` / `load_studio` / `load_card` (or a new loader built the same way) with the

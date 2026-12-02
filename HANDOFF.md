@@ -9,37 +9,62 @@ secrets here. Mark anything you could not verify as *(unverified)*.
 | | |
 |---|---|
 | Last agent | Claude Code (cloud session) |
-| Branch | **`claude/fervent-dirac-yegtfo`** (pushed, tracks `origin/claude/fervent-dirac-yegtfo`), started from `origin/main` @ `86930d5`. **No pull request opened** (not asked) |
-| Base code | `main` @ `86930d5` = Merge PR #89 (Défi Impact mobile app); Studioma code in `main` unchanged since `ed3341d` (PR #86, PayPal; DB **v14**). **`main` = production**, copied by hand by the owner. PR #86 **verified live** 2026-11-23 (`paypal-webhook.php` 405, `paddle-webhook.php` 404) |
+| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`), fast-forwarded to `origin/main` `86930d5` (PR #89) before the module; **M1 commits on top**; `origin/main` `5e7182a` (PR #91, boolean ARIA fix) **merged into the branch** 2026-12-02 (conflict in this file only, resolved by hand; no rebase, no force-push). **Open pull request [dehini31/dehini-com#90](https://github.com/dehini31/dehini-com/pull/90)** (M1), opened at the owner's request; no CI on the repository |
+| Base code | `main` @ `5e7182a` = Merge PR #91 (Studioma boolean ARIA states; Studioma DB still **v14** in `main`). **`main` = production**, copied by hand by the owner |
 | Checkpoint | the commit that last changed this file: `git log -1 --format='%H %s' -- HANDOFF.md` |
 | Uncommitted work at checkpoint | none |
-| In progress | **Studioma evolution program**: audit done (in `main`); still waiting for the owner's answers (Q1–Q6) and the first module prompt. Side fix (owner's request, outside the eight modules): boolean ARIA states, done on this branch, waiting for the owner's merge |
-| Last task changed application code? | **yes** — Studioma browser JS only (`board.js`, `publish.js`, `social.js`, `studio.js`, `talent.js`, a comment in `core.js`) and `tests/studioma/e2e.js`; no PHP, no schema, no data |
+| In progress | **Studioma evolution program** (decision S42): **M1 Simple Mode / Advanced Mode done** (decision S43, DB **v15**) — committed and pushed on the branch, pull request #90 open, **not merged, not deployed**. Stopped as the program requires; waiting for the owner's review/merge of #90 and the **M2** prompt |
+| Last task changed application code? | **yes** — Studioma (server, UI, migration v15, tests, docs) |
 | Codex access | **not verified** — Codex has not been run on this repository from this session |
 
 **Start here (Codex or Claude)**
 
-1. `git fetch origin`, then start from `origin/main` (it holds the evolution docs) — or from
-   `origin/claude/fervent-dirac-yegtfo` if the ARIA fix is not merged yet and you touch the same files.
-2. Read **`docs/studioma-evolution.md`** (vision, approved modules M1–M8, audit A–J, sequence, acceptance criteria,
-   progress table, open questions), then `docs/studioma-security.md` and `docs/studioma-mcp-tools.md`; decisions S42
-   (program), S41 (PayPal), S36–S40.
+1. `git fetch origin`, then `git switch claude/trusting-keller-rynk1j` (or `git switch -c codex/<topic> origin/claude/trusting-keller-rynk1j`).
+2. Read **`docs/studioma-evolution.md`** (§ 12 progress, § 13 acceptance, § 14 rules), DECISIONS **S43** (M1) and S42,
+   then `docs/studioma-security.md` (§ 7 bis) and `docs/studioma-mcp-tools.md`.
 3. Program protocol (one module per prompt, audit → plan → implement → tests → docs → **stop**): § 14 of
    `docs/studioma-evolution.md` and `CLAUDE.md` « Studioma evolution program ».
-4. Checks: `AGENTS.md` § 5 (lint, then `tests/studioma/run.sh`, ~25 min, 16 suites + `billing-config.php`).
+4. Checks: `AGENTS.md` § 5 (lint, then `tests/studioma/run.sh`, ~30 min, **17 suites** + `billing-config.php`).
 
-**Done this session (committed and pushed on `claude/fervent-dirac-yegtfo`, not merged)**
-- Studioma: boolean ARIA states written as `"true"` / `"false"`. The `html` template renders `true`, `false`, `null`,
-  `undefined` as nothing (unchanged, content relies on it), so `aria-pressed="${bool}"` gave `aria-pressed=""`.
-  Fixed 11 bindings: « Mine » filter, card select button, level collapse (`aria-expanded`), Like / Save on posts and
-  publication pages, « Save professional », Community tabs and Share dialog tabs (`aria-selected`). The Like / Save /
-  Save-professional click handlers now also update `aria-pressed` (they only toggled the `is-on` class). Rule written
-  as a French comment next to `piece()` in `core.js`. Details: Log 2026-12-02.
-- Previous session (audit, documentation only) is in `main`; see Log 2026-12-01.
+**M1 — what was done (2026-12-02)**
+- Server: `studioma/lib/views.php` (new) — `view_resolve` (one rule: Studio choice › account default › switch off ›
+  account created before `meta.views_since` = Advanced › Studio default › Simple), stage helpers (stored
+  `cols.stage`, never inferred from names; done/cancelled from `cols.kind`), default stage for new / duplicated /
+  restored columns of an already-mapped Studio, template-based **suggestions** for managers, `api_studio_view_save`
+  (personal, no `rev` change), `api_studio_simple_save` (manage only, enum-validated, foreign column → 409).
+  `lib/core.php` migration **v15** (additive) + `STM_SIMPLE_MODE_DEFAULT`; `lib/studio.php` templates carry stages
+  and a default view, `col_view` exposes `stage`, `board_data` adds `view` / `simple` for members only (not guests);
+  `api.php` routes + `account_save` `settings.ui_mode` (a new default clears per-Studio choices); `lib/auth.php`
+  default `ui_mode`; `views.php` required by `api.php`, `mcp.php`, `cron.php`.
+- UI: `assets/simple.js` (new: lanes, quick add, next step through `card_move` / `card_handoff`, confirmation when an
+  approval is pending, cancelled cards folded, unmapped Studio = real columns + « Match stages », « Simple mode
+  stages… » dialog, Move-to grouped by stage, phone stage chips), `assets/board.js` (Simple / Advanced switch,
+  hooks, drag and bulk only in Advanced), `assets/app.js` (Settings › Studio view), `assets/app.css` (logical
+  properties, RTL arrow), `app/index.html` (script tag).
+- Tests: `tests/studioma/modes.js` (new, API + browser, desktop / 375 / 320 px / RTL), `setup.sh` (`SIMPLE=1`;
+  historical suites run with `STM_SIMPLE_MODE_DEFAULT` false = today's board), `run.sh`, schema 15 in `admin.js` and
+  `billing.js`.
+- Docs: README « Studioma › 16 » (+ organisation, tests), DECISIONS S43, evolution doc § 11 (Q4 answered) and § 12,
+  ROADMAP, PROJECT_CONTEXT (v15), security § 7 bis, MCP doc (no new tool), tests README, `config.example.php`.
+- Interpretation recorded in S43: accounts created before the deployment of v15 stay in Advanced everywhere (even in
+  new standard Studios) until they choose — « preserve the current experience for existing users » wins; new accounts
+  get Simple in standard Studios, Advanced in a blank Studio.
+- Rollback: deploy the previous code; the v15 columns/table are ignored by it; nothing to drop. Backup before deploy:
+  copy `~/studioma-data/` (README « Studioma › 14 »).
+- Found outside the module and suggested as a separate task: the `html` template drops booleans, so existing
+  `aria-pressed="${bool}"` bindings rendered empty. **Fixed by the owner's other session** (branch
+  `claude/fervent-dirac-yegtfo`, PR #91, merged into `main` and into this branch — see its Log entry): new UI writes
+  boolean `aria-*` values as `${on ? 'true' : 'false'}`, as `simple.js` and the mode switch already do.
 
-**Owner decisions needed before modules** (details § 11 of the evolution doc): Q1 AI via MCP only or also a built-in
-LLM; Q2 Arabic RTL-safe only or full translation; Q3 one opportunity system (`pubs`) with migration of v1 `opps`;
-Q4 Simple mode default / scope; Q5 client report sharing and branding; Q6 plan gating of new features.
+**M1 — points for the owner to confirm** (decided without asking, as the module prompt required; easy to change)
+1. **Existing accounts stay in Advanced**, even in Studios they create after the upgrade, until they pick Simple
+   (button above the board, or Settings › Studio view). Alternative: Simple for every new standard Studio.
+2. **Studios created before v15 are not mapped**: their columns have no stored stage, so the Simple view shows their
+   real columns until an owner/manager confirms « Match stages » (suggestions pre-filled). A new account joining such a
+   Studio sees that real-column layout; a manager who stays in Advanced gets no prompt. Possible follow-up (not done,
+   needs the owner's go): a one-time backfill of stages for Studios whose columns are still exactly a template's.
+3. **Approvals**: Studioma has no server-side approval gate; Simple adds a confirmation before moving a card that awaits
+   approval, and otherwise behaves exactly like Advanced (crossing a level cancels the pending request, as before).
 
 **PayPal — still open (outside the program)**
 - Sandbox, 2026-11-26: with the **Algerian (DZ)** sandbox seller every approval failed on PayPal's page; with a **US
@@ -52,26 +77,50 @@ Q4 Simple mode default / scope; Q5 client report sharing and branding; Q6 plan g
 - Pending fix offered, not done: a member who pays during the 30-day trial does not see the PayPal subscription
   (nor Cancel) in « Plan & billing » until the trial ends.
 - Webhook IDs (not secrets): sandbox DZ `7D705505XL3910920`, live `74L10208VA199193E`. Never write secrets here.
-- Incidents 2026-11-23 (`config.php` without `<?php` leaked the sandbox secret; then a syntax error): fixed and
-  verified; lesson in `docs/studioma-security.md` § 1.
+
+**Owner decisions still open** (§ 11 of the evolution doc): Q1 AI via MCP only or built-in LLM; Q2 Arabic RTL-safe
+only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan gating. Q4 answered by the M1 prompt.
 
 **Next recommended action**
 
-1. **Owner**: review and merge `claude/fervent-dirac-yegtfo` (ask an agent to open the pull request if wanted).
-2. **Owner**: answer Q1–Q6 (or accept the recommendations), then send the **M1 Simple/Advanced Mode** prompt.
-3. **Agent**: implement only that module following § 14 of `docs/studioma-evolution.md`, then stop. New UI: write
-   boolean `aria-*` values as `${on ? 'true' : 'false'}` (never `${on}` inside the `html` template).
+1. **Owner**: review pull request #90, merge when satisfied, back up `~/studioma-data/`, deploy
+   (DB upgrades itself to v15 on the first request); then send the **M2 Smart Card** prompt.
+2. **Agent**: implement only M2 following § 14 of `docs/studioma-evolution.md`, then stop.
 
 **Blockers**: none for the program. Live payments: PayPal country question (owner).
 
-**Validation at this checkpoint** (2026-12-02, branch `claude/fervent-dirac-yegtfo` @ `07269fe`, one run of
-`tests/studioma/run.sh /tmp/stm-test`, exit 0): **all 16 Studioma suites pass, 0 failures** — api 239, share 144,
-meta 73, mcp 155, admin 116, billing 141, promo 76, promo-e2e 44, journey 135, journey-e2e 57, publish 130,
-publish-e2e 37, quality 53, quality-e2e 36, legal 77, e2e **206** (+4 new ARIA checks; 1,719 checks) +
-billing-config 13. `node --check` on the 19 `studioma/assets/*.js` and `tests/studioma/e2e.js`: 0 errors. `php -l`
-not rerun (no PHP changed).
+**Validation at this checkpoint** (2026-12-02, branch code with M1, each suite on a fresh fake hosting):
+- **All 17 Studioma suites pass, 0 failures**: api 239, share 144, meta 73, mcp 155, admin 116, billing 141, promo 76,
+  promo-e2e 44, journey 135, journey-e2e 57, publish 130, publish-e2e 37, quality 53, quality-e2e 36, legal 77, e2e 202
+  (same counts as the 2026-12-01 baseline) + new **modes 87** + billing-config 13/13 (1,802 checks).
+- `e2e.js` failed once because of M1 (« mobile : un appui long saisit la carte »: on a 390 px phone the new switch took
+  its own row and pushed the board down); fixed in `app.css` (switch and filters share one row; studio bar back to its
+  previous height); e2e, quality-e2e, promo-e2e, journey-e2e, publish-e2e and modes re-run green after the fix.
+- axe-core (WCAG 2.0–2.2 A/AA) on Simple view desktop and phone, stages dialog, Settings › Studio view, light and dark:
+  one new violation found (quick-add button unnamed on phones) and fixed; 0 contrast issues; remaining findings are
+  pre-existing (`label-content-name-mismatch` on the top avatar, members and « Mine » buttons).
+- `php -l` on every PHP file and `node --check` on every Studioma and test JS file: 0 errors. Database v15 = 70 tables;
+  foreign keys on, so `studio_views` rows cascade with their Studio or account.
+- **`tests/studioma/run.sh` itself** (edited for `SIMPLE`), full official run on port 8097 at `2fd1bb9` (before
+  merging PR #91): exit code 0, **1,802 checks, 0 failures**, « Tout est vert », billing-config 13/13.
+- After merging `main` (PR #91: +4 ARIA checks in `e2e.js`): `node --check` and `php -l` clean; full `run.sh` re-run in
+  progress at the merge commit (result in the next commit).
 
 ## Log (newest first)
+
+### 2026-12-02 — Claude Code — Studioma M1: Simple Mode / Advanced Mode (DB v15)
+- Owner's module prompt « MODULE 01 — SIMPLE MODE & ADVANCED MODE »: two presentations of the same Studio data,
+  reliable column → stage mapping (not from names), managers configure custom workflows, real columns when unmapped,
+  never bypass approvals/permissions/handoffs, switching changes no data, Simple default for new users and new
+  standard Studios, existing users keep their experience, preference per user and per Studio, mobile and RTL.
+- Branch fast-forwarded to `origin/main` `86930d5` (PRs #88, #89 merged by the owner) before starting.
+- Design reviewed with the advisor (precedence order, stored stages, hints only for managers, view resolved after the
+  `rev` short-circuit, restore paths keep a Studio mapped, filters kept in Simple).
+- Implementation, tests and docs: see « M1 — what was done » above. Committed and pushed; pull request #90 opened at
+  the owner's request (after merging `main` into the branch: already up to date); not merged; not deployed.
+- Then `main` moved (PR #91, boolean ARIA states, from the owner's other session) and #90 showed a conflict in
+  `HANDOFF.md`: merged `origin/main` into the branch (merge commit, no rebase), kept both sessions' notes; the
+  `board.js` changes of #91 merged cleanly with M1's (same `'true'`/`'false'` rule).
 
 ### 2026-12-02 — Claude Code — Studioma: boolean ARIA states written in full
 - Owner's request: `aria-pressed="${bool}"` rendered as `aria-pressed=""` (the `html` template's `piece()` prints

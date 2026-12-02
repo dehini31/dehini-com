@@ -5,6 +5,9 @@
  *
  * Le tableau se resynchronise tout seul : toutes les 4 secondes, il demande au serveur si le
  * Studio a changé (numéro de version « rev ») et se redessine si un coéquipier a modifié quelque chose.
+ *
+ * Deux affichages du même tableau : le Mode Avancé (ce fichier) et le Mode Simple (simple.js), choisi par
+ * chaque membre (lib/views.php). Les cartes se déplacent avec les mêmes actions dans les deux.
  */
 (function () {
   'use strict';
@@ -38,6 +41,9 @@
     return true;
   };
   const filtering = () => B.filter.q || B.filter.mine || B.filter.assignee || B.filter.platform;
+  /** Affichage de ce membre : 'simple' ou 'advanced' (décidé par le serveur, lib/views.php). Un invité voit le tableau habituel. */
+  B.mode = () => (!SM.guest && B.data && B.data.view && B.data.view.mode === 'simple' && SM.simple ? 'simple' : 'advanced');
+  const advanced = () => B.view === 'board' && B.mode() === 'advanced';
   const base = () => (SM.guest ? '/s/' + SM.guest : '/studio/' + B.id + (B.view === 'board' ? '' : '/' + B.view));
   B.home = base;
   B.cardPath = (id) => base() + '/card/' + id;
@@ -45,10 +51,10 @@
   /* ------------------------------------------------------- synchronisation */
   let alive = () => false;
   function apply(r) {
-    const head = B.data ? JSON.stringify([B.data.studio, B.data.members]) : '';
+    const head = B.data ? JSON.stringify([B.data.studio, B.data.members, B.data.view]) : '';
     B.data = r;
     B.selected.forEach((id) => { if (!B.card(id)) B.selected.delete(id); });
-    const changed = JSON.stringify([r.studio, r.members]) !== head;
+    const changed = JSON.stringify([r.studio, r.members, r.view]) !== head;
     if (changed) drawHead();
     drawBody();
     if (r.counts) SM.refreshCounts(r.counts);
@@ -135,6 +141,11 @@
     const s = B.data.studio;
     if (SM.guest) { SM.set(SM.$('#studio-head'), SM.guestHead(B.data)); return; }
     const tab = (view, ic, label) => html`<a class="tab${B.view === view ? ' is-active' : ''}" href="#/studio/${B.id}${view === 'board' ? '' : '/' + view}">${icon(ic)}${label}</a>`;
+    // Simple / Advanced : le choix de ce membre pour ce Studio ; ne change rien pour les autres (lib/views.php).
+    const modes = B.view === 'board' && B.data.view && SM.simple ? html`<div class="mode-switch" role="group" aria-label="Board view">
+        ${[['simple', 'Simple', 'Five clear stages and a next step on every card'], ['advanced', 'Advanced', 'Every level, column and handoff, with drag and drop']].map(([k, label, hint]) => html`
+          <button type="button" class="${B.mode() === k ? 'is-on' : ''}" data-act="view-mode" data-mode="${k}" aria-pressed="${B.mode() === k ? 'true' : 'false'}" title="${hint}">${label}</button>`)}
+      </div>` : '';
     SM.set(SM.$('#studio-head'), html`
       <header class="studio-head">
         <h1 class="sr-only">${s.name} — ${s.project.name}</h1>
@@ -152,6 +163,7 @@
       <div class="studio-bar">
         <div class="tabs">${tab('board', 'board', 'Board')}${tab('calendar', 'calendar', 'Calendar')}${tab('work', 'checklist', 'My work')}${tab('insights', 'chart', 'Insights')}</div>
         <span class="grow"></span>
+        ${modes}
         ${B.view === 'board' ? html`<div class="board-tools">
           <label class="search-in">${icon('search')}<input class="input input-sm" placeholder="Filter cards…" value="${B.filter.q}" data-input="board-q" aria-label="Filter cards"></label>
           <button class="btn btn-soft btn-sm${B.filter.mine ? ' is-on' : ''}" data-act="filter-mine" aria-pressed="${B.filter.mine ? 'true' : 'false'}" aria-label="My cards only">${icon('user')}<span>Mine</span></button>
@@ -165,8 +177,31 @@
     if (B.view === 'calendar') drawCalendar(el);
     else if (B.view === 'work') { if (!el.dataset.work) { el.dataset.work = '1'; SM.set(el, html`<div class="page">${SM.loading(3)}</div>`); SM.renderMyWork(el, { alive }, B.id); } }
     else if (B.view === 'insights') { if (!el.dataset.stats) { el.dataset.stats = '1'; drawInsights(el); } }
+    else if (B.mode() === 'simple') SM.simple.draw(el);
     else drawBoard(el);
   }
+  /** Passe ce Studio en Mode Simple ou Avancé, pour ce membre seulement (aucune carte ni réglage du Studio ne change). */
+  SM.actions['view-mode'] = async (el) => {
+    const mode = el.dataset.mode;
+    const v = B.data && B.data.view;
+    if (!v || B.mode() === mode) return;
+    const before = Object.assign({}, v);
+    Object.assign(v, { mode, source: 'studio_choice' });
+    Object.assign(B, { adding: null, editing: null });
+    B.selected.clear();
+    drawHead();
+    drawBody();
+    B.writing++;   // pas de resynchronisation pendant l'enregistrement
+    try {
+      const r = await SM.post('studio_view_save', { studio: B.id, mode });
+      if (B.data && B.data.view) Object.assign(B.data.view, r.view);
+    } catch (e) {
+      if (B.data && B.data.view) { Object.assign(B.data.view, before); drawHead(); drawBody(); }
+      SM.toast(e.message, 'error');
+    } finally { B.writing--; }
+    const sw = SM.$('.mode-switch [aria-pressed="true"]');
+    if (sw) sw.focus();
+  };
 
   /* -------------------------------------------------------------- tableau */
   const dueChip = (c, done) => {
@@ -302,7 +337,7 @@
   function setupDrag() {
     const root = SM.$('#studio-body');
     B.undrag.push(SM.drag({ root, item: '.kcard', container: '.bcol-cards', axis: 'y', phClass: 'ph-card',
-      enabled: (el) => B.view === 'board' && B.canEditCard(B.card(+el.dataset.card)),
+      enabled: (el) => advanced() && B.canEditCard(B.card(+el.dataset.card)),
       over: (el) => {
         const col = el.closest('.bcol');
         if (!col || (SM.guest && !(B.col(+col.dataset.col) || {}).writable)) return null;   // invité : seulement ses colonnes
@@ -319,10 +354,10 @@
         moveCard(id, colId, real);
       } }));
     B.undrag.push(SM.drag({ root, item: '.bcol', handle: '.bcol-head', container: '.level-cols', axis: 'x', phClass: 'ph-col',
-      enabled: () => B.view === 'board' && can('manage') && !B.editing,
+      enabled: () => advanced() && can('manage') && !B.editing,
       onDrop: (item, cont, index) => B.run('column_move', { id: +item.dataset.col, level_id: +cont.dataset.levelCols, index }) }));
     B.undrag.push(SM.drag({ root, item: '.level', handle: '.level-grip', container: '.levels', axis: 'y', phClass: 'ph-level',
-      enabled: () => B.view === 'board' && can('manage') && !B.focus,
+      enabled: () => advanced() && can('manage') && !B.focus,
       onDrop: (item, cont, index) => B.run('level_move', { id: +item.dataset.level, index }) }));
     B.undrag.push(SM.drag({ root, item: '.cal-item', container: '.cal-items', axis: 'y', phClass: 'ph-cal',
       enabled: (el) => B.view === 'calendar' && B.canEditCard(B.card(+el.dataset.card)),
@@ -361,6 +396,7 @@
   /* ------------------------------------------------------ sélecteurs, menus */
   /** Menu de choix d'une colonne, groupé par niveau. */
   B.pickColumn = (anchor, current, onPick) => {
+    if (B.mode() === 'simple' && SM.simple.pickColumn(anchor, current, onPick)) return;   // groupé par étape (simple.js)
     const items = [];
     B.data.levels.forEach((l) => {
       const cols = colsOf(l.id).filter((c) => !SM.guest || c.writable || c.id === current);
@@ -398,7 +434,7 @@
   /* ----------------------------------------------------------------- cartes */
   SM.actions['card-open'] = (el, e) => {
     const id = +el.dataset.id;
-    if ((e.ctrlKey || e.metaKey || e.shiftKey) && can('edit') && B.view === 'board') { toggleSelect(id); return; }
+    if ((e.ctrlKey || e.metaKey || e.shiftKey) && can('edit') && advanced()) { toggleSelect(id); return; }
     SM.go(B.id ? B.cardPath(id) : `/studio/${el.dataset.studio}/card/${id}`);
   };
   const toggleSelect = (id) => { if (B.selected.has(id)) B.selected.delete(id); else B.selected.add(id); drawBody(); };
@@ -424,7 +460,7 @@
       if (e.key === 'Enter') { e.preventDefault(); t.blur(); }
       if (e.key === 'Escape') { e.stopPropagation(); B.editing = null; drawBody(); }
     }
-    if (e.key === 'Enter' && t.classList && t.classList.contains('kcard')) t.click();
+    if (e.key === 'Enter' && t.classList && (t.classList.contains('kcard') || t.classList.contains('scard'))) t.click();
   }, true);
   // Sortie d'un champ de renommage : le nouveau nom est enregistré.
   document.addEventListener('focusout', (e) => {
@@ -470,7 +506,7 @@
       items.push({ label: 'Priority…', icon: 'flag', act: () => pickPriority(anchor, c.priority, (p) => B.run('card_save', { id, priority: p })) });
       items.push({ label: 'Duplicate', icon: 'copy', act: async () => { if (await B.run('card_duplicate', { id })) SM.toast('Card duplicated'); } });
     }
-    if (can('edit') && B.view === 'board') items.push({ label: B.selected.has(id) ? 'Deselect' : 'Select', hint: 'Then act on several cards at once', icon: 'checklist', act: () => toggleSelect(id) });
+    if (can('edit') && advanced()) items.push({ label: B.selected.has(id) ? 'Deselect' : 'Select', hint: 'Then act on several cards at once', icon: 'checklist', act: () => toggleSelect(id) });
     items.push({ label: 'Copy link', icon: 'link', act: () => SM.copy(location.origin + location.pathname + '#/studio/' + B.id + '/card/' + id) });
     // Share & publish (assets/publish.js) : partager la carte seule, la publier dans la communauté.
     if (can('manage') || can('edit')) items.push({ label: 'Share & publish…', icon: 'share', act: () => SM.go(B.cardPath(id) + '?publish=1') });
@@ -486,7 +522,7 @@
     SM.menu(anchor, items, { width: 210, align: opts && opts.align });
   };
   document.addEventListener('contextmenu', (e) => {
-    const el = e.target.closest('.kcard');
+    const el = e.target.closest('.kcard, .scard');
     // Pas de menu pendant un déplacement (au doigt, l'appui long déclenche aussi cet événement).
     if (!el || !B.data || B.view !== 'board' || e.defaultPrevented || document.body.classList.contains('is-dragging') || e.target.closest('a, input, textarea')) return;
     e.preventDefault();
@@ -615,6 +651,7 @@
     const s = B.data.studio;
     SM.menu(el, [
       can('manage') ? { label: 'Add a level', icon: 'layers', act: () => levelDialog(null) } : null,
+      can('manage') && SM.simple ? { label: 'Simple mode stages…', hint: 'Group the columns into five simple stages', icon: 'columns', act: () => SM.simple.stagesDialog() } : null,
       { label: 'Activity', icon: 'history', act: () => activityPanel() },
       { label: 'Archive', hint: 'Archived cards, columns and levels', icon: 'archive', act: () => archiveDialog() },
       can('work') ? { label: 'Create a case study', hint: 'Showcase published work on your profile', icon: 'award', act: () => caseDialog() } : null,
@@ -835,4 +872,7 @@
           ${r.load.length ? html`<div class="list">${r.load.map((l) => html`<div class="list-row">${SM.avatar(l.user, 'av-m')}<span class="grow"><b>${l.user ? l.user.name : 'Unassigned'}</b></span><span class="chip">${fmt.plural(l.open, 'card')}</span>${l.overdue ? html`<span class="chip chip-bad">${l.overdue} overdue</span>` : ''}</div>`)}</div>` : html`<p class="muted">Nothing in progress.</p>`}</section>` : ''}
       </div></div>`);
   }
+
+  // Outils partagés avec le Mode Simple (simple.js) : mêmes données, mêmes droits, mêmes déplacements.
+  B.kit = { can, colsOf, cardsOf, visible, filtering, canAdd, targetOf, moveCard, drawHead, drawBody, dueChip, pubBadges, PRIO };
 })();
