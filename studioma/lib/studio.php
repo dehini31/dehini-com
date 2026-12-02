@@ -914,6 +914,8 @@ function api_card_save(array $b, array $u): array
         }
         if ($set) {
             $set['updated'] = time();
+            // Carte d'exemple d'un modèle modifiée : elle devient une vraie carte (lib/templates.php, parcours).
+            if ((int) ($card['sample'] ?? 0)) $set['sample'] = 0;
             $sets = implode(', ', array_map(function (string $k): string { return "$k = ?"; }, array_keys($set)));
             q("UPDATE cards SET $sets WHERE id = ?", array_merge(array_values($set), [$cid]));
             foreach ($log as $l) log_event($sid, $cid, $uid, $l[0], $l[1]);

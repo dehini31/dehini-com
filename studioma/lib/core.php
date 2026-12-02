@@ -207,7 +207,7 @@ function marks(array $a): string
 /** Schéma compatible avec les vieilles versions de SQLite des hébergeurs mutualisés. */
 function migrate(PDO $pdo): void
 {
-    if ((int) $pdo->query('PRAGMA user_version')->fetchColumn() >= 16) return;
+    if ((int) $pdo->query('PRAGMA user_version')->fetchColumn() >= 17) return;
     // Deux premières visites simultanées : la seconde attend la fin de la création, puis ne fait rien.
     $pdo->exec('BEGIN IMMEDIATE');
     try {
@@ -1370,6 +1370,48 @@ function migrate(PDO $pdo): void
         CREATE INDEX IF NOT EXISTS ideas_u ON ideas(uid, id);
         SQL);
             $pdo->exec('PRAGMA user_version = 16');
+        }
+        if ($v < 17) {
+            // Modèles (lib/templates.php) : modèles personnels et brouillons d'assistants IA, exécutions idempotentes,
+            // cartes d'exemple.
+            //   templates       définition versionnée (JSON, schéma 1) d'un compte ; status draft | ready, approved_version :
+            //                   seule la version approuvée dans l'application peut être appliquée depuis le serveur MCP ;
+            //                   scope personal (community : réservé à un partage modéré futur, jamais automatique)
+            //   template_runs   une demande de création (uid, request_id) → le Studio créé : un nouvel essai ne crée rien de plus
+            //   cards.sample    carte d'exemple d'un modèle : aucun XP du parcours tant que personne ne l'a modifiée
+            // Colonne et tables ajoutées seulement ; aucune donnée existante n'est modifiée. Rejouable.
+            $has = function (string $table, string $col) use ($pdo): bool {
+                return in_array($col, array_column($pdo->query('PRAGMA table_info(' . $table . ')')->fetchAll(), 'name'), true);
+            };
+            if (!$has('cards', 'sample')) $pdo->exec('ALTER TABLE cards ADD COLUMN sample INTEGER NOT NULL DEFAULT 0');
+            $pdo->exec(<<<SQL
+        CREATE TABLE IF NOT EXISTS templates (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            owner_uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            scope TEXT NOT NULL DEFAULT 'personal',
+            source TEXT NOT NULL DEFAULT 'user',
+            status TEXT NOT NULL DEFAULT 'draft',
+            name TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            category TEXT NOT NULL DEFAULT 'other',
+            definition TEXT NOT NULL,
+            schema INTEGER NOT NULL DEFAULT 1,
+            version INTEGER NOT NULL DEFAULT 1,
+            approved_version INTEGER NOT NULL DEFAULT 0,
+            created INTEGER NOT NULL,
+            updated INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS templates_o ON templates(owner_uid, id);
+        CREATE TABLE IF NOT EXISTS template_runs (
+            uid INTEGER NOT NULL,
+            request_id TEXT NOT NULL,
+            studio_id INTEGER NOT NULL,
+            template TEXT NOT NULL,
+            created INTEGER NOT NULL,
+            PRIMARY KEY (uid, request_id)
+        );
+        SQL);
+            $pdo->exec('PRAGMA user_version = 17');
         }
         $pdo->exec('COMMIT');
     } catch (Throwable $e) {

@@ -171,20 +171,22 @@ function journey_grant(int $uid, string $kind, string $ikey, int $at, array $ctx
 
 /* ------------------------------------------------------ cartes et niveaux */
 
-const JOURNEY_CARD_COLS = 'c.id, c.studio_id, c.col_id, c.title, c.body, c.script, c.caption, c.direction, c.publish_url, c.created, c.created_by, c.assignee, c.done_at, c.archived, s.project_id, p.owner_uid,
+const JOURNEY_CARD_COLS = 'c.id, c.sample, c.studio_id, c.col_id, c.title, c.body, c.script, c.caption, c.direction, c.publish_url, c.created, c.created_by, c.assignee, c.done_at, c.archived, s.project_id, p.owner_uid,
     (SELECT COUNT(*) FROM card_files f WHERE f.card_id = c.id) AS files, (SELECT COUNT(*) FROM card_checks k WHERE k.card_id = c.id) AS checks';
 const JOURNEY_CARD_FROM = ' FROM cards c JOIN studios s ON s.id = c.studio_id JOIN projects p ON p.id = s.project_id';
 /**
  * Pré-filtre SQL d'une carte qui peut être « éligible » (confirmé en PHP par journey_card_eligible). Paramètre : longueur,
  * convertie en nombre (PDO lie les valeurs en texte, et SQLite trouve tout nombre plus petit qu'un texte).
  */
-const JOURNEY_CARD_PRE = "(length(c.body) + length(c.script) + length(c.caption) + length(c.direction) >= CAST(? AS INTEGER) OR c.publish_url <> '' OR EXISTS (SELECT 1 FROM card_files f2 WHERE f2.card_id = c.id) OR EXISTS (SELECT 1 FROM card_checks k2 WHERE k2.card_id = c.id))";
+const JOURNEY_CARD_PRE = "(c.sample = 0 AND (length(c.body) + length(c.script) + length(c.caption) + length(c.direction) >= CAST(? AS INTEGER) OR c.publish_url <> '' OR EXISTS (SELECT 1 FROM card_files f2 WHERE f2.card_id = c.id) OR EXISTS (SELECT 1 FROM card_checks k2 WHERE k2.card_id = c.id)))";
 /** Le compte (3 fois le même paramètre) a contribué à la carte : responsable, collaborateur, ou créateur d'une carte sans responsable. */
 const JOURNEY_CONTRIB = '(c.assignee = ? OR EXISTS (SELECT 1 FROM card_members m WHERE m.card_id = c.id AND m.uid = ?) OR (c.assignee = 0 AND c.created_by = ? AND NOT EXISTS (SELECT 1 FROM card_members m2 WHERE m2.card_id = c.id)))';
 
 /** Carte « éligible » : un vrai contenu (description assez longue, pièce jointe, liste de contrôle ou lien publié). */
 function journey_card_eligible(array $c): bool
 {
+    // Carte d'exemple d'un modèle (lib/templates.php) : rien à son crédit tant que personne ne l'a faite sienne.
+    if ((int) ($c['sample'] ?? 0) === 1) return false;
     if ((int) ($c['files'] ?? 0) > 0 || (int) ($c['checks'] ?? 0) > 0 || trim((string) ($c['publish_url'] ?? '')) !== '') return true;
     $min = journey_param('card_min_text');
     // Description, script, légende et direction créative (v16) comptent ensemble : le contenu a seulement changé de place.
@@ -996,7 +998,7 @@ function api_journey_consent(array $b, array $u): array
 /* --------------------------------------------- après chaque requête (api.php) */
 
 /** Actions qui peuvent faire avancer le parcours de la personne qui agit. */
-const JOURNEY_ACTIONS = ['card_create', 'idea_file', 'card_save', 'card_move', 'card_handoff', 'cards_bulk', 'check_save', 'upload', 'approval_request', 'approval_decide',
+const JOURNEY_ACTIONS = ['card_create', 'idea_file', 'template_apply', 'card_save', 'card_move', 'card_handoff', 'cards_bulk', 'check_save', 'upload', 'approval_request', 'approval_decide',
     'invite_accept', 'pub_save', 'pub_status', 'project_save', 'project_complete', 'studio_create', 'share_save', 'share_guest', 'invite_create', 'member_role'];
 /**
  * Recalcule le parcours de la personne connectée si quelque chose a changé, et signale ce qu'il reste à célébrer

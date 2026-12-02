@@ -118,6 +118,7 @@ function api_check_save(array $b, array $u): array
         $id = insert('card_checks', ['card_id' => $card['id'], 'text' => $t, 'pos' => (int) val('SELECT COALESCE(MAX(pos), -1) + 1 FROM card_checks WHERE card_id = ?', [$card['id']])]);
         guest_log_change((int) $card['id'], 'check', 'added the checklist item “' . $t . '”');
     }
+    if ((int) ($card['sample'] ?? 0)) q('UPDATE cards SET sample = 0 WHERE id = ?', [$card['id']]);   // carte d'exemple faite sienne
     studio_touch((int) $card['studio_id']);
     return ['id' => $id];
 }
@@ -195,6 +196,7 @@ function api_upload(array $b, array $u): array
             if ((int) val('SELECT COUNT(*) FROM card_files WHERE card_id = ?', [$card['id']]) >= 40) fail('This card already has 40 attachments.');
             $f = file_ingest($up, $uid, 'studio', (int) $card['studio_id'], ['image', 'video', 'doc']);
             $cfId = insert('card_files', ['card_id' => $card['id'], 'file_id' => $f['id'], 'uid' => $uid, 'created' => time()]);
+            if ((int) ($card['sample'] ?? 0)) q('UPDATE cards SET sample = 0 WHERE id = ?', [$card['id']]);
             log_event((int) $card['studio_id'], (int) $card['id'], $uid, 'attach', 'attached “' . $f['name'] . '”');
             studio_touch((int) $card['studio_id']);
             return ['file' => file_view($f) + ['id' => $cfId]];

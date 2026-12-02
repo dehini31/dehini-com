@@ -24,6 +24,7 @@ require __DIR__ . '/lib/studio.php';
 require __DIR__ . '/lib/views.php';
 require __DIR__ . '/lib/cardflow.php';
 require __DIR__ . '/lib/cards.php';
+require __DIR__ . '/lib/templates.php';
 require __DIR__ . '/lib/collab.php';
 require __DIR__ . '/lib/social.php';
 require __DIR__ . '/lib/talent.php';
@@ -62,6 +63,10 @@ const ROUTES = [
     'studio_view_save' => ['POST', 'user'], 'studio_simple_save' => ['POST', 'user'],
     // Boîte à idées personnelle (capture rapide, lib/cardflow.php) : privée jusqu'à ce que l'idée soit rangée dans un Studio
     'ideas' => ['GET', 'user'], 'idea_save' => ['POST', 'user'], 'idea_delete' => ['POST', 'user'], 'idea_file' => ['POST', 'user'],
+    // Modèles de Studio (lib/templates.php) : officiels et personnels, vérification, aperçu, création, Studio enregistré comme modèle
+    'templates' => ['GET', 'user'], 'template_get' => ['GET', 'user'], 'template_validate' => ['POST', 'user'], 'template_preview' => ['POST', 'user'],
+    'template_save' => ['POST', 'user'], 'template_approve' => ['POST', 'user'], 'template_delete' => ['POST', 'user'], 'template_apply' => ['POST', 'user'],
+    'studio_template_save' => ['POST', 'user'],
     // Niveaux et colonnes
     'level_save' => ['POST', 'user'], 'level_move' => ['POST', 'user'], 'level_duplicate' => ['POST', 'user'], 'level_archive' => ['POST', 'user'],
     'level_delete' => ['POST', 'user'], 'column_save' => ['POST', 'user'], 'column_move' => ['POST', 'user'], 'column_principal' => ['POST', 'user'],

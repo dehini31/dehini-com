@@ -289,6 +289,18 @@ body.has-modal { overflow: hidden; }
 .tpl-level { flex: 1 1 150px; display: flex; flex-direction: column; gap: 4px; padding: 9px; border-radius: 10px; background: color-mix(in srgb, var(--c) 9%, var(--surface)); border-top: 3px solid var(--c); }
 .tpl-level em { font-style: normal; font-weight: 700; font-size: 13px; } .tpl-level i { font-style: normal; font-size: 12px; background: var(--surface); border: 1px solid var(--border); padding: 2px 7px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tpl-blank { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--muted); font-size: 13px; }
+/* Modèles de Studio (assets/templates.js) : bibliothèque, aperçu, création */
+.tpl-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.tpl-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; } .tpl-card .tpl-title { font-size: 15px; margin: 0; } .tpl-card .flow { margin-top: auto; }
+.tpl-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-block-start: 10px; border-block-start: 1px solid var(--border); }
+.tpl-tabs { margin-block-start: -6px; }
+.tpv-levels { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.tpv-level { border: 1px solid var(--border); border-inline-start: 4px solid var(--c); border-radius: var(--r-m); padding: 10px 12px; display: grid; gap: 8px; align-content: start; }
+.tpv-level header { display: flex; gap: 6px; align-items: center; } .tpv-level header em { font-style: normal; }
+.tpv-cols { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; } .tpv-cols li { display: flex; gap: 6px; align-items: center; font-size: 13.5px; flex-wrap: wrap; } .tpv-cols li > .grow { flex: 1 1 9em; overflow-wrap: anywhere; } .tpv-cols .chip { flex: none; }
+.tpv-level p .ico { width: 13px; height: 13px; vertical-align: -2px; } [dir="rtl"] .tpv-level p .ico { transform: scaleX(-1); }
+.tpv-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .tpv-cards li { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: var(--r-s, 8px); background: var(--sunken); }
+.tpv-cards li > span.grow { display: grid; min-width: 0; } .tpv-cards b { overflow-wrap: anywhere; }
 .pcard { padding: 16px; display: flex; flex-direction: column; gap: 10px; transition: box-shadow .2s, transform .2s; } .pcard:hover { box-shadow: var(--shadow-m); } .pcard.is-archived { opacity: .7; }
 .pcard header { display: flex; align-items: center; gap: 8px; } .pcard header a { color: inherit; } .pcard header a:hover { text-decoration: none; } .pcard header a:hover h3 { color: var(--primary-text); }
 .pcard-studios { display: flex; flex-direction: column; gap: 6px; }
