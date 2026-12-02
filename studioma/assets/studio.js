@@ -230,8 +230,8 @@
   };
   /** Onglets d'un Studio : son équipe (comptes Studioma) et ses invités sans compte (liens de partage). */
   const shareTabs = () => (share.scope.studio_id && !share.scope.card_id ? html`<div class="tabs share-tabs" role="tablist">
-      <button class="tab${share.tab === 'team' ? ' is-active' : ''}" data-act="share-tab" data-tab="team" role="tab" aria-selected="${share.tab === 'team'}">${icon('users')}Team</button>
-      <button class="tab${share.tab === 'guests' ? ' is-active' : ''}" data-act="share-tab" data-tab="guests" role="tab" aria-selected="${share.tab === 'guests'}">${icon('globe')}Guests without an account${share.pending ? html`<span class="nav-badge">${share.pending}</span>` : ''}</button>
+      <button class="tab${share.tab === 'team' ? ' is-active' : ''}" data-act="share-tab" data-tab="team" role="tab" aria-selected="${share.tab === 'team' ? 'true' : 'false'}">${icon('users')}Team</button>
+      <button class="tab${share.tab === 'guests' ? ' is-active' : ''}" data-act="share-tab" data-tab="guests" role="tab" aria-selected="${share.tab === 'guests' ? 'true' : 'false'}">${icon('globe')}Guests without an account${share.pending ? html`<span class="nav-badge">${share.pending}</span>` : ''}</button>
     </div>` : '');
   SM.actions['share-tab'] = (el) => { share.tab = el.dataset.tab; drawShare(); };
   SM.shareState = () => share;

@@ -4,22 +4,23 @@ Shared memory between **Claude Code** and **OpenAI Codex** (protocol: `AGENTS.md
 state » block short and true; add a log entry at the top of « Log » after every meaningful task. Never write
 secrets here. Mark anything you could not verify as *(unverified)*.
 
-## Current state — 2026-12-01
+## Current state — 2026-12-02
 
 | | |
 |---|---|
 | Last agent | Claude Code (cloud session) |
-| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`); application code identical to `origin/main` `ed3341d` (the owner merged `main` back into the branch with PR #87). No open pull request |
-| Base code | `main` @ `ed3341d` = Merge PR #86 (PayPal; DB **v14**). **`main` = production**, copied by hand by the owner. PR #86 **verified live** 2026-11-23 (`paypal-webhook.php` 405, `paddle-webhook.php` 404) |
+| Branch | **`claude/fervent-dirac-yegtfo`** (pushed, tracks `origin/claude/fervent-dirac-yegtfo`), started from `origin/main` @ `86930d5`. **No pull request opened** (not asked) |
+| Base code | `main` @ `86930d5` = Merge PR #89 (Défi Impact mobile app); Studioma code in `main` unchanged since `ed3341d` (PR #86, PayPal; DB **v14**). **`main` = production**, copied by hand by the owner. PR #86 **verified live** 2026-11-23 (`paypal-webhook.php` 405, `paddle-webhook.php` 404) |
 | Checkpoint | the commit that last changed this file: `git log -1 --format='%H %s' -- HANDOFF.md` |
 | Uncommitted work at checkpoint | none |
-| In progress | **Studioma evolution program** (owner's master instructions 2026-12-01): **audit done, documentation only**; waiting for the owner's answers (Q1–Q6) and the first module prompt |
-| Last task changed application code? | **no** — documentation only |
+| In progress | **Studioma evolution program**: audit done (in `main`); still waiting for the owner's answers (Q1–Q6) and the first module prompt. Side fix (owner's request, outside the eight modules): boolean ARIA states, done on this branch, waiting for the owner's merge |
+| Last task changed application code? | **yes** — Studioma browser JS only (`board.js`, `publish.js`, `social.js`, `studio.js`, `talent.js`, a comment in `core.js`) and `tests/studioma/e2e.js`; no PHP, no schema, no data |
 | Codex access | **not verified** — Codex has not been run on this repository from this session |
 
 **Start here (Codex or Claude)**
 
-1. `git fetch origin`, then `git switch claude/trusting-keller-rynk1j` (or `git switch -c codex/<topic> origin/claude/trusting-keller-rynk1j`).
+1. `git fetch origin`, then start from `origin/main` (it holds the evolution docs) — or from
+   `origin/claude/fervent-dirac-yegtfo` if the ARIA fix is not merged yet and you touch the same files.
 2. Read **`docs/studioma-evolution.md`** (vision, approved modules M1–M8, audit A–J, sequence, acceptance criteria,
    progress table, open questions), then `docs/studioma-security.md` and `docs/studioma-mcp-tools.md`; decisions S42
    (program), S41 (PayPal), S36–S40.
@@ -27,13 +28,14 @@ secrets here. Mark anything you could not verify as *(unverified)*.
    `docs/studioma-evolution.md` and `CLAUDE.md` « Studioma evolution program ».
 4. Checks: `AGENTS.md` § 5 (lint, then `tests/studioma/run.sh`, ~25 min, 16 suites + `billing-config.php`).
 
-**Done this session (documentation only, committed and pushed)**
-- `docs/studioma-evolution.md` (new): audit A–J, module mapping, debt/risks, DB/API impact, MCP gaps, sequence
-  (M1 → M2 → M6 → M8 → M7 → M4 → M3 → M5), acceptance criteria, owner questions Q1–Q6, progress table, baseline.
-- `docs/studioma-mcp-tools.md` (new, generated from `mcp_tools()`: 44 tools, reuse of `api_*`, gaps G1–G12).
-- `docs/studioma-security.md` (new: roles/capabilities, isolation, guests, files, MCP, entry points, checklist).
-- DECISIONS S42, ROADMAP (program + current statuses), PROJECT_CONTEXT pointers (schema v14 in `main`),
-  `CLAUDE.md` short program section, `AGENTS.md` § 7 pointers.
+**Done this session (committed and pushed on `claude/fervent-dirac-yegtfo`, not merged)**
+- Studioma: boolean ARIA states written as `"true"` / `"false"`. The `html` template renders `true`, `false`, `null`,
+  `undefined` as nothing (unchanged, content relies on it), so `aria-pressed="${bool}"` gave `aria-pressed=""`.
+  Fixed 11 bindings: « Mine » filter, card select button, level collapse (`aria-expanded`), Like / Save on posts and
+  publication pages, « Save professional », Community tabs and Share dialog tabs (`aria-selected`). The Like / Save /
+  Save-professional click handlers now also update `aria-pressed` (they only toggled the `is-on` class). Rule written
+  as a French comment next to `piece()` in `core.js`. Details: Log 2026-12-02.
+- Previous session (audit, documentation only) is in `main`; see Log 2026-12-01.
 
 **Owner decisions needed before modules** (details § 11 of the evolution doc): Q1 AI via MCP only or also a built-in
 LLM; Q2 Arabic RTL-safe only or full translation; Q3 one opportunity system (`pubs`) with migration of v1 `opps`;
@@ -55,17 +57,35 @@ Q4 Simple mode default / scope; Q5 client report sharing and branding; Q6 plan g
 
 **Next recommended action**
 
-1. **Owner**: answer Q1–Q6 (or accept the recommendations), then send the **M1 Simple/Advanced Mode** prompt.
-2. **Agent**: implement only that module following § 14 of `docs/studioma-evolution.md`, then stop.
+1. **Owner**: review and merge `claude/fervent-dirac-yegtfo` (ask an agent to open the pull request if wanted).
+2. **Owner**: answer Q1–Q6 (or accept the recommendations), then send the **M1 Simple/Advanced Mode** prompt.
+3. **Agent**: implement only that module following § 14 of `docs/studioma-evolution.md`, then stop. New UI: write
+   boolean `aria-*` values as `${on ? 'true' : 'false'}` (never `${on}` inside the `html` template).
 
 **Blockers**: none for the program. Live payments: PayPal country question (owner).
 
-**Validation at this checkpoint** (2026-12-01, unmodified code = `main` @ `ed3341d`, each suite on a fresh fake
-hosting): **all 16 Studioma suites pass, 0 failures** — api 239, share 144, meta 73, mcp 155, admin 116, billing 141,
-promo 76, promo-e2e 44, journey 135, journey-e2e 57, publish 130, publish-e2e 37, quality 53, quality-e2e 36, legal 77,
-e2e 202 (1,715 checks) + billing-config 13. `php -l` 121 PHP files, `node --check` 36 JS files: 0 errors.
+**Validation at this checkpoint** (2026-12-02, branch `claude/fervent-dirac-yegtfo` @ `07269fe`, one run of
+`tests/studioma/run.sh /tmp/stm-test`, exit 0): **all 16 Studioma suites pass, 0 failures** — api 239, share 144,
+meta 73, mcp 155, admin 116, billing 141, promo 76, promo-e2e 44, journey 135, journey-e2e 57, publish 130,
+publish-e2e 37, quality 53, quality-e2e 36, legal 77, e2e **206** (+4 new ARIA checks; 1,719 checks) +
+billing-config 13. `node --check` on the 19 `studioma/assets/*.js` and `tests/studioma/e2e.js`: 0 errors. `php -l`
+not rerun (no PHP changed).
 
 ## Log (newest first)
+
+### 2026-12-02 — Claude Code — Studioma: boolean ARIA states written in full
+- Owner's request: `aria-pressed="${bool}"` rendered as `aria-pressed=""` (the `html` template's `piece()` prints
+  booleans as nothing); fix the two known cases in `board.js` and any other boolean `aria-*` binding in
+  `studioma/assets/*.js`, without changing the template; add a browser assertion on the « Mine » button.
+- Searched every `aria-*="${…}"` in `studioma/`: 11 bindings received booleans (API fields `liked` / `saved` are PHP
+  `bool`). Numbers (`aria-valuenow`…) and labels were already correct. Replaced with `${x ? 'true' : 'false'}`.
+- Found on the way: the Like, Save (posts and publication pages share the handlers in `social.js`) and « Save
+  professional » handlers toggled only the `is-on` class, so `aria-pressed` would have gone stale after a click: they
+  now set it too (same pattern as the existing « Show » button of guest links in `studio.js`).
+- `e2e.js` (« Sélection multiple et filtres »): « Mine » is `"false"` before the click, `"true"` after, `"false"`
+  again once removed; card select buttons are `"true"` on the two selected cards and `"false"` on the others.
+- Note: the « Simple/Advanced mode switch » mentioned in the request does not exist in this code yet (module M1).
+- Tests: see « Validation ». Commit `07269fe` pushed; no pull request; not merged.
 
 ### 2026-12-01 — Claude Code — Studioma evolution program: audit (documentation only)
 - Owner's master instructions: evolve Studioma (future brand OManagers, not applied) through eight approved modules
