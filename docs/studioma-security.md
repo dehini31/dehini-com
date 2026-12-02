@@ -99,6 +99,30 @@ Studios sees the project name and those Studios (`limited`), nothing else.
   card through `api_card_create` (plan limit, permissions); on refusal the idea stays. Rate limit 120 new ideas / hour,
   500 per account. Tests: `tests/studioma/cards.js`.
 
+## 7 quater. Templates (module 03 = program M6)
+
+- **Personal templates** are private to their owner: every endpoint loads `WHERE id = ? AND owner_uid = ? AND scope =
+  'personal'` (`own_template`; another account → 404 for read, apply, approve, edit, delete, preview). No listing or
+  page exposes another account's templates; `community` is a reserved scope with no endpoint.
+- **Apply** (`template_apply`) needs `manage` on the target project (`load_project`) or creates a new project through
+  `api_project_save` (plan check); the Studio is created by `studio_create` (Studio slot) and example cards by
+  `api_card_create` / `api_card_save` / `api_check_save` (same permissions, monthly card limit) — one transaction, so a
+  refusal (402/403) leaves nothing behind. Rate limit 30 creations / hour. `request_id` (8–64 chars, required from MCP)
+  is stored per account in `template_runs`: a retry returns the same Studio; another account's id is never matched.
+- **Definitions are untrusted input** (user or AI): `template_validate` checks types before cleaning, caps size (64 KB,
+  8 levels, 12 columns, 40 example cards, 20 checklist items, 6 params, 366 days), ignores unknown fields (a definition
+  cannot select a code path such as `builtin`), and every stored definition is validated again before use. Texts are
+  stored as text and escaped on display; briefs become `<p>` of escaped text, then `rich_clean`.
+- **Approval gate for AI**: MCP writes are drafts (`save_template_draft`, `save_studio_as_template`); `apply_template`
+  accepts only official templates or a personal version approved in the app (`status = ready` and
+  `approved_version = version`); any later change creates a new version that must be approved again; an assistant
+  never changes an approved template (its version becomes a new draft).
+- **Save a Studio as template** needs `manage` on the Studio and copies structure only — never the Studio name or
+  description, card texts, scripts, captions, comments, files, links, tags, people, dates, metrics or approvals.
+  Example card titles, types and checklists only by the **project owner** (`own`), since they outlive a manager's access.
+- Example cards (`cards.sample`) earn no Journey XP until edited; duplicating one keeps the flag. Deleting an account
+  deletes its templates and `template_runs`. Tests: `tests/studioma/templates.js`.
+
 ## 8. Checklist for every new endpoint, tool or page (evolution modules)
 
 1. Load objects through `load_project` / `load_studio` / `load_card` (or a new loader built the same way) with the
