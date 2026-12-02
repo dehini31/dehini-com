@@ -139,7 +139,10 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   inbox, light and dark:
   **0 new violations** (only the pre-existing `label-content-name-mismatch` on avatar / members / « Mine » buttons).
 - `php -l` on every PHP file and `node --check` on every Studioma and test JS file: 0 errors. Database v16 = 71 tables.
-- Official full `tests/studioma/run.sh`: in progress at this commit (result in the next commit).
+- **Official full `tests/studioma/run.sh` on `9459d2d` (final M2 code): exit code 0, 1,905 checks, 0 failures** (18 suites
+  + billing-config 13/13; = 1,806 before M2 + 99 in `cards.js`). An earlier official run on `0316474` stopped at one
+  `modes.js` check (« défaut du compte : Advanced », a toast awaited while axe scans ran in parallel on the same
+  machine); that check passed in every other run, including this final one run alone.
 
 ## Log (newest first)
 
