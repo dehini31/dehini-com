@@ -9,7 +9,7 @@ secrets here. Mark anything you could not verify as *(unverified)*.
 | | |
 |---|---|
 | Last agent | Claude Code (cloud session) |
-| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): `main` `907f91b` (M2 merged, PR #93) + the owner's sync merge `2d09ea3` (PR #94, no content change) + the **M3 Templates commits** on top. **No open pull request** for M3 (not asked yet) |
+| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): `main` `907f91b` (M2 merged, PR #93) + the owner's sync merge `2d09ea3` (PR #94, no content change) + the **M3 Templates commits** on top. **Pull request [#95](https://github.com/dehini31/dehini-com/pull/95) open** for M3 (asked by the owner; mergeable, no CI in this repo; merging deploys v17 within 5 minutes) |
 | Base code | `main` @ `907f91b` (Studioma M1 + M2, DB **v16**). **`main` = production, deployed automatically**: the README « Installation › 4 » cron runs every 5 minutes on the server (verified 2026-12-02 in the owner's `crontab -l`; errors in `~/deploy-dehini.log`), so **a merge into `main` is live within 5 minutes, migrations included, for every user**. Nightly SQLite backup at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days). M2 live state after PR #93: *(unverified from this session)* |
 | Checkpoint | the commit that last changed this file: `git log -1 --format='%H %s' -- HANDOFF.md` |
 | Uncommitted work at checkpoint | none |
@@ -52,7 +52,7 @@ secrets here. Mark anything you could not verify as *(unverified)*.
   generated once per dialog), « Save as template… » in the Studio menu (managers; examples checkbox for owners).
   Templates tab on Studios / My work, « More templates » link in New Studio (picker and welcome unchanged). CSS with
   logical properties; axe-core: 0 violations on library, preview and Use dialog (light and dark).
-- Tests: `tests/studioma/templates.js` (new, **179 checks**, API + MCP + browser), `run.sh`; schema 17 in `admin.js` /
+- Tests: `tests/studioma/templates.js` (new, **179 checks**, API + MCP + browser), `run.sh` — **full run green on `cd540f1`: 2,084 checks, 0 failures**, billing-config 13/13; schema 17 in `admin.js` /
   `billing.js`, `cards.js` schema `>= 16`, `mcp.js` 51 tools.
 - Docs: README « Studioma › 18 », DECISIONS S45, evolution § 12 (M2 merged, M6 done), ROADMAP, PROJECT_CONTEXT (v17,
   73 tables), security § 7 quater, MCP inventory (regenerated, 51 tools, G6 done), tests README (19 suites).
@@ -160,6 +160,7 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   optional example cards, save a Studio as a template, safe instantiation (new ids, handoffs, permissions, plan limits,
   relative dates and timezone, no duplicates on retry, transactions, no private data), MCP tools with the same services,
   AI flow « prepare → validate & preview → user authorizes → instantiate », no built-in LLM.
+- Owner then asked again to merge the base into the branch without rewriting history and open a PR for the newer work: `main` had nothing new (merge « Already up to date »), PR **#95** opened.
 - Before branching: PR #93 (M2) merged by the owner; branch fast-forwarded to `907f91b`; later the owner's sync merge
   `2d09ea3` (PR #94, `main` → branch, no content change) was merged in (`cd540f1`, no rewrite).
 - Work: see « Current state › M3 ». Commits `d169cad` (module), `8cefeea` (review fixes), then docs/handoff.
@@ -173,7 +174,7 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 - Bugs found by the tests and fixed: journey prefilter parenthesis (SQL error), validator not idempotent on its own
   output (`publish_time` ''), legacy definitions not normalized, submit buttons without `type`, axe (heading order,
   two contrasts).
-- Tests: `templates.js` alone 179/179; full `run.sh` on `cd540f1`: *in progress at this checkpoint (0 failures after 1,573 checks); result in the next commit*.
+- Tests: `templates.js` alone 179/179; full `run.sh` on `cd540f1` (alone, 19 suites): **rc 0, 2,084 checks, 0 failures** (= M2's 1,905 unchanged + 179 templates) + billing-config 13/13.
 - Not done (owner's choice needed): company-scoped templates, community sharing/moderation, editing a definition in a
   form (personal templates are created from a Studio or by an assistant, then approved/deleted).
 
