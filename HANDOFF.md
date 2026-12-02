@@ -9,8 +9,8 @@ secrets here. Mark anything you could not verify as *(unverified)*.
 | | |
 |---|---|
 | Last agent | Claude Code (cloud session) |
-| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`), fast-forwarded to `origin/main` `86930d5` (PR #89) before the module; **M1 commits on top**; `origin/main` `5e7182a` (PR #91, boolean ARIA fix) **merged into the branch** 2026-12-02 (conflict in this file only, resolved by hand; no rebase, no force-push). Pull request [dehini31/dehini-com#90](https://github.com/dehini31/dehini-com/pull/90) **merged by the owner** (`69e2f4b`); the branch was then fast-forwarded to `main` and holds only this handoff note on top. No open pull request |
-| Base code | `main` @ `69e2f4b` = Merge PR #90 (Studioma M1, DB **v15**) on top of PR #91 (boolean ARIA states). **`main` = production**. **M1 is live** (2026-12-02): the owner pulled `main` in `~/dehini-com` and copied it (Terminal); server DB `PRAGMA user_version` = **15** and `api.php?action=me` = 200 (owner's terminal output); `https://dehini.com/studioma/assets/simple.js` = 200 and the app page loads it (checked from this session). **Auto-deploy cron**: commands given (deploy every 5 min with errors in `~/deploy-dehini.log`, nightly SQLite backup to `~/backups/studioma-<day>.sqlite`); the owner's `crontab -l` did **not** show them yet *(unverified whether added since)*; the server crontab has `MAILTO=""` and three unrelated jobs (yinvesticom, ecom ×2) |
+| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`), fast-forwarded to `origin/main` `86930d5` (PR #89) before the module; **M1 commits on top**; `origin/main` `5e7182a` (PR #91, boolean ARIA fix) **merged into the branch** 2026-12-02 (conflict in this file only, resolved by hand; no rebase, no force-push). Pull request [dehini31/dehini-com#90](https://github.com/dehini31/dehini-com/pull/90) **merged by the owner** (`69e2f4b`), then the docs-only PR [#92](https://github.com/dehini31/dehini-com/pull/92) (`56924e7`); the branch was fast-forwarded to `main` again and holds only this deployment note on top. No open pull request |
+| Base code | `main` @ `56924e7` = Merge PR #92 (docs) on top of PR #90 (Studioma M1, DB **v15**) and PR #91 (boolean ARIA states). **`main` = production, deployed automatically**: since 2026-12-02 the README « Installation › 4 » cron runs every 5 minutes on the server (verified in the owner's `crontab -l`; `~/deploy-dehini.log` created at its first run and empty = no error), so **a merge into `main` is live within 5 minutes**, migrations included. Nightly backup of Studioma's SQLite at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days). `MAILTO=""` on that crontab: errors are only in the log file. **M1 is live**: server DB `PRAGMA user_version` = **15**, `api.php?action=me` = 200 (owner's terminal), `/studioma/assets/simple.js` = 200 and loaded by the app (checked from this session) |
 | Checkpoint | the commit that last changed this file: `git log -1 --format='%H %s' -- HANDOFF.md` |
 | Uncommitted work at checkpoint | none |
 | In progress | **Studioma evolution program** (decision S42): **M1 Simple Mode / Advanced Mode done** (decision S43, DB **v15**) — **merged into `main` (PR #90) and live** (DB v15 on the server). Stopped as the program requires; waiting for the **M2** prompt |
@@ -83,10 +83,11 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 
 **Next recommended action**
 
-1. **Owner**: confirm the two cron lines are in `crontab -l` (deploy every 5 min, nightly backup) and that
-   `~/deploy-dehini.log` exists and stays empty after the first runs; then send the **M2 Smart Card** prompt. M1 code
-   rollback if ever needed (without touching the clone): `git archive 5e7182a studioma | tar -x -C ~/public_html/`
-   (the v15 database stays compatible).
+1. **Owner**: send the **M2 Smart Card** prompt when ready. Deployment is automatic now: merge a pull request and it
+   is live within 5 minutes; if something does not appear, `cat ~/deploy-dehini.log` on the server. M1 code rollback
+   if ever needed (without touching the clone): `git archive 5e7182a studioma | tar -x -C ~/public_html/` (the v15
+   database stays compatible) — note that the cron would copy `main` back within 5 minutes, so a real rollback is a
+   revert pull request merged into `main`.
 2. **Agent**: implement only M2 following § 14 of `docs/studioma-evolution.md`, then stop.
 
 **Blockers**: none for the program. Live payments: PayPal country question (owner).
@@ -128,7 +129,9 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 - The owner merged #90 (`69e2f4b`); branch fast-forwarded to `main`; deployment commands given in chat (backup,
   pull, copy, syntax check, migration to v15, checks, rollback). **Deployed by the owner** the same day: DB v15 and
   API 200 on the server, `simple.js` 200 from outside. Auto-deploy cron and nightly backup commands given (the owner
-  asked for publishing without typing commands); not yet visible in `crontab -l` at last report.
+  asked for publishing without typing commands). **Verified active**: both lines in `crontab -l`, `~/deploy-dehini.log`
+  created at 11:00 server time by the first run, 0 bytes (no error). PR #92 (docs) merged by the owner (`56924e7`).
+  `AGENTS.md` § 3, PROJECT_CONTEXT and ROADMAP updated: merging into `main` deploys automatically again.
 
 ### 2026-12-02 — Claude Code — Studioma: boolean ARIA states written in full
 - Owner's request: `aria-pressed="${bool}"` rendered as `aria-pressed=""` (the `html` template's `piece()` prints
