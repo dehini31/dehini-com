@@ -34,11 +34,11 @@
       ${pubBlock(p.pub)}
       ${p.share_id ? (p.shared ? html`<div class="post-shared">${byline(p.shared)}${p.shared.body ? html`<p class="post-body clamp-4">${SM.linkify(p.shared.body)}</p>` : ''}${mediaGrid(p.shared.media)}${pubBlock(p.shared.pub)}</div>` : html`<div class="post-shared muted">This post is no longer available.</div>`) : ''}
       <footer class="post-actions">
-        <button class="post-act${p.liked ? ' is-on' : ''}" data-act="post-like" data-id="${p.id}" aria-pressed="${p.liked}" aria-label="Like${p.likes ? ' (' + p.likes + ')' : ''}">${icon('heart')}<span>${p.likes || ''}</span><em>Like</em></button>
+        <button class="post-act${p.liked ? ' is-on' : ''}" data-act="post-like" data-id="${p.id}" aria-pressed="${p.liked ? 'true' : 'false'}" aria-label="Like${p.likes ? ' (' + p.likes + ')' : ''}">${icon('heart')}<span>${p.likes || ''}</span><em>Like</em></button>
         <button class="post-act" data-act="post-comments" data-id="${p.id}" aria-label="Comments${p.comments ? ' (' + p.comments + ')' : ''}">${icon('comment')}<span>${p.comments || ''}</span><em>Comment</em></button>
         <button class="post-act" data-act="post-share" data-id="${p.share_id || p.id}" aria-label="Share">${icon('share')}<em>Share</em></button>
         <span class="grow"></span>
-        <button class="post-act${p.saved ? ' is-on' : ''}" data-act="post-save" data-id="${p.id}" aria-pressed="${p.saved}" title="Save">${icon('bookmark')}</button>
+        <button class="post-act${p.saved ? ' is-on' : ''}" data-act="post-save" data-id="${p.id}" aria-pressed="${p.saved ? 'true' : 'false'}" title="Save">${icon('bookmark')}</button>
       </footer>
       <div class="post-comments" hidden></div>
     </article>`;
@@ -47,6 +47,7 @@
     if (needLogin()) return;
     const on = !el.classList.contains('is-on');
     el.classList.toggle('is-on', on);
+    el.setAttribute('aria-pressed', String(on));   // l'état lu par les lecteurs d'écran suit le bouton
     const r = await SM.try(SM.post('post_like', { id: +el.dataset.id, on }));
     if (r) el.querySelector('span').textContent = r.likes || '';
   };
@@ -54,6 +55,7 @@
     if (needLogin()) return;
     const on = !el.classList.contains('is-on');
     el.classList.toggle('is-on', on);
+    el.setAttribute('aria-pressed', String(on));
     if (await SM.try(SM.post('post_save', { id: +el.dataset.id, on }))) SM.toast(on ? 'Saved to your collection' : 'Removed from saved');
   };
   const drawComments = (box, id, list) => SM.set(box, html`

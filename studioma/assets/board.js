@@ -154,7 +154,7 @@
         <span class="grow"></span>
         ${B.view === 'board' ? html`<div class="board-tools">
           <label class="search-in">${icon('search')}<input class="input input-sm" placeholder="Filter cards…" value="${B.filter.q}" data-input="board-q" aria-label="Filter cards"></label>
-          <button class="btn btn-soft btn-sm${B.filter.mine ? ' is-on' : ''}" data-act="filter-mine" aria-pressed="${B.filter.mine}" aria-label="My cards only">${icon('user')}<span>Mine</span></button>
+          <button class="btn btn-soft btn-sm${B.filter.mine ? ' is-on' : ''}" data-act="filter-mine" aria-pressed="${B.filter.mine ? 'true' : 'false'}" aria-label="My cards only">${icon('user')}<span>Mine</span></button>
           <button class="btn btn-soft btn-sm${B.filter.assignee || B.filter.platform ? ' is-on' : ''}" data-act="filter-menu" aria-label="Filter" aria-haspopup="menu">${icon('filter')}<span>Filter</span></button>
         </div>` : ''}
       </div>`);
@@ -186,7 +186,7 @@
     const assignee = c.assignee ? B.member(c.assignee) : null;
     const manual = !SM.guest && level.handoff === 'manual' && level.handoff_col === col.id && targetOf(level) && B.canEditCard(c);
     return html`<article class="kcard${c.priority ? ' kprio-' + c.priority : ''}${B.selected.has(c.id) ? ' is-selected' : ''}${col.kind === 'cancelled' ? ' is-cancelled' : ''}${SM.guest && c.editable ? ' is-editable' : ''}" data-card="${c.id}" data-act="card-open" data-id="${c.id}" tabindex="0" aria-label="${c.title}">
-      ${can('edit') ? html`<button class="kcard-check" data-act="card-select" data-id="${c.id}" aria-label="Select card" aria-pressed="${B.selected.has(c.id)}">${icon('check')}</button>` : ''}
+      ${can('edit') ? html`<button class="kcard-check" data-act="card-select" data-id="${c.id}" aria-label="Select card" aria-pressed="${B.selected.has(c.id) ? 'true' : 'false'}">${icon('check')}</button>` : ''}
       ${c.cover ? html`<img class="kcard-cover" src="${SM.fileUrl(c.cover, true)}" alt="" loading="lazy" draggable="false">` : ''}
       ${c.ctype || c.platforms.length ? html`<div class="kcard-top">${c.ctype ? html`<span class="chip chip-type">${SM.ref.content_types[c.ctype]}</span>` : ''}${c.platforms.slice(0, 3).map((p) => html`<span class="chip chip-pf pf-${p}">${SM.ref.platforms[p]}</span>`)}${c.platforms.length > 3 ? html`<span class="chip">+${c.platforms.length - 3}</span>` : ''}</div>` : ''}
       <h3>${c.title}</h3>
@@ -250,7 +250,7 @@
     return html`<section class="level c-${level.color}${collapsed ? ' is-collapsed' : ''}" data-level="${level.id}">
       <header class="level-head">
         ${can('manage') && !B.focus ? html`<span class="level-grip" title="Drag to reorder levels">${icon('grip')}</span>` : ''}
-        <button class="btn-icon btn-xs level-toggle" data-act="level-collapse" data-id="${level.id}" aria-label="${collapsed ? 'Expand' : 'Collapse'} ${level.name}" aria-expanded="${!collapsed}">${icon(collapsed ? 'chevron-right' : 'chevron-down')}</button>
+        <button class="btn-icon btn-xs level-toggle" data-act="level-collapse" data-id="${level.id}" aria-label="${collapsed ? 'Expand' : 'Collapse'} ${level.name}" aria-expanded="${collapsed ? 'false' : 'true'}">${icon(collapsed ? 'chevron-right' : 'chevron-down')}</button>
         <span class="level-icon">${level.icon || '•'}</span>
         ${editing ? html`<input class="input input-sm inline-edit" value="${level.name}" maxlength="60" data-edit="level" data-id="${level.id}" aria-label="Level name">`
           : html`<h2 class="level-name" ${can('manage') ? raw('data-act="level-rename" title="Click to rename"') : ''} data-id="${level.id}">${level.name}</h2>`}

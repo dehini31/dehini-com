@@ -17,6 +17,8 @@
   const esc = SM.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ESC[c]);
   class Raw { constructor(s) { this.s = s; } toString() { return this.s; } }
   const raw = SM.raw = (s) => new Raw(String(s == null ? '' : s));
+  // true, false, null et undefined s'affichent vides (pratique dans le contenu : ${cond && html`…`}).
+  // Un attribut aria-* booléen s'écrit donc en toutes lettres : aria-pressed="${on ? 'true' : 'false'}".
   const piece = (v) => (v instanceof Raw ? v.s : (v === false || v == null || v === true ? '' : esc(v)));
   const html = SM.html = (strings, ...vals) => {
     let out = strings[0];
