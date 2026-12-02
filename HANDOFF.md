@@ -9,11 +9,11 @@ secrets here. Mark anything you could not verify as *(unverified)*.
 | | |
 |---|---|
 | Last agent | Claude Code (cloud session) |
-| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): fast-forwarded to `main` `4aba1c1` (M3 merged, PR #95), then the **M4 Onboarding commits** on top. **No open pull request** for M4 (not asked yet) |
-| Base code | `main` @ `4aba1c1` (Studioma M1 + M2 + M3, DB **v17**). **`main` = production, deployed automatically**: the README « Installation › 4 » cron runs every 5 minutes on the server (verified 2026-12-02 in the owner's `crontab -l`; errors in `~/deploy-dehini.log`), so **a merge into `main` is live within 5 minutes, migrations included, for every user**. Nightly SQLite backup at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days). M2/M3 live state after PR #93/#95: *(unverified from this session)* |
+| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): fast-forwarded to `main` `774ac1a` (M4 merged by the owner, PR #96), plus this handoff commit. **No open pull request** |
+| Base code | `main` @ `774ac1a` (Studioma M1 + M2 + M3 + M4, DB **v18**). **`main` = production, deployed automatically**: the README « Installation › 4 » cron runs every 5 minutes on the server (verified 2026-12-02 in the owner's `crontab -l`; errors in `~/deploy-dehini.log`), so **a merge into `main` is live within 5 minutes, migrations included, for every user**. Nightly SQLite backup at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days). M2/M3/M4 live state after PR #93/#95/#96: *(unverified from this session)* |
 | Checkpoint | the commit that last changed this file: `git log -1 --format='%H %s' -- HANDOFF.md` |
 | Uncommitted work at checkpoint | none |
-| In progress | **Studioma evolution program** (decision S42): M1, M2, M6 (« Module 03 ») done and merged; **M8 Onboarding = owner's « Module 04 » done** (decision S46, DB **v18**) — committed and pushed on the branch, **not merged, not deployed**. Stopped as the program requires; waiting for the owner's review (merging deploys it within 5 minutes) and the next module prompt (recommended order: M7 Reports) |
+| In progress | **Studioma evolution program** (decision S42): M1, M2, M6 (« Module 03 ») and **M8 Onboarding (« Module 04 », decision S46, DB v18) done and merged** (PR #96, full run green). Stopped as the program requires; waiting for the next module prompt (recommended order: M7 Reports) |
 | Last task changed application code? | **yes** — Studioma (onboarding server + UI, migration v18, welcome replaced, admin funnel, tests, docs) |
 | Codex access | **not verified** — Codex has not been run on this repository from this session |
 
@@ -162,7 +162,9 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   forced and a reusable wizard; persisted progress, resume, no duplicates on retry, plan limits and permissions, empty /
   loading / error states, RTL, first-party activation metrics without sensitive content.
 - Before branching: PR #95 (M3) merged by the owner (`4aba1c1`); branch fast-forwarded (no rewrite); PR #95 watch and
-  check-in removed.
+  check-in removed. Owner then asked again to merge the base and open a PR for the newer work: `main` had nothing new
+  (« Already up to date »), PR **#96** opened, then merged by the owner (`774ac1a`) while the second full run was going;
+  branch fast-forwarded again; that run (same code) finished green.
 - Work: see « Current state › M4 ». Commits `4148e52` (module), `5b4e552` (review fixes), then docs/handoff.
 - Review pass (stronger reviewer) before the full run found and fixed: step 2 re-rendered on every change (focus and
   keyboard lost) → in-place updates; onboarding stayed active if the person left without step 3 → completes on first
@@ -176,7 +178,7 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   `run.sh` on `5b4e552`: stopped in `modes.js` at « défaut du compte : Advanced » (1,600 passed, 1 failed). Root cause
   in the test (server log: `GET me` before `POST account_save`): a « Saved » toast from step 12 was still on screen, so
   the check read the account before the save — the same intermittent failure seen in M2's run. Fixed in `785fae9`
-  (stale toasts removed, saved state awaited; no app change); `modes.js` 88/88. Full `run.sh` on `785fae9`: *running at this checkpoint; result in the next commit*.
+  (stale toasts removed, saved state awaited; no app change); `modes.js` 88/88. Full `run.sh` on `785fae9` (alone, 20 suites): **rc 0, 2,193 checks, 0 failures** (= M3's 2,084 + 107 onboarding + 1 e2e + 1 modes) + billing-config 13/13.
 - Not done (owner's choice needed): translations (Q2), company profile step in onboarding, onboarding analytics export,
   per-goal tip tuning.
 

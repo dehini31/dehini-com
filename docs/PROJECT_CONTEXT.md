@@ -80,7 +80,7 @@ Creator Journey), **version 13** (opportunities in the feed: data backfill only,
 `claude/trusting-keller-rynk1j`, merged (PR #90) and live; **version 16** (Smart Card: `cards.script`, `cards.caption`,
 `cards.direction`, table `ideas`) merged in `main` (PR #93); **version 17** (templates: `cards.sample`, tables
 `templates`, `template_runs`) merged in `main` (PR #95); **version 18** (onboarding: table `onboarding`,
-`meta.onboarding_since`) on branch `claude/trusting-keller-rynk1j`, not merged yet (`studioma/lib/core.php` ›
+`meta.onboarding_since`) merged in `main` (PR #96) (`studioma/lib/core.php` ›
 `migrate()`, 74 tables with v18):
 
 - accounts & network: `users`, `sessions`, `companies`, `company_members`, `follows`, `connections`, `posts`,
