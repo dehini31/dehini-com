@@ -173,7 +173,10 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 - Bugs found by the tests and fixed: `setup` was outside `me.user` (`setMe` drops it), a tip query used `ai_tokens.uid`
   (no such column → 500), non-existent `wrap` class (phone overflow; `row-wrap`), card title read from a textarea.
 - Tests: `onboarding.js` alone 107/107; `e2e.js` 207, `modes.js` 88, `meta.js` 73, `templates.js` 179 alone; full
-  `run.sh` on `5b4e552`: *in progress at this checkpoint (0 failures after 1,426 checks); result in the next commit*.
+  `run.sh` on `5b4e552`: stopped in `modes.js` at « défaut du compte : Advanced » (1,600 passed, 1 failed). Root cause
+  in the test (server log: `GET me` before `POST account_save`): a « Saved » toast from step 12 was still on screen, so
+  the check read the account before the save — the same intermittent failure seen in M2's run. Fixed in `785fae9`
+  (stale toasts removed, saved state awaited; no app change); `modes.js` 88/88. Full `run.sh` on `785fae9`: *running at this checkpoint; result in the next commit*.
 - Not done (owner's choice needed): translations (Q2), company profile step in onboarding, onboarding analytics export,
   per-goal tip tuning.
 
