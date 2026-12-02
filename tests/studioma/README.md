@@ -9,9 +9,9 @@ politique de sécurité (CSP).
 tests/studioma/run.sh /tmp/stm-test
 ```
 
-`run.sh` prépare un hébergement neuf, lance le serveur PHP (port 8097) et exécute dix-neuf batteries, chacune sur une
+`run.sh` prépare un hébergement neuf, lance le serveur PHP (port 8097) et exécute vingt batteries, chacune sur une
 base vide. Les batteries historiques tournent avec `STM_SIMPLE_MODE_DEFAULT` à `false` (le tableau actuel, Mode
-Avancé) ; `modes.js`, `cards.js` et `templates.js` tournent avec `SIMPLE=1` (réglage de production). Les événements Meta (API Conversions) sont écrits dans `meta.jsonl` (faux ensemble de données) ; dans le
+Avancé) ; `modes.js`, `cards.js`, `templates.js` et `onboarding.js` tournent avec `SIMPLE=1` (réglage de production). Les événements Meta (API Conversions) sont écrits dans `meta.jsonl` (faux ensemble de données) ; dans le
 navigateur, un faux script du pixel note les appels à `fbq` :
 
 **`api.js` — l'API seule** (Node, sans navigateur) :
@@ -282,9 +282,21 @@ approuvé jamais remplacé, `request_id`) ; compte supprimé. Navigateur : bibli
 → Mode Simple puis Avancé, approbation d'un brouillon, « Save as template », téléphone, droite à gauche, nom hostile
 affiché comme du texte, aucune erreur ni violation de CSP.
 
+**`onboarding.js` — les premiers pas guidés** (`setup.sh` avec `SIMPLE=1`) : schéma v18 ; nouveau compte conduit aux
+premiers pas, compte existant jamais ; cinq objectifs, recommandations (chaque objectif × catégorie : 1 à 3 modèles
+officiels) ; avancement, reprise, passage puis reprise ; création par le système de modèles (nom sans `{{…}}`, 4 cartes
+d'exemple au plus, Mode Simple pour la personne, Mode Avancé disponible) ; demande rejouée et envois simultanés : un seul
+projet ; Studio archivé : nouvel identifiant ; premières actions (formule, validateur absent → Share, cliente invitée →
+carte) ; fin automatique à la première carte ; mesures (première carte, première action, entonnoir sans contenu) ;
+conseils un à la fois ; assistant de nouveau projet sans préférence changée ; entreprise ; formule ; conditions
+d'utilisation ; suppression du compte. Navigateur : inscription → trois étapes → idée ajoutée ; flèches du clavier ;
+réponse perdue puis nouvel essai (un seul projet, `#/welcome` et `#/setup`) ; rechargement ; bannière de reprise ;
+passage ; compte existant → assistant ; téléphone (375 px, toucher), droite à gauche, aucune erreur ni violation de CSP.
+
 **`e2e.js` — l'application dans Chromium** (Playwright), avec trois comptes dans trois navigateurs :
 
-- landing ; inscription ; premiers pas (profil, premier Studio avec le modèle par défaut) ;
+- landing ; inscription ; premiers pas (objectif) passés avec « Skip », puis profil (fenêtre du profil) et premier projet
+  avec la fenêtre « New project » et le modèle par défaut ;
 - cartes créées à la suite, réordonnées et déplacées au glisser-déposer (ordre conservé après rechargement),
   relais automatique vers Production puis manuel vers Publication ;
 - panneau d'une carte : tous les champs, script mis en forme, check-list, pièce jointe, commentaire, historique ;

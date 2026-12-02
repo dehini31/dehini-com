@@ -123,6 +123,23 @@ Studios sees the project name and those Studios (`limited`), nothing else.
 - Example cards (`cards.sample`) earn no Journey XP until edited; duplicating one keeps the flag. Deleting an account
   deletes its templates and `template_runs`. Tests: `tests/studioma/templates.js`.
 
+## 7 quinquies. Guided onboarding (module 04 = program M8)
+
+- One `onboarding` row per account, read and written only for the signed-in account (`WHERE uid = ?`); no endpoint
+  takes another account's id. Guests and share links cannot reach these routes (not in `GUEST_ROUTES`).
+- Creation goes through `api_template_apply` → `api_project_save` / `studio_create`: same permission checks (a
+  `company_id` needs company admin rights), same plan limits, one transaction (402/403 leave nothing). Rate limit of
+  `template_apply` (30 / hour). Only official template refs are accepted; goal and category are enum-checked.
+- Idempotency: the onboarding creation id is drawn once when the row is inserted (`INSERT OR IGNORE`, then re-read inside
+  the `BEGIN IMMEDIATE` transaction), so parallel or retried requests create one project; the wizard (`#/setup`) needs a
+  client id (8–64 chars) per run.
+- Writes need the accepted terms of use like every POST (`TERMS_FREE` unchanged); the app sends nothing before.
+- First actions are computed server-side and limited to what the server accepts (plan feature `approvals`; an approval
+  link only when someone can approve, otherwise Share). `onboarding_finish` refuses any other action key.
+- Metrics: only keys (goal, category, template, first action) and timestamps; the typed name (`draft`) exists only until
+  the workspace is created; the admin funnel returns counts. No new third-party tracker. Tests:
+  `tests/studioma/onboarding.js`.
+
 ## 8. Checklist for every new endpoint, tool or page (evolution modules)
 
 1. Load objects through `load_project` / `load_studio` / `load_card` (or a new loader built the same way) with the

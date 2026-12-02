@@ -9,64 +9,66 @@ secrets here. Mark anything you could not verify as *(unverified)*.
 | | |
 |---|---|
 | Last agent | Claude Code (cloud session) |
-| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): `main` `907f91b` (M2 merged, PR #93) + the owner's sync merge `2d09ea3` (PR #94, no content change) + the **M3 Templates commits** on top. **Pull request [#95](https://github.com/dehini31/dehini-com/pull/95) open** for M3 (asked by the owner; mergeable, no CI in this repo; merging deploys v17 within 5 minutes) |
-| Base code | `main` @ `907f91b` (Studioma M1 + M2, DB **v16**). **`main` = production, deployed automatically**: the README « Installation › 4 » cron runs every 5 minutes on the server (verified 2026-12-02 in the owner's `crontab -l`; errors in `~/deploy-dehini.log`), so **a merge into `main` is live within 5 minutes, migrations included, for every user**. Nightly SQLite backup at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days). M2 live state after PR #93: *(unverified from this session)* |
+| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): fast-forwarded to `main` `4aba1c1` (M3 merged, PR #95), then the **M4 Onboarding commits** on top. **No open pull request** for M4 (not asked yet) |
+| Base code | `main` @ `4aba1c1` (Studioma M1 + M2 + M3, DB **v17**). **`main` = production, deployed automatically**: the README « Installation › 4 » cron runs every 5 minutes on the server (verified 2026-12-02 in the owner's `crontab -l`; errors in `~/deploy-dehini.log`), so **a merge into `main` is live within 5 minutes, migrations included, for every user**. Nightly SQLite backup at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days). M2/M3 live state after PR #93/#95: *(unverified from this session)* |
 | Checkpoint | the commit that last changed this file: `git log -1 --format='%H %s' -- HANDOFF.md` |
 | Uncommitted work at checkpoint | none |
-| In progress | **Studioma evolution program** (decision S42): M1 and M2 done and merged; **M6 Templates = owner's « Module 03 » done** (decision S45, DB **v17**) — committed and pushed on the branch, **not merged, not deployed**. Stopped as the program requires; waiting for the owner's review (merging deploys it within 5 minutes) and the next module prompt (recommended order: M8 Onboarding) |
-| Last task changed application code? | **yes** — Studioma (templates server + UI, migration v17, 7 MCP tools, journey/sample, tests, docs) |
+| In progress | **Studioma evolution program** (decision S42): M1, M2, M6 (« Module 03 ») done and merged; **M8 Onboarding = owner's « Module 04 » done** (decision S46, DB **v18**) — committed and pushed on the branch, **not merged, not deployed**. Stopped as the program requires; waiting for the owner's review (merging deploys it within 5 minutes) and the next module prompt (recommended order: M7 Reports) |
+| Last task changed application code? | **yes** — Studioma (onboarding server + UI, migration v18, welcome replaced, admin funnel, tests, docs) |
 | Codex access | **not verified** — Codex has not been run on this repository from this session |
 
 **Start here (Codex or Claude)**
 
 1. `git fetch origin`, then `git switch claude/trusting-keller-rynk1j` (or `git switch -c codex/<topic> origin/claude/trusting-keller-rynk1j`).
-2. Read **`docs/studioma-evolution.md`** (§ 12 progress, § 13 acceptance, § 14 rules), DECISIONS **S45** (templates),
-   S44, S43 and S42, then `docs/studioma-security.md` (§ 7 bis–quater) and `docs/studioma-mcp-tools.md`.
+2. Read **`docs/studioma-evolution.md`** (§ 12 progress, § 13 acceptance, § 14 rules), DECISIONS **S46** (onboarding),
+   S45, S44, S43 and S42, then `docs/studioma-security.md` (§ 7 bis–quinquies) and `docs/studioma-mcp-tools.md`.
 3. Program protocol (one module per prompt, audit → plan → implement → tests → docs → **stop**): § 14 of
    `docs/studioma-evolution.md` and `CLAUDE.md` « Studioma evolution program ».
-4. Checks: `AGENTS.md` § 5 (lint, then `tests/studioma/run.sh`, ~40 min, **19 suites** + `billing-config.php`).
+4. Checks: `AGENTS.md` § 5 (lint, then `tests/studioma/run.sh`, ~45 min, **20 suites** + `billing-config.php`).
 
-**M3 (program M6) Smart Template System — what was done (2026-12-02)**
-- Server: `studioma/lib/templates.php` (new). Definition **schema 1** (name, description, category, use, Studio
-  name/description/view, params `{{key}}`, levels with handoff auto/manual/off and optional `handoff_to`, columns with
-  role principal/final/done/cancelled and Simple stage, example cards with brief, checklist, `due_in_days`,
-  `publish_in_days` + `publish_time`, priority, platforms, tags, `repeat {every_days, times}` and `{{n}}`).
-  `template_validate` (types before cleaning, caps, error paths, unknown fields → warnings, handoff warnings) is the only
-  way in; `template_build` calls **`studio_create` unchanged** (historical keys content/kanban/blank → exactly the old
-  path) then levels/columns/handoffs/stages/view and example cards through `api_card_create` / `api_card_save` /
-  `api_check_save`, flagged `cards.sample`; one transaction; `template_runs` (uid, request_id) makes retries return the
-  same Studio. `template_preview` writes nothing and reports plan limits without exiting. 3 historical + **8 official**
-  templates in code (final column = approved gate; review before it). Personal templates (`templates`): draft / ready
-  with `approved_version`; any change = new version; `studio_template_save` copies structure only (examples = titles,
-  types, checklists, project owner only). Routes: `templates`, `template_get`, `template_validate`, `template_preview`,
-  `template_save`, `template_approve`, `template_delete`, `template_apply`, `studio_template_save`. Migration **v17**
-  (additive). Journey: sample cards excluded until edited (`card_save`, `check_save`, attachment clear the flag;
-  duplicate keeps it); `template_apply` in `JOURNEY_ACTIONS` and `meta_after` (CreateStudio / CreateProject).
-  Account deletion removes templates and runs. `array_is_list` avoided (production PHP version *(unverified)*).
-- MCP (`lib/mcp.php`): `list_templates`, `get_template`, `validate_template`, `preview_template`, `save_template_draft`
-  (draft only; an approved template is never changed — new draft instead), `apply_template` (`request_id` required;
-  official or approved versions only), `save_studio_as_template` (draft). 51 tools in total; instructions mention the flow.
-- UI: `assets/templates.js` (new): `#/templates` (Official / My templates, category filters, cards with flow), preview
-  modal (levels, columns, role and stage chips, handoffs, example cards with dates, draft notice, Approve / Delete), Use
-  dialog (project or new project, Studio name, start date, browser timezone, params, examples, plan notice, `request_id`
-  generated once per dialog), « Save as template… » in the Studio menu (managers; examples checkbox for owners).
-  Templates tab on Studios / My work, « More templates » link in New Studio (picker and welcome unchanged). CSS with
-  logical properties; axe-core: 0 violations on library, preview and Use dialog (light and dark).
-- Tests: `tests/studioma/templates.js` (new, **179 checks**, API + MCP + browser), `run.sh` — **full run green on `cd540f1`: 2,084 checks, 0 failures**, billing-config 13/13; schema 17 in `admin.js` /
-  `billing.js`, `cards.js` schema `>= 16`, `mcp.js` 51 tools.
-- Docs: README « Studioma › 18 », DECISIONS S45, evolution § 12 (M2 merged, M6 done), ROADMAP, PROJECT_CONTEXT (v17,
-  73 tables), security § 7 quater, MCP inventory (regenerated, 51 tools, G6 done), tests README (19 suites).
+**M4 (program M8) Goal-based onboarding — what was done (2026-12-02)**
+- Server: `studioma/lib/onboarding.php` (new). Goals (content, clients, team, career, projects) → up to 3 recommended
+  official templates (category can promote ecommerce / video / approval); first actions (idea, plan, approval — only with
+  the `approvals` feature; opens Share when nobody can approve yet —, portfolio — portfolio template). Routes:
+  `onboarding` (GET: state, goals, categories, choices; with `where` only a tip), `onboarding_save` (progress, resume,
+  skipped → active), `onboarding_create` (through `api_template_apply` with `project_name`, `company_id`,
+  `examples_max` 4, params from the name; Simple Mode as the person's `studio_views` choice when
+  `STM_SIMPLE_MODE_DEFAULT`; id drawn once with the row; reused Studio; new id if that Studio is archived/lost; wizard =
+  client id, no state, no preference), `onboarding_finish` (action or skip), `onboarding_tip` (dismiss / off).
+  `onboarding_after` (api.php): first card, first meaningful action, and completion if still active. Admin
+  `admin_live.onboarding` funnel (30 days). `me.user.setup` {status, eligible, step, tips}. Migration **v18**
+  (`onboarding`, `meta.onboarding_since`). Templates (additive): `examples_max`, `company_id` pass-through; Meta
+  `template_apply` company category fixed; `onboarding_create` in `JOURNEY_ACTIONS` and `meta_after`.
+- UI: `assets/onboarding.js` (new): `#/welcome` 3 steps (goal cards; name / category / template radios with preview
+  « Choose this template » / example cards / « More options » Studio name; ready screen with first actions), in-place
+  updates (no re-render on template/category change), nothing posted before terms are accepted; `#/setup` wizard (state
+  in sessionStorage, fresh request id, dropped once done); Home resume banner; one tip on Home and on the onboarding
+  Studio; « Create an idea » focuses Simple quick add (`?first=idea`); card panel `?part=collab`; board `?share=team`.
+  Old welcome removed from `app.js`; « Guided setup » on empty Projects and in « New project »; admin « Guided setup »
+  panel. `templates.js` exposes `SM.templatePreview(ref, {choose})` and `SM.templateUtil`. CSS logical properties,
+  `.ico-dir` flipped in RTL. axe-core: 0 violations on the three steps (light and dark).
+- Tests: `tests/studioma/onboarding.js` (new, **107 checks**, API + browser + phone); `e2e.js` takes the Skip path, then
+  the profile dialog and « New project » (same fixture « Vélora / Social 2026 »); `modes.js` uses the new step 2; schema
+  18 in `admin.js` / `billing.js`; `templates.js` still 179/179.
+- Docs: README « Studioma › 19 » (+ accounts line, file map, tests), DECISIONS S46, evolution § 12 (M6 merged, M8 done),
+  ROADMAP, PROJECT_CONTEXT (v18, 74 tables), security § 7 quinquies, MCP doc (no new tool), tests README (20 suites).
 
-**M3 — points for the owner to confirm** (decided without asking; easy to change)
-1. Owner's « Module 03 » is the program's **M6 Templates** (the program's M3 is the Network module).
-2. **Company-scoped and community templates are not built**: templates are personal (scope `community` reserved in the
-   table, nothing shared). Official templates are curated in code, so changing them is a code change.
-3. **Drafts must be approved in the app before use** — also for templates saved from a Studio by an assistant; templates
-   saved by the person in the app are ready at once.
-4. **Example cards count toward the Free plan's 30 cards a month** (they are real cards); the preview warns and the Use
-   dialog lets you skip them. They earn no XP until edited.
-5. Only the **project owner** may include example card titles/checklists when saving a Studio as a template.
-6. Official template contents (columns, example cards, defaults such as « the client ») are a first proposal.
+**M4 — points for the owner to confirm** (decided without asking; easy to change)
+1. Owner's « Module 04 » is the program's **M8 Onboarding**.
+2. **The old welcome is replaced**: no profile step (Home keeps « Complete your profile »), and company accounts no
+   longer get the « what does your company do » step (company page editable as before).
+3. **Simple Mode follows the existing switch** `STM_SIMPLE_MODE_DEFAULT` (on in production): if you turn Simple off
+   site-wide, onboarding does not force it.
+4. **Existing accounts** (created before the deployment of v18) never see the onboarding; they can use the wizard.
+5. **Languages**: the Studioma UI is English only — « existing languages » = English + RTL-safe layout (Q2 still open).
+6. **Analytics**: first-party funnel in the admin (keys and dates); no new Meta events (existing CreateProject /
+   CreateStudio / CreateCard already cover project and card creation).
+7. Recommended templates per goal and the 10 business categories are a first proposal.
+
+**M3 Smart Template System (decision S45, DB v17)** — merged in `main` by the owner (PR #95, `4aba1c1`). Details: README
+« Studioma › 18 » and its Log entry. Owner points still open: company-scoped and community templates not built; drafts
+must be approved in the app; example cards count toward the Free plan's monthly cards; only the project owner can include
+example cards when saving a Studio as a template; official template contents are a first proposal.
 
 **M2 Smart Card (decision S44, DB v16)** — merged in `main` by the owner (PR #93, `907f91b`). Details: its Log entry
 and README « Studioma › 17 ». Owner points still open: three new card fields, « Mark as published » confirmed in the app
@@ -152,6 +154,28 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   machine); that check passed in every other run, including this final one run alone.
 
 ## Log (newest first)
+
+### 2026-12-02 — Claude Code — Studioma M4 (program M8): goal-based onboarding (DB v18)
+- Owner's module prompt « MODULE 04 — GOAL-BASED USER ONBOARDING »: goal question with skip; first workspace with only
+  name, optional category and a recommended template with preview; creation through the existing project and template
+  services with Simple Mode and a few example cards; one useful first action; progressive tips; existing users not
+  forced and a reusable wizard; persisted progress, resume, no duplicates on retry, plan limits and permissions, empty /
+  loading / error states, RTL, first-party activation metrics without sensitive content.
+- Before branching: PR #95 (M3) merged by the owner (`4aba1c1`); branch fast-forwarded (no rewrite); PR #95 watch and
+  check-in removed.
+- Work: see « Current state › M4 ». Commits `4148e52` (module), `5b4e552` (review fixes), then docs/handoff.
+- Review pass (stronger reviewer) before the full run found and fixed: step 2 re-rendered on every change (focus and
+  keyboard lost) → in-place updates; onboarding stayed active if the person left without step 3 → completes on first
+  real work; « Request an approval » without any approver → opens Share; archived first Studio would loop → new creation
+  id; tips fetched for everyone → `tips` flag and a light GET; wizard kept a stale « ready » screen → state dropped.
+  Earlier, in design: id drawn with the row (not lazily), step 3 sticky, wizard writes nothing, nothing posted before
+  terms, e2e keeps its fixture through the Skip path and the usual screens.
+- Bugs found by the tests and fixed: `setup` was outside `me.user` (`setMe` drops it), a tip query used `ai_tokens.uid`
+  (no such column → 500), non-existent `wrap` class (phone overflow; `row-wrap`), card title read from a textarea.
+- Tests: `onboarding.js` alone 107/107; `e2e.js` 207, `modes.js` 88, `meta.js` 73, `templates.js` 179 alone; full
+  `run.sh` on `5b4e552`: *in progress at this checkpoint (0 failures after 1,426 checks); result in the next commit*.
+- Not done (owner's choice needed): translations (Q2), company profile step in onboarding, onboarding analytics export,
+  per-goal tip tuning.
 
 ### 2026-12-02 — Claude Code — Studioma M3 (program M6): Smart Template System (DB v17)
 - Owner's module prompt « MODULE 03 — SMART TEMPLATE SYSTEM »: reusable templates for people and external AI
