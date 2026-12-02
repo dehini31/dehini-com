@@ -132,21 +132,31 @@ const cardIn = (page, col, title) => page.locator(`${colSel(col)} .kcard:has(h3:
   ok(fbqCalls.some((c) => c[0] === 'set' && c[1] === 'autoConfig' && c[2] === false) && fbqCalls.some((c) => c[0] === 'init' && c[1] === '1234567890123')
     && fbqCalls.filter((c) => c[1] === 'PageView').length >= 2, 'pixel : événements automatiques coupés, PageView à chaque écran', fbqCalls.slice(0, 6));
   ok(regPixel && regCapi && regPixel[3].eventID === regCapi.event_id && regCapi.user_data.em[0].length === 64, 'inscription : CompleteRegistration par le pixel et par l\'API Conversions, même event_id (déduplication), email haché', [regPixel, regCapi && regCapi.event_id]);
-  await ap.fill('input[name=title]', 'Freelance community manager');
-  await ap.fill('.chips-in', 'Scriptwriting');
+  // Premiers pas guidés (module 04, tests/studioma/onboarding.js) : ici on les passe, et le reste du parcours utilise
+  // les écrans habituels (profil, fenêtre « New project ») — le chemin « Skip » est ainsi vérifié aussi.
+  ok(/What would you like to achieve\?/.test(await ap.locator('.welcome-card').innerText()) && await ap.locator('.ob-goal').count() === 5, 'premiers pas : l\'objectif d\'abord');
+  await ap.click('[data-act="ob-skip"]');
+  await ap.waitForURL(/#\/projects/);
+  await ap.goto(A + '#/profile?edit=1');
+  await ap.waitForSelector('form[data-form="profile-save"]');
+  await ap.fill('form[data-form="profile-save"] input[name=title]', 'Freelance community manager');
+  await ap.fill('form[data-form="profile-save"] .chips-in', 'Scriptwriting');
   await ap.keyboard.press('Enter');
-  await ap.fill('.chips-in', 'Community management');
+  await ap.fill('form[data-form="profile-save"] .chips-in', 'Community management');
   await ap.keyboard.press('Enter');
-  ok(await ap.locator('.welcome-card .chip-x').count() === 2 && /#\/welcome$/.test(ap.url()), 'compétences ajoutées avec Entrée (sans envoyer le formulaire)');
-  await ap.click('.toggle:has-text("Instagram")');
-  await ap.click('.toggle:has-text("TikTok")');
-  await ap.click('.welcome-card button.btn-primary');
-  await ap.waitForSelector('form[data-form="welcome-studio"]');
+  ok(await ap.locator('form[data-form="profile-save"] .chip-x').count() >= 2 && await ap.locator('form[data-form="profile-save"]').count() === 1, 'compétences ajoutées avec Entrée (sans envoyer le formulaire)');
+  await ap.click('form[data-form="profile-save"] .toggle:has-text("Instagram")');
+  await ap.click('form[data-form="profile-save"] .toggle:has-text("TikTok")');
+  await ap.click('form[data-form="profile-save"] button.btn-primary');
+  await ap.waitForSelector('form[data-form="profile-save"]', { state: 'detached' });
+  await ap.goto(A + '#/projects');
+  await ap.click('[data-act="project-new"]');
+  await ap.waitForSelector('form[data-form="project-save"]');
   ok(await ap.locator('.tpl').count() === 3 && await ap.locator('.tpl input:checked').getAttribute('value') === 'content', 'modèles de Studio proposés, « Content workflow » par défaut');
-  await ap.fill('input[name=name]', 'Vélora');
-  await ap.fill('input[name=studio_name]', 'Social 2026');
+  await ap.fill('form[data-form="project-save"] input[name=name]', 'Vélora');
+  await ap.fill('form[data-form="project-save"] input[name=studio_name]', 'Social 2026');
   await shot(ap, '02-first-studio');
-  await ap.click('.welcome-card button.btn-primary');
+  await ap.click('form[data-form="project-save"] button.btn-primary');
   await ap.waitForSelector('.level');
   const studioId = +ap.url().match(/studio\/(\d+)/)[1];
   ok(studioId > 0 && await ap.locator('.level').count() === 3, 'projet et Studio créés : 3 niveaux');

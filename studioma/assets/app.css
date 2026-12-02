@@ -280,6 +280,30 @@ body.has-modal { overflow: hidden; }
 .welcome-card { width: 100%; max-width: 760px; padding: 32px; display: flex; flex-direction: column; gap: 14px; border-radius: var(--r-xl); box-shadow: var(--shadow-m); }
 .steps { display: flex; align-items: center; gap: 8px; } .steps span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--sunken); color: var(--muted); font-weight: 800; font-size: 13px; }
 .steps span.is-on { background: var(--primary); color: #fff; } .steps span.is-done { background: var(--ok-soft); color: var(--ok); } .steps i { width: 36px; height: 2px; background: var(--border-strong); }
+/* Premiers pas guidés (assets/onboarding.js) : objectifs, modèle recommandé, premières actions, reprise, conseils */
+.ob-steps { list-style: none; margin: 0; padding: 0; } .ob-steps li { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--sunken); color: var(--muted); font-weight: 800; font-size: 13px; }
+.ob-steps li.is-on { background: var(--primary-fill, var(--primary)); color: #fff; } .ob-steps li.is-done { background: var(--ok-soft); color: var(--ok); }
+.ob .lead { font-size: 16px; color: var(--text-2); margin-top: -6px; }
+.ob-goals { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.ob-goal, .ob-tpl { position: relative; cursor: pointer; display: block; } .ob-goal input, .ob-tpl input { position: absolute; opacity: 0; pointer-events: none; }
+.ob-goal-box, .ob-tpl-box { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 1.5px solid var(--border-strong); border-radius: var(--r-m); height: 100%; transition: border-color .15s, background .15s; }
+.ob-goal-box b, .ob-tpl-box b { display: block; } .ob-goal-box small { display: block; color: var(--muted); font-size: 13px; line-height: 1.4; margin-top: 2px; }
+.ob-goal input:checked + .ob-goal-box, .ob-tpl input:checked + .ob-tpl-box { border-color: var(--primary); background: var(--primary-soft); }
+.ob-goal input:focus-visible + .ob-goal-box, .ob-tpl input:focus-visible + .ob-tpl-box { outline: 2px solid var(--primary); outline-offset: 2px; }
+.ob-goal-ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--primary-soft); color: var(--primary-text); flex: none; }
+.ob-tpls { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; } .ob-tpls legend { font-weight: 600; font-size: 13.5px; margin-bottom: 6px; padding: 0; }
+.ob-tpl-box { flex-direction: column; gap: 6px; padding-inline-end: 110px; } .ob-tpl-box .flow { margin-top: 2px; }
+.ob-tpl-prev { position: absolute; inset-block-start: 10px; inset-inline-end: 10px; }
+.ob-more summary { cursor: pointer; color: var(--text-2); font-weight: 600; font-size: 13.5px; } .ob-more[open] summary { margin-bottom: 8px; }
+.ob-actions { gap: 10px; } .ob-action { display: flex; align-items: center; gap: 12px; width: 100%; text-align: start; padding: 14px; border: 1.5px solid var(--border-strong); border-radius: var(--r-m); background: var(--surface); color: var(--text); }
+.ob-action small { display: block; color: var(--muted); font-size: 13px; } .ob-action:hover { border-color: var(--primary); }
+.ob-action.is-first { border-color: var(--primary); background: var(--primary-soft); }
+[dir="rtl"] .ico-dir { transform: scaleX(-1); }
+.ob-resume { align-items: center; flex-wrap: wrap; } .ob-tip-slot:empty { display: none; }
+.ob-tip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: var(--r-m); background: var(--primary-soft); font-size: 13.5px; } .ob-tip > .ico { color: var(--primary-text); flex: none; }
+.ob-tip .grow { min-width: 12em; } .studio .ob-tip-slot { margin-block-end: 10px; }
+.s-quick.is-hint { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 35%, transparent); border-radius: var(--r-m); }
+@media (max-width: 560px) { .ob-tpl-box { padding-inline-end: 14px; padding-block-end: 48px; } .ob-tpl-prev { inset-block-start: auto; inset-block-end: 10px; } }
 
 /* --------------------------------------------------- 6. espace de travail */
 .tpls { display: grid; gap: 10px; } .tpl { cursor: pointer; } .tpl input { position: absolute; opacity: 0; }

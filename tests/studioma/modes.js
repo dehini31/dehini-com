@@ -256,9 +256,13 @@ const backdate = (c) => sql(`UPDATE users SET created = ${VIEWS_SINCE() - 3600} 
   await login(yCtx, yas.email);
   const yp = await yCtx.newPage();
   watch(yp, 'yasmine');
+  // Premiers pas guidés (module 04) : lien direct vers l'étape 2, sans objectif → le flux de contenu historique recommandé.
   await yp.goto(A + '#/welcome?step=2', { waitUntil: 'load' });
-  await yp.fill('form[data-form="welcome-studio"] input[name="name"]', 'Atlas Café');
-  await yp.click('form[data-form="welcome-studio"] button.btn-primary');
+  await yp.fill('form[data-form="ob-workspace"] input[name="name"]', 'Atlas Café');
+  ok(await yp.locator('form[data-form="ob-workspace"] input[name=template]:checked').getAttribute('value') === 'content', 'premiers pas sans objectif : « Content workflow » recommandé');
+  await yp.click('form[data-form="ob-workspace"] button[type=submit]');
+  await yp.waitForSelector('[data-act="ob-finish"][data-action="studio"]');
+  await yp.click('[data-act="ob-finish"][data-action="studio"]');
   await yp.waitForSelector('.simple .slane', { timeout: 10000 });
   const Y1 = +yp.url().match(/studio\/(\d+)/)[1];
   ok(await yp.locator('.mode-switch [data-mode="simple"][aria-pressed="true"]').count() === 1 && await yp.locator('.levels').count() === 0, 'Studio créé aux premiers pas : Mode Simple, bouton Simple actif');

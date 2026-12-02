@@ -25,6 +25,7 @@ require __DIR__ . '/lib/views.php';
 require __DIR__ . '/lib/cardflow.php';
 require __DIR__ . '/lib/cards.php';
 require __DIR__ . '/lib/templates.php';
+require __DIR__ . '/lib/onboarding.php';
 require __DIR__ . '/lib/collab.php';
 require __DIR__ . '/lib/social.php';
 require __DIR__ . '/lib/talent.php';
@@ -67,6 +68,9 @@ const ROUTES = [
     'templates' => ['GET', 'user'], 'template_get' => ['GET', 'user'], 'template_validate' => ['POST', 'user'], 'template_preview' => ['POST', 'user'],
     'template_save' => ['POST', 'user'], 'template_approve' => ['POST', 'user'], 'template_delete' => ['POST', 'user'], 'template_apply' => ['POST', 'user'],
     'studio_template_save' => ['POST', 'user'],
+    // Premiers pas guidés (lib/onboarding.php) : objectif, premier espace, première action ; reprise, passage, conseils
+    'onboarding' => ['GET', 'user'], 'onboarding_save' => ['POST', 'user'], 'onboarding_create' => ['POST', 'user'], 'onboarding_finish' => ['POST', 'user'],
+    'onboarding_tip' => ['POST', 'user'],
     // Niveaux et colonnes
     'level_save' => ['POST', 'user'], 'level_move' => ['POST', 'user'], 'level_duplicate' => ['POST', 'user'], 'level_archive' => ['POST', 'user'],
     'level_delete' => ['POST', 'user'], 'column_save' => ['POST', 'user'], 'column_move' => ['POST', 'user'], 'column_principal' => ['POST', 'user'],
@@ -498,6 +502,8 @@ try {
     meta_after($action, $data, $res, $user);   // événement Meta de l'action (lib/meta.php)
     // Parcours du créateur : recalcul si besoin, et célébrations en attente (« _journey », lib/journey.php).
     $res += journey_after($action, $isPost, $user);
+    // Premiers pas : première carte, première action utile (horodatages d'activation, lib/onboarding.php).
+    onboarding_after($action, $isPost, $user);
     // Modifications d'invités en attente d'email : envoyées dès que leur fenêtre de regroupement est passée.
     share_digests();
     ok($res);

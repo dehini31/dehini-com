@@ -998,7 +998,7 @@ function api_journey_consent(array $b, array $u): array
 /* --------------------------------------------- après chaque requête (api.php) */
 
 /** Actions qui peuvent faire avancer le parcours de la personne qui agit. */
-const JOURNEY_ACTIONS = ['card_create', 'idea_file', 'template_apply', 'card_save', 'card_move', 'card_handoff', 'cards_bulk', 'check_save', 'upload', 'approval_request', 'approval_decide',
+const JOURNEY_ACTIONS = ['card_create', 'idea_file', 'template_apply', 'onboarding_create', 'card_save', 'card_move', 'card_handoff', 'cards_bulk', 'check_save', 'upload', 'approval_request', 'approval_decide',
     'invite_accept', 'pub_save', 'pub_status', 'project_save', 'project_complete', 'studio_create', 'share_save', 'share_guest', 'invite_create', 'member_role'];
 /**
  * Recalcule le parcours de la personne connectée si quelque chose a changé, et signale ce qu'il reste à célébrer

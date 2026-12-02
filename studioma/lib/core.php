@@ -207,7 +207,7 @@ function marks(array $a): string
 /** Schéma compatible avec les vieilles versions de SQLite des hébergeurs mutualisés. */
 function migrate(PDO $pdo): void
 {
-    if ((int) $pdo->query('PRAGMA user_version')->fetchColumn() >= 17) return;
+    if ((int) $pdo->query('PRAGMA user_version')->fetchColumn() >= 18) return;
     // Deux premières visites simultanées : la seconde attend la fin de la création, puis ne fait rien.
     $pdo->exec('BEGIN IMMEDIATE');
     try {
@@ -1412,6 +1412,41 @@ function migrate(PDO $pdo): void
         );
         SQL);
             $pdo->exec('PRAGMA user_version = 17');
+        }
+        if ($v < 18) {
+            // Premiers pas guidés (lib/onboarding.php) : une ligne par compte qui les commence — objectif, modèle choisi,
+            // étape où reprendre, identifiant de création (aucun doublon si la demande est rejouée), horodatages
+            // d'activation (seulement des clés et des dates, jamais de contenu). meta « onboarding_since » : les comptes
+            // créés avant la mise en service ne sont jamais renvoyés vers les premiers pas.
+            // Retour en arrière : l'ancien code ignore la table ; rien à supprimer.
+            $pdo->exec(<<<SQL
+        CREATE TABLE IF NOT EXISTS onboarding (
+            uid INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            status TEXT NOT NULL DEFAULT 'active',
+            step INTEGER NOT NULL DEFAULT 1,
+            goal TEXT NOT NULL DEFAULT '',
+            category TEXT NOT NULL DEFAULT '',
+            template TEXT NOT NULL DEFAULT '',
+            draft TEXT NOT NULL DEFAULT '{}',
+            request_id TEXT NOT NULL,
+            project_id INTEGER NOT NULL DEFAULT 0,
+            studio_id INTEGER NOT NULL DEFAULT 0,
+            first_action TEXT NOT NULL DEFAULT '',
+            tips TEXT NOT NULL DEFAULT '{}',
+            started INTEGER NOT NULL DEFAULT 0,
+            goal_at INTEGER NOT NULL DEFAULT 0,
+            template_at INTEGER NOT NULL DEFAULT 0,
+            project_at INTEGER NOT NULL DEFAULT 0,
+            card_at INTEGER NOT NULL DEFAULT 0,
+            action_at INTEGER NOT NULL DEFAULT 0,
+            done_at INTEGER NOT NULL DEFAULT 0,
+            skipped_at INTEGER NOT NULL DEFAULT 0,
+            updated INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS onboarding_started ON onboarding(started);
+        SQL);
+            $pdo->prepare('INSERT OR IGNORE INTO meta (k, v) VALUES (?, ?)')->execute(['onboarding_since', (string) time()]);
+            $pdo->exec('PRAGMA user_version = 18');
         }
         $pdo->exec('COMMIT');
     } catch (Throwable $e) {

@@ -119,9 +119,14 @@
     const r = await SM.get('board', { studio: id });
     if (!ctx.alive()) return;
     B.data = r;
-    SM.set(ctx.view, html`<div class="studio view-${B.view}"><div id="studio-head"></div><div id="studio-body"></div></div>`);
+    SM.set(ctx.view, html`<div class="studio view-${B.view}"><div id="studio-head"></div><div id="ob-tip-studio" class="ob-tip-slot"></div><div id="studio-body"></div></div>`);
     drawHead();
     drawBody();
+    // Premiers pas (assets/onboarding.js) : « Create an idea » ouvre l'ajout rapide ; un conseil à la fois sur ce Studio.
+    if (!SM.guest && B.view === 'board') {
+      if (SM.onboardFirstIdea) SM.onboardFirstIdea();
+      if (SM.onboardTip) SM.onboardTip(SM.$('#ob-tip-studio'), 'studio', id);
+    }
     setupDrag();
     const timer = setInterval(poll, 4000);
     const onVisible = () => { if (!document.hidden) poll(); };

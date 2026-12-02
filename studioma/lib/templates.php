@@ -435,7 +435,9 @@ function template_opts(array $b, array $def): array
         $v = is_string($given[$p['key']] ?? null) ? line_clean($given[$p['key']], 60) : '';
         $values[$p['key']] = $v !== '' ? $v : ($p['default'] !== '' ? $p['default'] : $p['label']);
     }
-    return ['timezone' => $tz, 'start' => $start, 'examples' => !array_key_exists('examples', $b) || !empty($b['examples']), 'params' => $values];
+    // examples_max : seulement les premières cartes d'exemple (premiers pas : quelques-unes, jamais une liste à trier).
+    return ['timezone' => $tz, 'start' => $start, 'examples' => !array_key_exists('examples', $b) || !empty($b['examples']), 'params' => $values,
+        'max' => max(0, min(TEMPLATE_MAX['expanded'], int_in($b, 'examples_max')))];
 }
 function template_fill(string $s, array $values, int $n = 0): string
 {
@@ -462,7 +464,7 @@ function template_cards(array $def, array $opts): array
                 'due' => $due, 'publish_at' => $pub, 'priority' => TEMPLATE_PRIORITIES[$c['priority']], 'platforms' => $c['platforms'], 'tags' => $c['tags']];
         }
     }
-    return $out;
+    return !empty($opts['max']) ? array_slice($out, 0, (int) $opts['max']) : $out;
 }
 /**
  * Ce que la formule du compte permet, SANS interrompre la requête (contrairement à need_*) : messages à afficher avant
@@ -721,7 +723,8 @@ function api_template_apply(array $b, array $u, bool $mcp = false): array
         if ($done && val('SELECT 1 FROM studios WHERE id = ?', [$done['studio_id']])) {
             return ['studio_id' => (int) $done['studio_id'], 'project_id' => (int) val('SELECT project_id FROM studios WHERE id = ?', [$done['studio_id']]), 'reused' => true];
         }
-        $pid = $project ? (int) $project['id'] : (int) api_project_save(['name' => $projectName, 'color' => $b['color'] ?? ''], $u)['id'];
+        // Nouveau projet : celui d'une entreprise si elle est donnée (api_project_save vérifie qu'on en est admin).
+        $pid = $project ? (int) $project['id'] : (int) api_project_save(['name' => $projectName, 'color' => $b['color'] ?? '', 'company_id' => int_in($b, 'company_id')], $u)['id'];
         $sid = template_build($def, $pid, $name, $u, $opts, $label);
         q('INSERT OR REPLACE INTO template_runs (uid, request_id, studio_id, template, created) VALUES (?, ?, ?, ?, ?)', [$uid, $req, $sid, $ref, time()]);
         return ['studio_id' => $sid, 'project_id' => $pid, 'reused' => false];
