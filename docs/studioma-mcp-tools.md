@@ -97,6 +97,11 @@ the app, `get_board` output is unchanged (`mcp_board` maps fields explicitly), a
 `move_card` (same `card_move`). Setting a Studio's simple stages from an assistant is not exposed (configuration;
 candidate for M5 with confirmation G1).
 
+Module 02 (Smart Card, 2026-12-02) adds **no MCP tool** either: `create_card` and `update_card` accept `script`
+(Markdown), `caption`, `creative_direction` and the content types `post` and `task`; `get_card` returns them plus
+`next_actions` (the same advisory rule as the app, `lib/cardflow.php`); `create_card` without a column lands where new
+ideas land (`studio_idea_col`; unchanged for unmapped Studios and the templates). The private idea inbox is not exposed.
+
 ## Rules for new tools
 
 1. Call the existing `api_*` function (or the shared service it uses); never duplicate business logic in `lib/mcp.php`.

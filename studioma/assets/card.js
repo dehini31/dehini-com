@@ -1,17 +1,36 @@
 /*
- * Studioma — le panneau d'une carte : titre, étape, responsables, dates, plateformes, script mis
- * en forme, check-list, pièces jointes, validation, indicateurs, commentaires (avec mentions) et
- * historique. Chaque champ s'enregistre dès qu'il change.
+ * Studioma — le panneau d'une carte (carte intelligente, module 02). Une seule carte, six parties :
+ *   Overview (titre, étape, prochaine action, description & brief) · Content (script, légende, direction créative,
+ *   visuels) · Planning (type, responsables, échéance, date de publication, plateformes, priorité, tags) ·
+ *   Collaboration (check-list, pièces jointes, validation, commentaires et mentions) · Results (lien publié,
+ *   indicateurs, fin, étude de cas) · History (historique, étapes du flux, validations).
+ * Les prochaines actions viennent du serveur (lib/cardflow.php, même règle qu'en Mode Simple et pour le serveur MCP)
+ * et s'exécutent par les actions habituelles (card_move, card_handoff, approval_request…) : le serveur décide.
+ * Mode Simple : l'essentiel ouvert, le reste replié ; Mode Avancé : tout ouvert. Chaque champ s'enregistre dès qu'il
+ * change ; un échec garde le texte tapé et propose de réessayer ; fermer le panneau enregistre ce qui restait.
  */
 (function () {
   'use strict';
   const { html, raw, icon, fmt } = SM;
   const B = SM.board;
   const PRIO = ['No priority', 'Low', 'Medium', 'High', 'Urgent'];
-  const P = SM.cardPanel = { id: 0, card: null, modal: null, tab: 'comments', uploads: [] };
+  const P = SM.cardPanel = { id: 0, card: null, modal: null, uploads: [], drafts: {}, saving: 0, failed: null, parts: null, more: false, scriptOn: false, hist: 'all' };
+  const SECTIONS = [['overview', 'Overview'], ['content', 'Content'], ['planning', 'Planning'], ['collab', 'Collaboration'], ['results', 'Results'], ['history', 'History']];
+  // Légende : longueur maximale par plateforme (la plus courte des plateformes choisies est signalée).
+  const CAPTION_MAX = { x: 280, threads: 500, pinterest: 500, instagram: 2200, tiktok: 2200, linkedin: 3000, youtube: 5000, facebook: 63206 };
+  const VIDEO = ['reel', 'video', 'short', 'story', 'live', 'podcast'];
 
+  const simple = () => !SM.guest && B.mode && B.mode() === 'simple';
   const typing = () => { const a = document.activeElement; return !!(P.modal && a && P.modal.el.contains(a) && (a.matches('input:not([type=checkbox]):not([type=file]), textarea, [contenteditable="true"]'))); };
   const part = (id, content) => { const el = P.modal && SM.$('#' + id, P.modal.el); if (el) SM.set(el, content); };
+
+  /** Parties ouvertes : Mode Avancé (et invités) tout ouvert ; Mode Simple l'essentiel, selon la carte. */
+  function defaultOpen(c) {
+    if (!simple()) return { overview: true, content: true, planning: true, collab: true, results: true, history: true };
+    const done = c.col && c.col.kind === 'done';
+    return { overview: true, content: !!(c.script || c.caption || c.direction), planning: false, collab: true,
+      results: done || !!c.publish_url || Object.keys(c.metrics).length > 0, history: false };
+  }
 
   /** Lien d'un email ou du menu de la carte : ?cardshare=1[&req&do] ouvre son partage, ?publish=1 « Share & publish ». */
   const fromQuery = () => {
@@ -24,14 +43,16 @@
   P.open = async (id) => {
     if (P.id === id && P.modal) { fromQuery(); return; }
     P.close(true);
-    P.id = id;
-    P.card = null;
-    P.tab = 'comments';
-    const m = P.modal = SM.modal(html`<div class="cp"><div class="cp-loading">${SM.loading(4)}</div></div>`, { side: true, cls: 'drawer-card', label: 'Card', onClose: () => { if (P.modal === m) { P.modal = null; P.id = 0; SM.go(B.home()); } } });
+    Object.assign(P, { id, card: null, failed: null, parts: null, more: false, scriptOn: false, hist: 'all' });
+    const m = P.modal = SM.modal(html`<div class="cp"><div class="cp-loading">${SM.loading(4)}</div></div>`, { side: true, cls: 'drawer-card', label: 'Card', onClose: () => {
+      flush(m);
+      if (P.modal === m) { P.modal = null; P.id = 0; SM.go(B.home()); }
+    } });
     try {
       const r = await SM.get('card_get', { id });
       if (P.modal !== m) return;
       P.card = r.card;
+      P.parts = defaultOpen(P.card);
       draw();
       fromQuery();
       // Dépôt de fichiers n'importe où sur le panneau.
@@ -46,19 +67,96 @@
   };
   P.close = (silent) => {
     const m = P.modal;
+    if (m) flush(m);
     P.modal = null;
     P.id = 0;
     if (m) m.close(true);
     if (!silent && B.id) SM.go(B.home());
   };
+
+  /* ------------------------------------------------------- enregistrement */
+  /** Textes encore modifiés dans le panneau (éditeurs, légende, direction, titre) par rapport à la carte. */
+  function pending(el, c) {
+    if (!el || !c || !c.can.edit) return {};
+    const out = {};
+    SM.$$('[data-rich^="card-"]', el).forEach((ed) => { const k = ed.dataset.rich.slice(5); const v = SM.editorValue(ed); if (v !== c[k]) out[k] = v; });
+    SM.$$('textarea[data-change="card-text"]', el).forEach((t) => { if (t.value !== c[t.dataset.field]) out[t.dataset.field] = t.value; });
+    const t = SM.$('textarea.cp-title', el);
+    if (t && t.value.trim() && t.value.trim() !== c.title) out.title = t.value.trim();
+    return out;
+  }
+  /** À la fermeture : ce qui restait à enregistrer part quand même, et le brouillon de commentaire est gardé. */
+  function flush(m) {
+    const c = P.card;
+    if (!m || !c || c.id !== (P.id || c.id)) return;
+    const draft = SM.$('#cp-comment', m.el);
+    if (draft) { if (draft.value.trim()) P.drafts[c.id] = draft.value; else delete P.drafts[c.id]; }
+    const fields = Object.assign({}, P.failed || {}, pending(m.el, c));
+    if (!Object.keys(fields).length) return;
+    P.failed = null;
+    Object.assign(c, fields);   // la carte de la mémoire suit ce que la personne a tapé
+    SM.post('card_save', Object.assign({ id: c.id }, fields)).then(() => B.reload()).catch((e) => SM.toast('Your last change to “' + c.title + '” was not saved: ' + e.message, 'error'));
+  }
+  /** Enregistre des champs. En cas d'échec, le texte tapé reste à l'écran et « Retry » le renvoie. */
+  async function save(fields, redraw) {
+    const id = P.id;
+    P.saving++;
+    setSave('saving');
+    try {
+      const r = await SM.post('card_save', Object.assign({ id }, fields));
+      P.saving--;
+      if (P.id !== id) return;
+      if (P.failed) Object.keys(fields).forEach((k) => { delete P.failed[k]; });
+      if (P.failed && !Object.keys(P.failed).length) P.failed = null;
+      P.card = r.card;
+      (redraw || []).forEach((fn) => fn());
+      drawNext(); drawHist();
+      setSave(P.failed ? 'error' : 'saved');
+      B.reload();
+    } catch (e) {
+      P.saving--;
+      if (P.id !== id) return;
+      // Refus du serveur (4xx : lien invalide, droits…) : « Retry » ne servirait à rien. Le message s'affiche ; un champ
+      // court (lien, date, type…) revient à sa valeur enregistrée ; un texte tapé reste à l'écran pour être corrigé.
+      if (e.status >= 400 && e.status < 500) {
+        setSave('');
+        SM.toast(e.message, 'error');
+        if (!Object.keys(fields).some((k) => TEXTS.includes(k))) refresh();
+        return;
+      }
+      // Réseau coupé ou erreur du serveur : le texte reste, « Retry » le renvoie.
+      P.failed = Object.assign(P.failed || {}, fields);
+      Object.assign(P.card, fields);   // les redessins gardent ce qui a été tapé
+      setSave('error', e.message);
+    }
+  }
+  const TEXTS = ['title', 'body', 'script', 'caption', 'direction'];
+  function setSave(state, msg) {
+    const el = P.modal && SM.$('.cp-save', P.modal.el);
+    if (!el) return;
+    el.dataset.state = state;
+    if (state === 'saving') SM.set(el, html`<span class="spinner spinner-xs"></span>Saving…`);
+    else if (state === 'saved') SM.set(el, html`${icon('check')}Saved`);
+    else if (state === 'error') SM.set(el, html`${icon('alert')}<span title="${msg || ''}">Not saved</span><button type="button" class="btn btn-soft btn-xs" data-act="cp-retry">Retry</button>`);
+    else SM.set(el, '');
+    if (state === 'saved') setTimeout(() => { if (el.dataset.state === 'saved') { el.dataset.state = ''; SM.set(el, ''); } }, 2000);
+  }
+  SM.actions['cp-retry'] = () => { if (P.failed) save(Object.assign({}, P.failed), [drawSummary, drawProps, drawResults]); };
+  // Quitter la page avec un enregistrement en cours, un échec ou du texte non enregistré : le navigateur demande confirmation.
+  window.addEventListener('beforeunload', (e) => {
+    if (!P.modal || !P.card) return;
+    const draft = SM.$('#cp-comment', P.modal.el);
+    if (P.saving || P.failed || Object.keys(pending(P.modal.el, P.card)).length || (draft && draft.value.trim())) { e.preventDefault(); e.returnValue = ''; }
+  });
+
   /** Après une synchronisation du tableau : la carte a-t-elle changé (ou disparu) ? */
   P.sync = async (team) => {
     if (!P.card) return;
     const lite = B.card(P.id);
     if (!lite) { SM.toast('This card was archived or deleted.'); P.close(); return; }
-    if (team && !typing()) { drawProps(); drawApproval(); }
+    if (team && !typing() && !P.failed) { drawProps(); drawApproval(); }
     if (lite.updated === P.card.updated && lite.col_id === P.card.col_id && lite.n_comments === P.card.comments.length && lite.n_files === P.card.files.length && lite.n_checks === P.card.checks.length && lite.n_done === P.card.checks.filter((k) => k.done).length && lite.approval === P.card.approval) return;
-    if (typing()) return;   // on ne redessine pas sous les doigts : la prochaine synchronisation s'en chargera
+    if (typing() || P.failed || P.saving) return;   // on ne redessine pas sous les doigts, ni par-dessus un texte non enregistré
     await refresh();
   };
   P.refresh = () => refresh();
@@ -67,62 +165,72 @@
     try {
       const r = await SM.get('card_get', { id });
       if (P.id !== id || !P.modal) return;
+      if (P.failed) Object.assign(r.card, P.failed);
       P.card = r.card;
-      if (typing()) { drawFeed(); return; }
+      if (typing()) { drawFeed(); drawNext(); return; }
       draw();
     } catch (e) { /* la carte a disparu : la synchronisation du tableau fermera le panneau */ }
   }
-  /** Enregistre un ou plusieurs champs. $redraw : sections à redessiner ensuite. */
-  async function save(fields, redraw) {
-    const id = P.id;
-    setSaving(true);
-    try {
-      const r = await SM.post('card_save', Object.assign({ id }, fields));
-      if (P.id !== id) return;
-      P.card = r.card;
-      (redraw || []).forEach((fn) => fn());
-      drawFeed();
-      setSaving(false);
-      B.reload();
-    } catch (e) {
-      setSaving(false);
-      SM.toast(e.message, 'error');
-      if (P.id === id) refresh();
-    }
-  }
-  const setSaving = (on) => { const el = P.modal && SM.$('.cp-saving', P.modal.el); if (el) { el.textContent = on ? 'Saving…' : 'Saved'; el.classList.toggle('is-on', true); if (!on) setTimeout(() => el.classList.remove('is-on'), 1500); } };
 
   /* ---------------------------------------------------------------- dessin */
+  const sec = (key, label, summary) => {
+    const on = P.parts[key];
+    return html`<section class="cp-part${on ? ' is-open' : ''}" id="cp-${key}" data-sec="${key}" aria-labelledby="cp-${key}-h">
+      <h2 class="cp-part-h" id="cp-${key}-h"><button type="button" class="cp-part-toggle" data-act="cp-part" data-sec="${key}" aria-expanded="${on ? 'true' : 'false'}" aria-controls="cp-${key}-b">
+        ${icon(on ? 'chevron-down' : 'chevron-right')}<span>${label}</span>${summary ? html`<small class="cp-part-sum">${summary}</small>` : ''}</button></h2>
+      <div class="cp-part-b" id="cp-${key}-b" ${on ? '' : 'hidden'}></div></section>`;
+  };
   function draw() {
     const c = P.card;
     if (!P.modal) return;
     const scroll = SM.$('.cp-scroll', P.modal.el);
     const top = scroll ? scroll.scrollTop : 0;
-    SM.set(P.modal.el, html`<div class="cp">
+    SM.set(P.modal.el, html`<div class="cp${simple() ? ' cp-simple' : ''}">
       <header class="cp-head" id="cp-head" role="none"></header>
+      <nav class="cp-nav" aria-label="Card sections">${SECTIONS.map(([k, l]) => html`<button type="button" class="cp-nav-i" data-act="cp-tab" data-tab="${k}">${l}</button>`)}</nav>
       <div class="cp-scroll">
         <div class="cp-main">
-          ${c.can.edit ? html`<textarea class="cp-title" rows="1" maxlength="200" data-change="card-title" data-input="autogrow" aria-label="Card title">${c.title}</textarea>` : html`<h1 class="cp-title">${c.title}</h1>`}
-          <section class="cp-props" id="cp-props"></section>
-          <section class="cp-pubs" id="cp-pubs"></section>
-          <section class="cp-sec"><h3>${icon('edit')}Description & script<span class="cp-saving" aria-live="polite"></span></h3>
-            ${c.can.edit ? SM.editor(c.body, { placeholder: 'Write the brief, the script, the caption, the notes…', name: 'card-body', label: 'Description & script' }) : (c.body ? html`<div class="rich">${SM.rich(c.body)}</div>` : html`<p class="muted">No description yet.</p>`)}</section>
-          <section class="cp-sec" id="cp-checks"></section>
-          <section class="cp-sec" id="cp-files"></section>
-          <section class="cp-sec" id="cp-approval"></section>
-          <section class="cp-sec" id="cp-metrics"></section>
-          <section class="cp-sec" id="cp-feed"></section>
+          <section class="cp-part is-open cp-overview" id="cp-overview" data-sec="overview" aria-label="Overview">
+            ${c.can.edit ? html`<textarea class="cp-title" rows="1" maxlength="200" data-change="card-title" data-input="autogrow" aria-label="Card title">${c.title}</textarea>` : html`<h1 class="cp-title">${c.title}</h1>`}
+            <div class="cp-summary" id="cp-summary"></div>
+            <div class="cp-next" id="cp-next"></div>
+            <section class="cp-pubs" id="cp-pubs"></section>
+            <div class="cp-sec cp-brief"><h3>${icon('edit')}Description & brief</h3>
+              ${c.can.edit ? SM.editor(c.body, { placeholder: 'The brief: goal, audience, key message, references…', name: 'card-body', label: 'Description & brief' }) : (c.body ? html`<div class="rich">${SM.rich(c.body)}</div>` : html`<p class="muted">No description yet.</p>`)}</div>
+          </section>
+          ${sec('content', 'Content', contentSummary(c))}
+          ${sec('planning', 'Planning', planningSummary(c))}
+          ${sec('collab', 'Collaboration', collabSummary(c))}
+          ${sec('results', 'Results', resultsSummary(c))}
+          ${sec('history', 'History', '')}
         </div>
       </div>
       <div class="cp-drop">${icon('upload')}Drop files to attach them</div>
     </div>`);
-    drawHead(); drawProps(); drawPubs(); drawChecks(); drawFiles(); drawApproval(); drawMetrics(); drawFeed();
+    // Corps des parties (identifiants gardés : #cp-props, #cp-checks, #cp-files, #cp-approval, #cp-feed…).
+    part('cp-content-b', html`<div id="cp-content-in"></div>`);
+    part('cp-planning-b', html`<section class="cp-props" id="cp-props"></section>`);
+    part('cp-collab-b', html`<section class="cp-sec" id="cp-checks"></section><section class="cp-sec" id="cp-files"></section><section class="cp-sec" id="cp-approval"></section><section class="cp-sec" id="cp-feed"></section>`);
+    part('cp-results-b', html`<div id="cp-results-in"></div>`);
+    part('cp-history-b', html`<div id="cp-hist"></div>`);
+    drawHead(); drawSummary(); drawNext(); drawPubs(); drawContent(); drawProps(); drawChecks(); drawFiles(); drawApproval(); drawFeed(); drawResults(); drawHist();
     SM.$('.cp-scroll', P.modal.el).scrollTop = top;
     const t = SM.$('textarea.cp-title', P.modal.el);
     if (t) grow(t);
+    if (P.failed) setSave('error');
   }
   const grow = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
   SM.inputs.autogrow = grow;
+  const plain = (h) => { const d = document.createElement('div'); d.innerHTML = h || ''; return d.textContent.trim(); };
+  const contentSummary = (c) => [c.script ? 'Script' : '', c.caption ? 'Caption' : '', c.direction ? 'Direction' : ''].filter(Boolean).join(' · ') || (c.can.edit ? 'Script, caption, creative direction' : 'Empty');
+  const planningSummary = (c) => [c.ctype ? SM.ref.content_types[c.ctype] : '', c.due ? 'Due ' + fmt.day(c.due) : '', c.publish_at ? 'Publish ' + fmt.day(c.publish_at.slice(0, 10)) : '', c.assignee && B.member(c.assignee) ? B.member(c.assignee).name : ''].filter(Boolean).join(' · ');
+  const collabSummary = (c) => [c.comments.length ? fmt.plural(c.comments.length, 'comment') : '', c.files.length ? fmt.plural(c.files.length, 'file') : '', c.checks.length ? `${c.checks.filter((k) => k.done).length}/${c.checks.length} steps` : '', c.approval ? ({ pending: 'awaiting approval', approved: 'approved', changes: 'changes requested' })[c.approval] : ''].filter(Boolean).join(' · ');
+  const resultsSummary = (c) => (c.col && c.col.kind === 'done' ? (c.publish_url ? 'Published link added' : 'Completed') : 'Not completed yet');
+  function resummarize() {
+    if (!P.modal || !P.card) return;
+    const map = { content: contentSummary, planning: planningSummary, collab: collabSummary, results: resultsSummary };
+    Object.entries(map).forEach(([k, fn]) => { const el = SM.$(`#cp-${k}-h .cp-part-sum`, P.modal.el); if (el) el.textContent = fn(P.card); });
+  }
 
   function drawHead() {
     const c = P.card;
@@ -130,12 +238,34 @@
     part('cp-head', html`
       <button class="cp-status c-${c.level ? c.level.color : 'slate'}" ${c.can.edit ? raw('data-act="cp-move" title="Move this card"') : 'disabled'}>
         <span>${c.level ? c.level.icon + ' ' + c.level.name : ''}</span>${icon('chevron-right')}<b>${c.col ? c.col.name : ''}</b>${c.can.edit ? icon('chevron-down') : ''}</button>
-      ${c.can.handoff ? html`<button class="btn btn-primary btn-sm" data-act="cp-handoff">Send to ${c.level.target}${icon('arrow-right')}</button>` : ''}
+      ${c.can.handoff && !simple() ? html`<button class="btn btn-primary btn-sm" data-act="cp-handoff">Send to ${c.level.target}${icon('arrow-right')}</button>` : ''}
       ${SM.approvalBadge(c.approval)}
+      <span class="cp-save" role="status" aria-live="polite"></span>
       <span class="grow"></span>
       ${!SM.guest && (c.can.share || c.can.publish) ? html`<button class="btn btn-soft btn-sm cp-sharepub" data-act="cp-sharepub" aria-haspopup="menu" aria-label="Share & publish">${icon('share')}<span>Share & publish</span></button>` : ''}
       <button class="btn-icon" data-act="cp-menu" aria-label="Card options">${icon('more')}</button>
       <button class="btn-icon" data-act="modal-close" aria-label="Close">${icon('x')}</button>`);
+  }
+  /** Sous le titre : type, étape simple, dates — et, pour qui peut modifier, le type se choisit ici aussi. */
+  function drawSummary() {
+    const c = P.card;
+    const stageName = c.col && B.data && B.data.cols ? ((B.col(c.col.id) || {}).stage || '') : '';
+    const STAGE = { ideas: 'Ideas', progress: 'In Progress', review: 'Review', ready: 'Ready', done: 'Published / Completed', cancelled: 'Cancelled' };
+    part('cp-summary', html`
+      ${c.ctype ? html`<span class="chip chip-type">${SM.ref.content_types[c.ctype]}</span>` : ''}
+      ${simple() && STAGE[stageName] ? html`<span class="chip">${STAGE[stageName]}</span>` : ''}
+      ${c.due ? html`<span class="due due-${c.col && c.col.kind ? 'done' : fmt.due(c.due)}" title="Due date">${icon('calendar')}Due ${fmt.day(c.due)}</span>` : ''}
+      ${c.publish_at ? html`<span class="due due-pub" title="Publication date">${icon('send')}Publish ${fmt.day(c.publish_at.slice(0, 10))}</span>` : ''}`);
+  }
+  /** Prochaine action (serveur, lib/cardflow.php) et actions secondaires. */
+  function drawNext() {
+    const c = P.card;
+    const list = (c.actions || []).slice(0, 4);
+    if (!list.length) { part('cp-next', ''); return; }
+    const btn = (a, primary) => (a.kind === 'wait'
+      ? html`<p class="cp-wait">${icon('clock')}${a.label}</p>`
+      : html`<button type="button" class="btn ${primary ? 'btn-primary' : 'btn-soft'} btn-sm cp-act" data-act="cp-action" data-key="${a.key}" title="${a.hint || ''}"><span>${a.label}</span>${a.kind === 'move' || a.kind === 'handoff' ? icon('arrow-right') : ''}</button>`);
+    part('cp-next', html`<p class="cp-next-k">Next</p><div class="cp-next-row">${list.map((a, i) => btn(a, i === 0))}</div>${list[0].hint ? html`<p class="muted small">${list[0].hint}</p>` : ''}`);
   }
   /** Indicateurs de « Share & publish » : réalisation publiée, opportunité ouverte ou fermée, partage de la carte. */
   function drawPubs() {
@@ -151,6 +281,49 @@
     part('cp-pubs', items.length ? html`<div class="pub-pills">${items}</div>` : '');
   }
   P.drawPubs = () => drawPubs();
+
+  /** Content : script (mis en forme), légende (comptée par plateforme), direction créative, visuels joints. */
+  function drawContent() {
+    const c = P.card;
+    const e = c.can.edit;
+    const keep = {};
+    if (P.modal) SM.$$('#cp-content-in textarea[data-change="card-text"]', P.modal.el).forEach((t) => { if (t.value !== c[t.dataset.field]) keep[t.dataset.field] = t.value; });
+    const showScript = c.script || P.scriptOn || false;
+    const limits = c.platforms.filter((p) => CAPTION_MAX[p]).map((p) => [p, CAPTION_MAX[p]]).sort((a, b) => a[1] - b[1]);
+    const cap = keep.caption !== undefined ? keep.caption : c.caption;
+    const media = c.files.filter((f) => f.kind !== 'doc');
+    const wantsScript = !c.ctype || VIDEO.includes(c.ctype);
+    part('cp-content-in', html`
+      <div class="cp-sec"><h3>${icon('edit')}Script</h3>
+        ${showScript ? (e ? SM.editor(c.script, { placeholder: 'Hook, scenes, voice-over, on-screen text…', name: 'card-script', label: 'Script' }) : html`<div class="rich">${SM.rich(c.script)}</div>`)
+          : e ? html`<button type="button" class="btn btn-ghost btn-sm" data-act="cp-script-add">${icon('plus')}Add a script</button>${wantsScript ? '' : html`<span class="muted small">Optional for this type</span>`}` : html`<p class="muted small">No script.</p>`}</div>
+      <div class="cp-sec"><h3>${icon('comment')}Caption</h3>
+        ${e ? html`<textarea class="input cp-text" rows="3" maxlength="5000" data-change="card-text" data-input="caption-count" data-field="caption" aria-label="Caption" placeholder="The text that will be published with the content…">${cap}</textarea>
+          <div class="cp-cap-meta"><span class="cp-cap-n" data-cap-n>${capInfo(cap, limits)}</span>${c.caption ? html`<button type="button" class="btn btn-ghost btn-xs" data-act="cp-copy-caption">${icon('copy')}Copy</button>` : ''}</div>`
+          : c.caption ? html`<p class="cp-pre">${c.caption}</p>` : html`<p class="muted small">No caption.</p>`}</div>
+      <div class="cp-sec"><h3>${icon('image')}Creative direction</h3>
+        ${e ? html`<textarea class="input cp-text" rows="2" maxlength="4000" data-change="card-text" data-field="direction" aria-label="Creative direction" placeholder="Mood, references, colours, format, things to avoid…">${keep.direction !== undefined ? keep.direction : c.direction}</textarea>`
+          : c.direction ? html`<p class="cp-pre">${c.direction}</p>` : html`<p class="muted small">No creative direction.</p>`}</div>
+      ${media.length ? html`<div class="cp-sec"><h3>${icon('paperclip')}Visuals</h3><div class="cp-assets">${media.map((f) => (f.kind === 'image'
+        ? html`<button type="button" class="cp-asset" data-act="lightbox" data-token="${f.token}" data-name="${f.name}"><img src="${SM.fileUrl(f.token, true)}" alt="${f.name}" loading="lazy"></button>`
+        : html`<a class="cp-asset cp-asset-v" href="${SM.fileUrl(f.token)}" target="_blank" rel="noopener" title="${f.name}">${icon('play')}<span>${f.name}</span></a>`))}</div>
+        <p class="muted small">Attachments are managed in Collaboration.</p></div>` : ''}`);
+  }
+  const capInfo = (text, limits) => {
+    const n = (text || '').length;
+    if (!limits.length) return n ? fmt.plural(n, 'character') : '';
+    const [p, max] = limits[0];
+    return `${n} / ${max} — ${SM.ref.platforms[p]}${n > max ? ' (too long)' : ''}`;
+  };
+  SM.inputs['caption-count'] = (el) => {
+    const c = P.card;
+    const limits = c.platforms.filter((p) => CAPTION_MAX[p]).map((p) => [p, CAPTION_MAX[p]]).sort((a, b) => a[1] - b[1]);
+    const out = P.modal && SM.$('[data-cap-n]', P.modal.el);
+    if (out) { out.textContent = capInfo(el.value, limits); out.classList.toggle('is-over', !!limits.length && el.value.length > limits[0][1]); }
+  };
+  SM.actions['cp-script-add'] = () => { P.scriptOn = true; drawContent(); const ed = P.modal && SM.$('.ed-body[data-rich="card-script"]', P.modal.el); if (ed) ed.focus(); };
+  SM.actions['cp-copy-caption'] = () => SM.copy(P.card.caption);
+
   function drawProps() {
     const c = P.card;
     const e = c.can.edit;
@@ -158,34 +331,36 @@
     const assignee = c.assignee ? B.member(c.assignee) : null;
     const members = c.members.map((id) => B.member(id)).filter(Boolean);
     const due = fmt.due(c.due);
+    // Mode Simple : l'essentiel (type, responsable, échéance, publication) ; le reste derrière « More details ».
+    const more = !simple() || P.more ? '' : ' is-folded';
     // Un tag en cours de saisie survit au redessin (un autre champ vient d'être enregistré).
     const typed = P.modal && SM.$('#cp-props .chips-in', P.modal.el);
     const typedValue = typed ? typed.value : '';
     const typedFocus = !!typed && document.activeElement === typed;
     part('cp-props', html`
-      <div class="prop"><span class="prop-k">${icon('user')}Assignee</span>
-        <button class="prop-v prop-btn" ${c.can.reassign ? raw('data-act="cp-assignee"') : 'disabled'}>${assignee ? html`${SM.avatar(assignee, 'av-s')}<span>${assignee.name}</span>` : html`<span class="muted">Nobody yet</span>`}</button></div>
-      <div class="prop"><span class="prop-k">${icon('users')}Collaborators</span>
-        <button class="prop-v prop-btn" ${c.can.reassign ? raw('data-act="cp-members"') : 'disabled'}>${members.length ? SM.avatars(members, 6) : html`<span class="muted">${c.can.reassign ? 'Add people' : 'None'}</span>`}</button></div>
-      <div class="prop"><span class="prop-k">${icon('calendar')}Due date</span>
-        <span class="prop-v"><input class="input input-sm${c.due && c.col && c.col.kind === '' ? ' due-' + due : ''}" type="date" value="${c.due}" data-change="card-field" data-field="due" aria-label="Due date" ${dis}></span></div>
-      <div class="prop"><span class="prop-k">${icon('flag')}Priority</span>
-        <button class="prop-v prop-btn" ${e ? raw('data-act="cp-priority"') : 'disabled'}><span class="prio prio-${c.priority}">${icon('flag')}</span><span class="${c.priority ? '' : 'muted'}">${PRIO[c.priority]}</span></button></div>
-      <div class="prop"><span class="prop-k">${icon('globe')}Platforms</span>
-        <button class="prop-v prop-btn prop-wrap" ${e ? raw('data-act="cp-platforms"') : 'disabled'}>${c.platforms.length ? c.platforms.map((p) => html`<span class="chip chip-pf pf-${p}">${SM.ref.platforms[p]}</span>`) : html`<span class="muted">${e ? 'Choose platforms' : 'None'}</span>`}</button></div>
       <div class="prop"><span class="prop-k">${icon('layers')}Content type</span>
         <span class="prop-v"><select class="input input-sm" data-change="card-field" data-field="ctype" aria-label="Content type" ${dis}><option value="">—</option>${Object.entries(SM.ref.content_types).map(([k, l]) => html`<option value="${k}" ${c.ctype === k ? 'selected' : ''}>${l}</option>`)}</select></span></div>
+      <div class="prop"><span class="prop-k">${icon('user')}Assignee</span>
+        <button class="prop-v prop-btn" ${c.can.reassign ? raw('data-act="cp-assignee"') : 'disabled'}>${assignee ? html`${SM.avatar(assignee, 'av-s')}<span>${assignee.name}</span>` : html`<span class="muted">Nobody yet</span>`}</button></div>
+      <div class="prop"><span class="prop-k">${icon('calendar')}Due date</span>
+        <span class="prop-v"><input class="input input-sm${c.due && c.col && c.col.kind === '' ? ' due-' + due : ''}" type="date" value="${c.due}" data-change="card-field" data-field="due" aria-label="Due date (when the work must be ready)" ${dis}></span></div>
       <div class="prop"><span class="prop-k">${icon('send')}Publication</span>
-        <span class="prop-v"><input class="input input-sm" type="datetime-local" value="${c.publish_at.length === 10 ? c.publish_at + 'T09:00' : c.publish_at}" data-change="card-field" data-field="publish_at" aria-label="Publication date and time" ${dis}></span></div>
-      <div class="prop"><span class="prop-k">${icon('link')}Published link</span>
-        <span class="prop-v row"><input class="input input-sm grow" type="url" inputmode="url" placeholder="https://…" value="${c.publish_url}" data-change="card-field" data-field="publish_url" aria-label="Link to the published content" ${dis}>
-          ${c.publish_url ? html`<a class="btn-icon" href="${c.publish_url}" target="_blank" rel="noopener noreferrer" title="Open the published content" aria-label="Open the published content">${icon('external')}</a>` : ''}</span></div>
-      <div class="prop prop-wide"><span class="prop-k">${icon('tag')}Tags</span>
+        <span class="prop-v"><input class="input input-sm" type="datetime-local" value="${c.publish_at.length === 10 ? c.publish_at + 'T09:00' : c.publish_at}" data-change="card-field" data-field="publish_at" aria-label="Publication date and time (when it goes live)" ${dis}></span></div>
+      <div class="prop${more}"><span class="prop-k">${icon('users')}Collaborators</span>
+        <button class="prop-v prop-btn" ${c.can.reassign ? raw('data-act="cp-members"') : 'disabled'}>${members.length ? SM.avatars(members, 6) : html`<span class="muted">${c.can.reassign ? 'Add people' : 'None'}</span>`}</button></div>
+      <div class="prop${more}"><span class="prop-k">${icon('globe')}Platforms</span>
+        <button class="prop-v prop-btn prop-wrap" ${e ? raw('data-act="cp-platforms"') : 'disabled'}>${c.platforms.length ? c.platforms.map((p) => html`<span class="chip chip-pf pf-${p}">${SM.ref.platforms[p]}</span>`) : html`<span class="muted">${e ? 'Choose platforms' : 'None'}</span>`}</button></div>
+      <div class="prop${more}"><span class="prop-k">${icon('flag')}Priority</span>
+        <button class="prop-v prop-btn" ${e ? raw('data-act="cp-priority"') : 'disabled'}><span class="prio prio-${c.priority}">${icon('flag')}</span><span class="${c.priority ? '' : 'muted'}">${PRIO[c.priority]}</span></button></div>
+      <div class="prop prop-wide${more}"><span class="prop-k">${icon('tag')}Tags</span>
         <span class="prop-v">${e ? SM.chips.render('tags', c.tags, { change: 'card-tags', max: 12, len: 30, placeholder: 'Add a tag…' }) : (c.tags.length ? c.tags.map((t) => html`<span class="tag">#${t}</span>`) : html`<span class="muted">None</span>`)}</span></div>
-      <p class="cp-by muted small">Created by ${c.creator ? c.creator.name : 'a former member'} · ${fmt.date(c.created)}</p>`);
+      ${simple() && !P.more ? html`<button type="button" class="btn btn-ghost btn-sm prop-more" data-act="cp-more">${icon('plus')}More details: collaborators, platforms, priority, tags</button>` : ''}
+      <p class="cp-by muted small">The due date is when the work must be ready; the publication date is when it goes live. Created by ${c.creator ? c.creator.name : 'a former member'} · ${fmt.date(c.created)}</p>`);
     const again = (typedValue || typedFocus) && SM.$('#cp-props .chips-in', P.modal.el);
     if (again) { again.value = typedValue; if (typedFocus) again.focus(); }
+    resummarize();
   }
+  SM.actions['cp-more'] = () => { P.more = true; drawProps(); };
   function drawChecks() {
     const c = P.card;
     const done = c.checks.filter((k) => k.done).length;
@@ -243,35 +418,116 @@
     }
     part('cp-approval', html`<h3>${icon('shield')}Approval</h3>${body}`);
   }
-  function drawMetrics() {
-    const c = P.card;
-    const has = Object.keys(c.metrics).length > 0;
-    const published = (c.col && c.col.kind === 'done') || c.publish_url;
-    if (!has && !(published && c.can.edit)) { part('cp-metrics', ''); return; }
-    part('cp-metrics', html`<details ${has ? 'open' : ''}><summary><h3>${icon('chart')}Performance <em>optional</em></h3></summary>
-      <p class="muted small">Self-reported results, private to this Studio. They can feed a case study if you decide to publish one.</p>
-      <div class="metrics-in">${SM.ref.metrics.map((k) => html`<label class="field"><span>${k[0].toUpperCase() + k.slice(1)}</span><input class="input input-sm" type="number" min="0" inputmode="numeric" value="${c.metrics[k] || ''}" data-change="card-metric" data-k="${k}" ${c.can.edit ? '' : 'disabled'}></label>`)}</div></details>`);
-  }
+  /** Commentaires (et mentions). Le brouillon survit aux redessins, à la fermeture du panneau et à sa réouverture. */
   function drawFeed() {
     const c = P.card;
     if (!P.modal) return;
     const keep = SM.$('#cp-comment', P.modal.el);
-    const draft = keep ? keep.value : '';
+    const draft = keep ? keep.value : (P.drafts[c.id] || '');
     const focused = keep && document.activeElement === keep;
-    part('cp-feed', html`<div class="tabs tabs-sm"><button class="tab${P.tab === 'comments' ? ' is-active' : ''}" data-act="cp-tab" data-tab="comments">${icon('comment')}Comments <span class="count">${c.comments.length}</span></button>
-        <button class="tab${P.tab === 'history' ? ' is-active' : ''}" data-act="cp-tab" data-tab="history">${icon('history')}History</button></div>
-      ${P.tab === 'comments' ? html`
+    part('cp-feed', html`<h3>${icon('comment')}Comments <span class="count">${c.comments.length}</span></h3>
         ${c.comments.length ? html`<ul class="comments">${c.comments.map((m) => html`<li class="comment">${SM.avatar(m.user, 'av-m')}<div class="comment-body"><header><b>${m.user ? m.user.name : 'Former member'}</b>${m.user && m.user.guest ? html`<span class="chip chip-guest">Guest</span>` : ''}<small class="muted">${fmt.ago(m.created)}</small>
           ${m.mine ? html`<button class="btn-icon btn-xs" data-act="comment-delete" data-id="${m.id}" aria-label="Delete comment">${icon('trash')}</button>` : ''}</header><p>${SM.linkify(m.body)}</p></div></li>`)}</ul>` : html`<p class="muted small">No comment yet.${c.can.comment ? ' Start the conversation — type @ to mention a teammate.' : ''}</p>`}
         ${c.can.comment ? html`<form class="comment-form" data-form="comment-add">${SM.avatar(SM.me || { name: (B.data.studio.guest || {}).email || 'Guest' }, 'av-m')}<div class="grow"><textarea class="input" id="cp-comment" name="body" rows="2" maxlength="4000" placeholder="Write a comment… @ to mention" data-input="mention" aria-label="Comment"></textarea>
-          <div class="row end"><span class="muted small grow">Ctrl + Enter to send</span><button class="btn btn-primary btn-sm">${icon('send')}Comment</button></div></div></form>` : ''}`
-        : html`<ul class="events">${c.events.map((e) => SM.eventRow(e, false))}</ul>`}`);
+          <div class="row end"><span class="muted small grow">Ctrl + Enter to send</span><button class="btn btn-primary btn-sm">${icon('send')}Comment</button></div></div></form>` : ''}`);
     const now = SM.$('#cp-comment', P.modal.el);
     if (now && draft) { now.value = draft; if (focused) now.focus(); }
+    resummarize();
   }
+  /** Results : lien publié, indicateurs, fin de la carte, étude de cas (portfolio). */
+  function drawResults() {
+    const c = P.card;
+    const e = c.can.edit;
+    const done = c.col && c.col.kind === 'done';
+    const has = Object.keys(c.metrics).length > 0;
+    const showPub = c.publishes || c.publish_url || has;
+    const pf = (c.actions || []).find((a) => a.kind === 'portfolio');
+    part('cp-results-in', html`
+      <p class="cp-done ${done ? 'is-done' : ''}">${icon(done ? 'check-circle' : 'clock')}${done ? html`Completed${c.done_at ? ' on ' + fmt.date(c.done_at) : ''} — in <b>${c.col.name}</b>` : html`Not completed yet. Results are added once the card reaches a done column.`}</p>
+      ${showPub ? html`<div class="prop"><span class="prop-k">${icon('link')}Published link</span>
+        <span class="prop-v row"><input class="input input-sm grow" type="url" inputmode="url" placeholder="https://…" value="${c.publish_url}" data-change="card-field" data-field="publish_url" aria-label="Link to the published content" ${e ? '' : 'disabled'}>
+          ${c.publish_url ? html`<a class="btn-icon" href="${c.publish_url}" target="_blank" rel="noopener noreferrer" title="Open the published content" aria-label="Open the published content">${icon('external')}</a>` : ''}</span></div>
+      <div class="cp-sec" id="cp-metrics"><h3>${icon('chart')}Performance <em>optional</em></h3>
+        <p class="muted small">Self-reported results, private to this Studio. They can feed a case study if you decide to publish one.</p>
+        <div class="metrics-in">${SM.ref.metrics.map((k) => html`<label class="field"><span>${k[0].toUpperCase() + k.slice(1)}</span><input class="input input-sm" type="number" min="0" inputmode="numeric" value="${c.metrics[k] || ''}" data-change="card-metric" data-k="${k}" ${e ? '' : 'disabled'}></label>`)}</div></div>` : ''}
+      ${!SM.guest && (c.portfolio || pf) ? html`<div class="cp-sec"><h3>${icon('award')}Portfolio</h3>${c.portfolio
+        ? html`<a class="btn btn-soft btn-sm" href="#/profile?case=${c.portfolio}">${icon('award')}Open the case study draft</a>`
+        : html`<p class="muted small">Turn this published work into a case study on your profile. It stays a draft until you publish it, and the project owner (and the client, if any) authorize it.</p><button type="button" class="btn btn-soft btn-sm" data-act="cp-action" data-key="portfolio_draft">${icon('award')}Create a portfolio draft</button>`}</div>` : ''}`);
+    resummarize();
+  }
+  /** History : tout, ou seulement les étapes du flux, les validations ou les modifications. */
+  const HIST = { all: null, workflow: ['create', 'move', 'handoff', 'archive'], approvals: ['approval'], changes: ['edit', 'assign', 'due', 'publish'] };
+  function drawHist() {
+    const c = P.card;
+    if (!P.modal) return;
+    const kinds = HIST[P.hist];
+    const events = kinds ? c.events.filter((e) => kinds.includes(e.kind)) : c.events;
+    const STATUS = { pending: 'Pending', approved: 'Approved', changes: 'Changes requested', cancelled: 'Cancelled' };
+    part('cp-hist', html`<div class="seg-inline cp-hist-f" role="group" aria-label="Filter the history">${[['all', 'All'], ['workflow', 'Workflow'], ['approvals', 'Approvals'], ['changes', 'Changes']].map(([k, l]) => html`
+        <button type="button" class="cp-hist-b${P.hist === k ? ' is-on' : ''}" data-act="cp-hist" data-k="${k}" aria-pressed="${P.hist === k ? 'true' : 'false'}">${l}</button>`)}</div>
+      ${P.hist === 'approvals' && c.approvals.length ? html`<ul class="cp-appr-log">${c.approvals.map((a) => html`<li><span class="chip appr-${a.status}">${STATUS[a.status] || a.status}</span>
+        <span class="grow">${a.by ? a.by.name : 'Someone'} asked ${a.approver ? a.approver.name : 'an approver'}${a.note ? ' — “' + a.note + '”' : ''}${a.reply ? html` · reply: “${a.reply}”` : ''}</span><small class="muted">${fmt.ago(a.decided || a.created)}</small></li>`)}</ul>` : ''}
+      ${events.length ? html`<ul class="events">${events.map((e) => SM.eventRow(e, false))}</ul>` : html`<p class="muted small">${c.events.length || !kinds ? 'Nothing to show here.' : 'Nothing of this kind yet.'}</p>`}`);
+  }
+  SM.actions['cp-hist'] = (el) => { P.hist = el.dataset.k; drawHist(); };
 
   /* ---------------------------------------------------------------- actions */
-  SM.actions['cp-tab'] = (el) => { P.tab = el.dataset.tab; drawFeed(); };
+  /** Navigation entre les parties (et ancien onglet « History ») : ouvre la partie et y va. */
+  const reveal = (key, focusSel) => {
+    if (!P.modal) return;
+    if (key !== 'overview' && !P.parts[key]) toggle(key, true);
+    const el = SM.$('#cp-' + key, P.modal.el);
+    if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (focusSel) setTimeout(() => { const f = SM.$(focusSel, P.modal.el); if (f) f.focus({ preventScroll: true }); }, 250);
+  };
+  function toggle(key, on) {
+    P.parts[key] = on === undefined ? !P.parts[key] : on;
+    const s = P.modal && SM.$('#cp-' + key, P.modal.el);
+    if (!s) return;
+    s.classList.toggle('is-open', P.parts[key]);
+    const b = SM.$('.cp-part-toggle', s);
+    b.setAttribute('aria-expanded', P.parts[key] ? 'true' : 'false');
+    SM.set(b, html`${icon(P.parts[key] ? 'chevron-down' : 'chevron-right')}<span>${(SECTIONS.find((x) => x[0] === key) || [])[1]}</span>${key === 'history' ? '' : html`<small class="cp-part-sum"></small>`}`);
+    SM.$('.cp-part-b', s).hidden = !P.parts[key];
+    resummarize();
+  }
+  SM.actions['cp-part'] = (el) => toggle(el.dataset.sec);
+  SM.actions['cp-tab'] = (el) => reveal(el.dataset.tab === 'comments' ? 'collab' : el.dataset.tab);
+  /** Exécute une action proposée par le serveur, par l'action habituelle (le serveur garde le dernier mot). */
+  SM.actions['cp-action'] = async (el) => {
+    const c = P.card;
+    const a = (c.actions || []).find((x) => x.key === el.dataset.key);
+    if (!a) return;
+    if (['move', 'handoff', 'complete'].includes(a.kind) && c.approval === 'pending'
+      && !await SM.confirm({ title: 'Waiting for approval', text: `“${c.title}” is waiting for approval. Move it on anyway? If it leaves its level, the pending request is cancelled.`, ok: 'Move on' })) return;
+    if (a.kind === 'complete' && !await SM.confirm({ title: a.label, text: a.confirm || '', ok: a.label })) return;
+    if (a.kind === 'move' || a.kind === 'complete') {
+      const r = await B.run('card_move', { id: c.id, col_id: a.col, index: 9999 });
+      if (r) SM.toast(r.handoff ? `Handed off to ${r.handoff.level} › ${r.handoff.col}` : `Moved to ${a.name}`, r.handoff ? 'handoff' : '');
+      return refresh();
+    }
+    if (a.kind === 'handoff') {
+      const r = await B.run('card_handoff', { id: c.id });
+      if (r) SM.toast(`Handed off to ${r.handoff.level} › ${r.handoff.col}`, 'handoff');
+      return refresh();
+    }
+    if (a.kind === 'portfolio') {
+      if (a.url) { SM.go('/' + a.url); return; }
+      const r = await SM.try(SM.post('portfolio_from_studio', { studio: c.studio_id, card_ids: [c.id] }));
+      if (r) { SM.toast('Draft created — complete it, then publish'); SM.go('/profile?case=' + r.id); }
+      return;
+    }
+    if (a.kind === 'approval') return reveal('collab', 'form[data-form="approval-request"] select');
+    if (a.kind === 'decide') return reveal('collab', 'form[data-form="approval-decide"] textarea');
+    if (a.kind === 'results') return reveal('results', a.field === 'metrics' ? '.metrics-in input' : 'input[data-field="publish_url"]');
+    if (a.kind === 'edit') {
+      if (a.field === 'body') return reveal('overview', '.ed-body[data-rich="card-body"]');
+      if (a.field === 'publish_at') return reveal('planning', 'input[data-field="publish_at"]');
+      // « Address the requested changes » : la conversation (la réponse du validateur y est, juste au-dessus).
+      return reveal('collab', '#cp-comment');
+    }
+  };
+
   SM.actions['cp-menu'] = (el) => B.cardMenu(el, P.id, { align: 'right' });
   SM.actions['cp-sharepub'] = (el) => SM.sharePublishMenu(el, P.card);
   SM.actions['cp-share'] = () => SM.cardShareDialog(B.id, P.id);
@@ -290,19 +546,26 @@
     if (e.target.classList && e.target.classList.contains('cp-title') && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
     if (e.target.id === 'cp-comment' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.target.form.requestSubmit(); }
   });
-  SM.changes['card-field'] = (el) => { if (P.card && el.value !== P.card[el.dataset.field]) save({ [el.dataset.field]: el.value }, el.dataset.field === 'publish_url' ? [drawProps, drawMetrics] : el.dataset.field === 'due' ? [drawProps] : []); };
+  SM.changes['card-field'] = (el) => {
+    if (!P.card || el.value === P.card[el.dataset.field]) return;
+    const f = el.dataset.field;
+    save({ [f]: el.value }, f === 'publish_url' ? [drawResults, drawSummary] : f === 'due' || f === 'publish_at' ? [drawProps, drawSummary] : f === 'ctype' ? [drawProps, drawSummary, drawContent, drawResults] : []);
+  };
+  // Légende et direction créative : enregistrées en quittant le champ (et à la fermeture du panneau).
+  SM.changes['card-text'] = (el) => { if (P.card && el.value !== P.card[el.dataset.field]) save({ [el.dataset.field]: el.value }); };
   SM.changes['card-tags'] = (el) => save({ tags: SM.chips.value(el) });
   SM.changes['card-metric'] = () => {
     const m = {};
     SM.$$('[data-change="card-metric"]', P.modal.el).forEach((i) => { if (+i.value > 0) m[i.dataset.k] = Math.round(+i.value); });
     save({ metrics: m });
   };
-  // Le script s'enregistre quand on quitte l'éditeur.
+  // Description et script s'enregistrent quand on quitte l'éditeur (et à la fermeture du panneau).
   document.addEventListener('focusout', (e) => {
-    const ed = e.target.closest && e.target.closest('[data-rich="card-body"]');
-    if (!ed || !P.card) return;
+    const ed = e.target.closest && e.target.closest('[data-rich="card-body"], [data-rich="card-script"]');
+    if (!ed || !P.card || !P.modal || !P.modal.el.contains(ed)) return;
+    const k = ed.dataset.rich.slice(5);
     const v = SM.editorValue(ed);
-    if (v !== P.card.body) save({ body: v });
+    if (v !== P.card[k]) save({ [k]: v }, [() => { resummarize(); }]);
   });
   SM.actions['cp-assignee'] = (el) => B.pickMember(el, { current: P.card.assignee, none: 'Nobody' }, (uid) => save({ assignee: uid }, [drawProps]));
   SM.actions['cp-members'] = (el) => {
@@ -312,7 +575,7 @@
   SM.actions['cp-priority'] = (el) => B.pickPriority(el, P.card.priority, (p) => save({ priority: p }, [drawProps]));
   SM.actions['cp-platforms'] = (el) => {
     const set = new Set(P.card.platforms);
-    SM.menu(el, Object.entries(SM.ref.platforms).map(([k, l]) => ({ label: l, checked: set.has(k), act: (it) => { if (it.checked) set.add(k); else set.delete(k); save({ platforms: Array.from(set) }, [drawProps]); } })), { keep: true, width: 220 });
+    SM.menu(el, Object.entries(SM.ref.platforms).map(([k, l]) => ({ label: l, checked: set.has(k), act: (it) => { if (it.checked) set.add(k); else set.delete(k); save({ platforms: Array.from(set) }, [drawProps, drawContent]); } })), { keep: true, width: 220 });
   };
 
   /** Petite écriture liée à la carte, puis rechargement de la carte et du tableau. */
@@ -321,8 +584,9 @@
     if (!data.text.trim()) return;
     await SM.post('check_save', { card_id: P.id, text: data.text });
     const r = await SM.get('card_get', { id: P.id });
+    if (P.failed) Object.assign(r.card, P.failed);
     P.card = r.card;
-    drawChecks(); drawFeed();
+    drawChecks(); drawFeed(); drawHist(); drawNext();
     const input = SM.$('.check-add input', P.modal.el);
     if (input) input.focus();
     B.reload();
@@ -376,6 +640,7 @@
     if (!data.body.trim()) { form.body.focus(); return; }
     await SM.post('comment_add', { card_id: P.id, body: data.body });
     form.body.value = '';
+    delete P.drafts[P.id];
     await refresh();
     drawFeed();
     B.reload();

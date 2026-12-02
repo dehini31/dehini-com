@@ -35,12 +35,16 @@ function mcp_tools(): array
     $ro = ['readOnlyHint' => true, 'openWorldHint' => false];
     $rw = ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false];
     $cardFields = [
-        'description' => $str('Brief, script or notes, in Markdown (headings, lists, bold, italic, links).', 20000),
+        'description' => $str('Description and brief, in Markdown (headings, lists, bold, italic, links).', 20000),
+        // Contenu structuré de la carte (v16, lib/cardflow.php).
+        'script' => $str('Script, in Markdown (for videos, reels, stories, podcasts…).', 20000),
+        'caption' => $str('Caption to publish, plain text (empty to remove).', 5000),
+        'creative_direction' => $str('Creative direction: references, mood, visual instructions (plain text).', 4000),
         'assignee' => $str('Person responsible: user id, @username, email or name. Empty string to unassign.'),
         'due' => $str('Due date, YYYY-MM-DD. Empty string to remove it.'),
         'priority' => ['type' => 'string', 'enum' => ['none', 'low', 'medium', 'high', 'urgent']],
         'platforms' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => array_keys(STM_PLATFORMS)], 'description' => 'Social platforms (replaces the current list).'],
-        'content_type' => ['type' => 'string', 'enum' => array_merge([''], array_keys(STM_CONTENT_TYPES)), 'description' => 'Reel, video, story, carousel… (empty to remove).'],
+        'content_type' => ['type' => 'string', 'enum' => array_merge([''], array_keys(STM_CONTENT_TYPES)), 'description' => 'Post, reel, story, carousel, video, article, task… (empty to remove).'],
         'tags' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Tags (replaces the current list).'],
         'publish_at' => $str('Planned publication, YYYY-MM-DD or YYYY-MM-DDTHH:MM (local time). Empty to remove.'),
     ];
@@ -84,7 +88,7 @@ function mcp_tools(): array
             'inputSchema' => $obj(['project_id' => $id('Project id.'), 'name' => $str('Studio name.', 80), 'description' => $str('Optional.', 600),
                 'template' => ['type' => 'string', 'enum' => array_keys(STUDIO_TEMPLATES)]], ['project_id', 'name']), 'run' => 'mcp_create_studio'],
         'create_card' => ['title' => 'Create a card', 'annotations' => $rw,
-            'description' => 'Create a card (an idea, a piece of content, a task) in a column. Without a column, it goes to the principal column of the first level (e.g. Ideas).',
+            'description' => 'Create a card (an idea, a piece of content, a task) in a column. Without a column, it goes where new ideas land: the first « Ideas » column, else the principal column of the first level.',
             'inputSchema' => $obj(array_merge(['studio_id' => $id('Studio id.'), 'title' => $str('Card title.', 200)], $where,
                 ['position' => ['type' => 'string', 'enum' => ['top', 'bottom'], 'description' => 'Default: bottom.']], $cardFields), ['studio_id', 'title']), 'run' => 'mcp_create_card'],
         'update_card' => ['title' => 'Update a card', 'annotations' => $rw + ['idempotentHint' => true],
@@ -333,6 +337,9 @@ function mcp_card_view(array $c): array
         'where' => ($c['level'] ? $c['level']['name'] . ' › ' : '') . ($c['col'] ? $c['col']['name'] : ''),
         'column_id' => $c['col_id'], 'status' => $c['col'] && $c['col']['kind'] ? $c['col']['kind'] : 'in progress',
         'description' => html_to_md((string) $c['body']),
+        'script' => html_to_md((string) ($c['script'] ?? '')), 'caption' => (string) ($c['caption'] ?? ''), 'creative_direction' => (string) ($c['direction'] ?? ''),
+        // Prochaines actions conseillées (même règle que l'application, lib/cardflow.php) : à proposer à la personne.
+        'next_actions' => array_map(function (array $x): array { return ['action' => $x['key'], 'label' => $x['label']] + (isset($x['col']) ? ['column_id' => $x['col']] : []); }, $c['actions'] ?? []),
         'assignee_id' => $c['assignee'] ?: null, 'collaborator_ids' => $c['members'],
         'due' => $c['due'] ?: null, 'priority' => array_search($c['priority'], PRIO_KEYS, true),
         'platforms' => $c['platforms'], 'content_type' => $c['ctype'] ?: null, 'tags' => $c['tags'],
@@ -472,6 +479,9 @@ function mcp_card_fields(array $a, array $studio): array
     $b = [];
     if (($t = arg_str($a, 'title')) !== null) $b['title'] = $t;
     if (isset($a['description']) && is_string($a['description'])) $b['body'] = md_to_html($a['description']);
+    if (isset($a['script']) && is_string($a['script'])) $b['script'] = md_to_html($a['script']);
+    if (($v = arg_str($a, 'caption')) !== null) $b['caption'] = $v;
+    if (($v = arg_str($a, 'creative_direction')) !== null) $b['direction'] = $v;
     if (($v = arg_str($a, 'assignee')) !== null) $b['assignee'] = $v === '' ? 0 : find_member($studio, $v);
     if (($v = arg_str($a, 'due')) !== null) {
         if ($v !== '' && date_clean($v) === '') mcp_fail('Give the due date as YYYY-MM-DD.');
@@ -507,8 +517,7 @@ function mcp_create_card(array $a, array $u): array
     $s = load_studio(arg_int($a, 'studio_id'), $u, 'work');
     $colRef = arg_str($a, 'column');
     if ($colRef === null || $colRef === '') {
-        $first = studio_levels((int) $s['id'])[0] ?? null;
-        $col = $first ? level_principal((int) $first['id']) : null;
+        $col = studio_idea_col((int) $s['id']);   // même règle que l'ajout rapide de l'application (lib/cardflow.php)
         if (!$col) mcp_fail('This Studio has no column yet. Create a level first.');
     } else {
         $col = find_col((int) $s['id'], $colRef, arg_str($a, 'level'));

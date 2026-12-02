@@ -156,7 +156,8 @@ function board_view_data(array $s, array $u): array
 {
     $ordered = workflow_cols((int) $s['id']);
     $mapped = cols_mapped($ordered);
-    $out = ['view' => view_resolve($u, $s) + ['studio_default' => (string) ($s['view_mode'] ?? '')], 'simple' => ['mapped' => $mapped]];
+    $idea = studio_idea_col((int) $s['id']);   // où arrivent les nouvelles idées (lib/cardflow.php)
+    $out = ['view' => view_resolve($u, $s) + ['studio_default' => (string) ($s['view_mode'] ?? '')], 'simple' => ['mapped' => $mapped, 'idea_col' => $idea ? (int) $idea['id'] : 0]];
     if (!$mapped && can((string) $s['role'], 'manage')) $out['simple']['hints'] = (object) view_stage_hints(studio_levels((int) $s['id']), $ordered);
     return $out;
 }

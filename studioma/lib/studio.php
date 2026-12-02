@@ -382,6 +382,8 @@ function board_data(array $s, array $u): array
     $role = (string) $s['role'];
     // Pastilles « publiée », « opportunité », « partagée » : pour les membres seulement (lib/pubs.php).
     $badges = empty($u['guest']) ? studio_pub_badges($sid) : [];
+    // Étape suivante de chaque carte (Mode Simple), calculée sans requête par carte (lib/cardflow.php).
+    $flow = empty($u['guest']) ? cardflow_ctx($s, $u) : null;
     return [
         'studio' => [
             'id' => $sid, 'name' => (string) $s['name'], 'description' => (string) $s['description'], 'rev' => (int) $s['rev'],
@@ -391,7 +393,10 @@ function board_data(array $s, array $u): array
             'project' => ['id' => (int) $p['id'], 'name' => (string) $p['name'], 'color' => (string) $p['color'], 'logo' => (string) $p['logo']],
         ],
         'levels' => $levels, 'cols' => $cols,
-        'cards' => array_map(function (array $c) use ($members, $badges): array { return card_lite($c, $members) + (isset($badges[(int) $c['id']]) ? ['pub' => $badges[(int) $c['id']]] : []); }, $cards),
+        'cards' => array_map(function (array $c) use ($members, $badges, $flow): array {
+            return card_lite($c, $members) + (isset($badges[(int) $c['id']]) ? ['pub' => $badges[(int) $c['id']]] : [])
+                + ($flow ? ['next' => card_board_next($c, $flow, $members[(int) $c['id']] ?? [])] : []);
+        }, $cards),
         'members' => studio_people_view($s, $p),
         // Invités qu'on peut désigner pour valider une carte (lien de partage, lib/share.php).
         'guests' => !empty($u['guest']) || !can($role, 'work') ? [] : guest_approvers($sid),
@@ -768,12 +773,15 @@ function api_card_create(array $b, array $u): array
     if (!empty($u['guest'])) guest_need_col($u, $col);
     $title = line_clean($b['title'] ?? '', 200);
     if ($title === '') fail('Give this card a title.');
+    // Type de contenu facultatif dès la création (Post, Reel, Story, Task…) ; rien d'autre n'est inventé.
+    $ctype = isset($b['ctype']) && isset(STM_CONTENT_TYPES[$b['ctype']]) ? (string) $b['ctype'] : '';
     $uid = (int) $u['id'];
     $gid = !empty($u['guest']) ? (int) $u['guest']['gid'] : 0;
-    $id = tx(function () use ($col, $title, $uid, $gid, $b): int {
+    $id = tx(function () use ($col, $title, $ctype, $uid, $gid, $b): int {
         count_cards(project_account($col['studio']['project']), $uid);   // cartes du mois (formule du compte)
         $now = time();
-        $id = insert('cards', ['studio_id' => $col['studio_id'], 'col_id' => $col['id'], 'pos' => 0, 'title' => $title, 'created_by' => $uid, 'created_guest' => $gid, 'created' => $now, 'updated' => $now]);
+        $id = insert('cards', ['studio_id' => $col['studio_id'], 'col_id' => $col['id'], 'pos' => 0, 'title' => $title, 'ctype' => $ctype,
+            'body' => isset($b['body']) ? rich_clean($b['body']) : '', 'created_by' => $uid, 'created_guest' => $gid, 'created' => $now, 'updated' => $now]);
         card_place($id, $col, empty($b['top']) ? PHP_INT_MAX : 0);
         // Une personne qui ne modifie que ses propres cartes devient responsable de celle qu'elle crée.
         if (!can($col['studio']['role'], 'edit')) q('UPDATE cards SET assignee = ? WHERE id = ?', [$uid, $id]);
@@ -835,6 +843,19 @@ function api_card_save(array $b, array $u): array
     if (isset($b['body'])) {
         $body = rich_clean($b['body']);
         if ($body !== $card['body']) { $set['body'] = $body; $log[] = ['edit', 'updated the description']; }
+    }
+    // Contenu structuré (v16, lib/cardflow.php) : script, légende publiée, direction créative.
+    if (isset($b['script'])) {
+        $v = rich_clean($b['script']);
+        if ($v !== $card['script']) { $set['script'] = $v; $log[] = ['edit', 'updated the script']; }
+    }
+    if (isset($b['caption'])) {
+        $v = str_clean($b['caption'], 5000);
+        if ($v !== $card['caption']) { $set['caption'] = $v; $log[] = ['edit', 'updated the caption']; }
+    }
+    if (isset($b['direction'])) {
+        $v = str_clean($b['direction'], 4000);
+        if ($v !== $card['direction']) { $set['direction'] = $v; $log[] = ['edit', 'updated the creative direction']; }
     }
     if (isset($b['assignee'])) {
         $a = int_in($b, 'assignee');
@@ -916,7 +937,8 @@ function api_card_duplicate(array $b, array $u): array
         $now = time();
         $id = insert('cards', ['studio_id' => $card['studio_id'], 'col_id' => $col['id'], 'pos' => 0, 'title' => mb_substr($card['title'] . ' (copy)', 0, 200),
             'body' => $card['body'], 'assignee' => $card['assignee'], 'due' => $card['due'], 'priority' => $card['priority'], 'tags' => $card['tags'],
-            'platforms' => $card['platforms'], 'ctype' => $card['ctype'], 'created_by' => $uid, 'created' => $now, 'updated' => $now]);
+            'platforms' => $card['platforms'], 'ctype' => $card['ctype'], 'script' => $card['script'], 'caption' => $card['caption'], 'direction' => $card['direction'],
+            'created_by' => $uid, 'created' => $now, 'updated' => $now]);
         foreach (rows('SELECT text, pos FROM card_checks WHERE card_id = ? ORDER BY pos, id', [$card['id']]) as $ck) insert('card_checks', ['card_id' => $id, 'text' => $ck['text'], 'pos' => $ck['pos']]);
         foreach (rows('SELECT uid FROM card_members WHERE card_id = ?', [$card['id']]) as $m) q('INSERT OR IGNORE INTO card_members (card_id, uid) VALUES (?, ?)', [$id, $m['uid']]);
         card_place($id, $col, (int) val('SELECT COUNT(*) FROM cards WHERE col_id = ? AND archived = 0 AND pos <= ? AND id <> ?', [$col['id'], $card['pos'], $id]));
@@ -1160,7 +1182,9 @@ function api_studio_stats(array $b, array $u): array
         'totals' => $tot, 'levels' => $levels, 'weeks' => array_values($weeks),
         'cycle_days' => $cycle ? round($cycle[(int) floor(count($cycle) / 2)], 1) : null,
         'platforms' => array_map(function (string $k, int $n): array { return ['key' => $k, 'label' => STM_PLATFORMS[$k] ?? $k, 'n' => $n]; }, array_keys($platforms), $platforms),
-        'types' => array_map(function (string $k, int $n): array { return ['key' => $k, 'label' => STM_CONTENT_TYPES[$k] ?? $k, 'n' => $n]; }, array_keys($types), $types),
+        // « Publié par type de contenu » : une tâche (Task) n'est jamais publiée.
+        'types' => array_values(array_filter(array_map(function (string $k, int $n): array { return ['key' => $k, 'label' => STM_CONTENT_TYPES[$k] ?? $k, 'n' => $n]; }, array_keys($types), $types),
+            function (array $t): bool { return !in_array($t['key'], STM_UNPUBLISHED_TYPES, true); })),
     ];
     if (can($s['role'], 'manage')) {
         $users = user_cards(array_keys($load));

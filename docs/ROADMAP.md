@@ -28,7 +28,9 @@ status changes; keep the history of finished items short.
 
 - **Studioma evolution program** (2026-12-01, decision S42): audit done (`docs/studioma-evolution.md`, documentation
   only). **M1 Simple Mode / Advanced Mode done and merged in `main`** (PR #90, `69e2f4b`, 2026-12-02, DB v15,
-  decision S43); **live** since 2026-12-02 (server DB v15, `simple.js` served); next: the M2 prompt. Q4 answered by the M1 prompt; Q1–Q3, Q5, Q6
+  decision S43); **live** since 2026-12-02 (server DB v15, `simple.js` served). **M2 Smart Card done** on branch
+  `claude/trusting-keller-rynk1j` (2026-12-02, DB v16, decision S44, not merged — merging deploys it within 5 minutes);
+  next: the owner's review, then the M6 prompt (recommended order). Q4 answered by the M1 prompt; Q1–Q3, Q5, Q6
   still open. Progress table: § 12 of that document.
 - **Studioma PayPal billing**: in `main` since PR #86 (`ed3341d`) and **live** (verified 2026-11-23); payment open in
   **sandbox** only. A sandbox payment succeeded with a US seller and failed with the Algerian (DZ) seller — see
@@ -49,10 +51,9 @@ status changes; keep the history of finished items short.
 - [ ] **Before deploying the billing code**: choose which existing accounts get a complimentary Solo/Team plan (admin ›
   Accounts › Plan), or set `STM_PLANS_ENFORCED` false until payments open (`docs/billing.md` § 6).
 
-- [ ] **Deploy the Studioma admin and decide on automatic deployment** (2026-11-20): the server crontab has **no
-  deployment job** for `~/dehini-com` (verified from the owner's `crontab -l`), so merges to `main` do not go live
-  by themselves. Copy by hand (`HANDOFF.md` › next action 1), or add the deployment cron of README
-  « Installation › 4 » so that `main` = production again.
+- [x] **Automatic deployment** (done 2026-12-02): the README « Installation › 4 » cron runs every 5 minutes (errors
+  logged to `~/deploy-dehini.log`, verified created and empty after its first run), plus a nightly SQLite backup of
+  Studioma (`~/backups/`). Merges to `main` go live by themselves again.
 
 - [ ] **Put the server clone back on `main`**: on 2026-11-20 `~/dehini-com` on the server was switched to
   `claude/trusting-keller-rynk1j` to try Codex there. Run `cd ~/dehini-com && git checkout main` and check that

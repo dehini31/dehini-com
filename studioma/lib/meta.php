@@ -194,7 +194,8 @@ function meta_after(string $action, array $b, array $r, ?array $u): void
             }
             break;
         case 'studio_create': meta_track('CreateStudio', ['template' => (string) ($b['template'] ?? 'content')], $u); break;
-        case 'card_create': meta_track('CreateCard', [], $u); break;
+        case 'card_create':
+        case 'idea_file': meta_track('CreateCard', [], $u); break;   // une idée rangée dans un Studio devient une carte
         case 'card_move':
         case 'card_handoff':
             if (!empty($r['handoff'])) meta_track('CardHandoff', [], $u);

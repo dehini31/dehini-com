@@ -1467,11 +1467,13 @@ Grow professionally. Get discovered.* L'interface est en anglais.
    chaque niveau (menu du niveau › *Icon, color and handoff*). **C'est la même carte qui change de colonne**
    (même identifiant) : commentaires, pièces jointes, check-list, responsables, dates et historique la suivent ;
    aucune copie n'est créée. La colonne finale garde le compte des cartes transmises.
-5. **Cartes** — titre, script mis en forme, responsable et collaborateurs, échéance, priorité, étape, tags,
-   plateformes, type de contenu, pièces jointes (images, vidéos, documents), check-list, commentaires avec
-   mentions `@`, demande de validation, historique, date et lien de publication, indicateurs facultatifs.
-   Création d'un geste (on enchaîne les idées avec Entrée), déplacement, duplication, sélection multiple
-   (Ctrl + clic), archivage et suppression.
+5. **Cartes** — titre, description & brief, script mis en forme, légende, direction créative, responsable et
+   collaborateurs, échéance, priorité, étape, tags, plateformes, type de contenu (Post, Reel, Story, Carousel,
+   Video, Article, Task…), pièces jointes (images, vidéos, documents), check-list, commentaires avec mentions `@`,
+   demande de validation, historique, date et lien de publication, indicateurs facultatifs. Création d'un geste avec
+   le seul titre (type facultatif ; on enchaîne les idées avec Entrée), déplacement, duplication, sélection multiple
+   (Ctrl + clic), archivage et suppression. Le panneau d'une carte est organisé en six parties avec une **prochaine
+   action** (voir « 17. Carte intelligente »), et une **boîte à idées privée** permet de noter une idée en vitesse.
 6. **Trois vues** — *Board* (le tableau, vue de tous les niveaux ou d'un seul), *Calendar* (échéances et dates
    de publication, à déplacer d'un jour à l'autre) et *My work* (les cartes confiées au compte dans tous ses
    projets, filtrées par échéance, projet, priorité et statut). *Insights* ajoute un tableau de bord privé du
@@ -1550,7 +1552,8 @@ du compte Google.
 - `studioma/assets/` — `core.js` (appels à l'API, gabarits HTML échappés, routeur, fenêtres, menus,
   glisser-déposer souris et tactile, texte mis en forme), `app.js` (cadre, connexion, premiers pas,
   notifications, réglages), `studio.js` (projets, Studios, partage), `board.js` (tableau, calendrier, My work,
-  Insights), `simple.js` (le **Mode Simple** d'un Studio, voir « 16 »), `card.js` (panneau d'une carte), `social.js` (fil, profils, portfolio, réseau), `talent.js`
+  Insights), `simple.js` (le **Mode Simple** d'un Studio, voir « 16 »), `card.js` (panneau d'une carte : six
+  parties, prochaine action, enregistrement sans perte, voir « 17 »), `social.js` (fil, profils, portfolio, réseau), `talent.js`
   (entreprises, opportunités, talents, messages), `guest.js` (un Studio ouvert par un lien de partage : porte du
   lien privé, vérification de l'adresse, demande de droits), `ai.js` (écran d'accord des assistants IA, Settings › AI
   assistants), `icons.js` (icônes Lucide utilisées), `app.css` (système de design, thèmes clair et sombre).
@@ -1564,7 +1567,8 @@ du compte Google.
 - `studioma/lib/` — `core.php` (configuration, base, listes de référence, emails), `auth.php` (comptes,
   sessions, notifications), `google.php` (connexion avec Google), `access.php` (**rôles et droits**), `files.php` (fichiers envoyés), `studio.php`
   (projets, Studios, niveaux, colonnes, cartes, passage de relais), `views.php` (**Mode Simple / Mode Avancé** :
-  affichage de chacun, étapes simples des colonnes), `cards.php` (check-lists, commentaires,
+  affichage de chacun, étapes simples des colonnes), `cardflow.php` (**prochaines actions** d'une carte, colonne où
+  arrive une idée, **boîte à idées** privée), `cards.php` (check-lists, commentaires,
   pièces jointes, validations), `collab.php` (invitations, membres), `social.php` (profils, fil, relations,
   portfolio, recommandations, recherche), `talent.php` (entreprises, opportunités, talents, messages),
   `oauth.php` (OAuth et jetons des assistants IA), `mcp.php` (outils du serveur MCP), `share.php` (**partage avec
@@ -2077,7 +2081,13 @@ Tout tient dans `~/studioma-data/` : copier ce dossier sauvegarde la base et les
 tests/studioma/run.sh /tmp/stm-test
 ```
 
-Faux hébergement neuf, puis dix-sept batteries : `modes.js` (Mode Simple et Mode Avancé, avec `SIMPLE=1` : schéma
+Faux hébergement neuf, puis dix-huit batteries : `cards.js` (carte intelligente, avec `SIMPLE=1` : schéma v16, carte
+créée avec son seul titre et un type facultatif, carte d'avant le module ouverte sans perte, script / légende / direction
+créative, prochaines actions selon l'étape, le type, les droits, la validation et le relais — chaque action proposée
+réussit, rien de refusé n'est proposé —, « publié » jamais automatique, tâches jamais « publiées », serveur MCP
+compatible, boîte à idées privée ; navigateur : six parties en Mode Simple et Avancé, action exécutée, fin confirmée,
+échec d'enregistrement sans perte puis « Retry », enregistrement à la fermeture, brouillon gardé, alerte avant de
+quitter, cliente, invité, étude de cas, capture rapide, téléphone, droite à gauche), `modes.js` (Mode Simple et Mode Avancé, avec `SIMPLE=1` : schéma
 v15, étapes des modèles, règle d'affichage échelon par échelon, bouton personnel sans effet sur les données ni sur les
 autres, invités refusés, correspondance des colonnes réservée aux responsables et jamais déduite des noms, colonnes
 créées / dupliquées / restaurées, interrupteur coupé ; navigateur : premiers pas, ajout rapide, même carte dans les deux
@@ -2155,6 +2165,46 @@ Décision S43 de `docs/DECISIONS.md` ; programme : `docs/studioma-evolution.md` 
   Avancé tant que personne ne choisit (les choix faits restent appliqués).
 - **Retour en arrière** : l'ancien code fonctionne sur une base v15 (colonnes et table ajoutées ignorées) ; rien à
   supprimer. Détails : DECISIONS S43.
+
+### 17. Carte intelligente (module 02)
+
+Rien à configurer : la base passe d'elle-même à la version 16 (migration additive : `cards.script`, `cards.caption`,
+`cards.direction`, table `ideas` ; aucune donnée existante n'est modifiée — les descriptions existantes ne sont jamais
+découpées). Décision S44 de `docs/DECISIONS.md` ; programme : `docs/studioma-evolution.md` (module 02).
+
+- **Six parties** dans le panneau d'une carte (même carte, mêmes champs dans les deux modes) : *Overview* (titre,
+  étape, type, dates, **prochaine action**, description & brief), *Content* (script mis en forme — ajouté à la demande
+  —, légende comptée par plateforme et copiable, direction créative, visuels joints), *Planning* (type, responsable,
+  échéance, date de publication — l'échéance est quand le travail doit être prêt, la publication quand il sort —,
+  collaborateurs, plateformes, priorité, tags), *Collaboration* (check-list, pièces jointes, validation, commentaires
+  et mentions), *Results* (lien publié, indicateurs, fin de la carte, étude de cas), *History* (tout, ou seulement les
+  étapes du flux, les validations ou les modifications). Une barre de navigation mène à chaque partie. **Mode Simple** :
+  Overview, Content (s'il a du contenu) et Collaboration ouverts, Planning réduit à l'essentiel (« More details » pour le
+  reste), Results quand la carte est terminée, History replié. **Mode Avancé** et invités : tout ouvert.
+- **Prochaines actions** (`lib/cardflow.php › card_actions`, une seule règle pour le panneau, le tableau en Mode Simple
+  et le serveur MCP) : *Develop idea*, *Start production*, *Request review*, *Request client approval*, *Prepare
+  publication*, *Mark as published* / *Mark as completed* (toujours confirmé, jamais automatique ; une tâche — type Task —
+  n'est jamais « publiée »), *Add publication results*, *Create a portfolio draft*, *Send to <niveau>* (relais manuel),
+  *Review and decide* (validateur), *Waiting for approval*. Elles suivent la colonne suivante du niveau et l'étape simple
+  des colonnes (Studio correspondant, voir « 16 ») — sinon « Next: <colonne> » — et ne proposent que ce que le serveur
+  accepterait pour la personne. Ce sont des conseils : elles passent par les actions habituelles (`card_move`,
+  `card_handoff`, `approval_request`, `portfolio_from_studio`), qui gardent toutes leurs vérifications ; glisser-déposer,
+  sélection multiple et MCP ne changent pas.
+- **Enregistrement** : chaque champ s'enregistre quand on le quitte ; l'en-tête affiche *Saving… / Saved / Not saved —
+  Retry*. Un échec garde le texte tapé à l'écran (aucune synchronisation ne l'efface) ; fermer le panneau (même par
+  Échap) enregistre ce qui restait ; le brouillon d'un commentaire est gardé jusqu'à la réouverture ; quitter la page avec
+  un texte non enregistré déclenche l'alerte du navigateur.
+- **Boîte à idées** (capture rapide) : menu *Create › Idea* ou *My work › Capture an idea* — un titre, un type et une note
+  facultatifs, enregistrés dans une boîte **privée** (personne d'autre ne la voit, ni l'administration, ni un tableau),
+  ou directement dans un Studio. *Add to a Studio* la range dans la colonne où arrivent les idées
+  (`studio_idea_col` : la première colonne « Ideas », sinon la colonne principale du premier niveau) : elle devient une
+  carte ordinaire, créée par `card_create` (mêmes droits, même limite mensuelle de la formule) ; si le Studio refuse,
+  l'idée reste dans la boîte. Ni échéance ni responsable : ce n'est pas un second gestionnaire de tâches.
+- **Serveur MCP** : `create_card` / `update_card` acceptent `script` (Markdown), `caption`, `creative_direction` et les
+  types `post` et `task` ; `get_card` les renvoie avec `next_actions` (conseils, même règle) ; `create_card` sans colonne
+  pose la carte là où arrivent les idées. Aucun outil retiré ni renommé.
+- **Retour en arrière** : l'ancien code fonctionne sur une base v16 (colonnes et table ajoutées ignorées ; le texte du
+  script, de la légende et de la direction ne s'affiche alors plus, mais reste en base). Détails : DECISIONS S44.
 
 ### Ce qui n'est pas fait
 

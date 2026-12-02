@@ -77,7 +77,7 @@ const backdate = (c) => sql(`UPDATE users SET created = ${VIEWS_SINCE() - 3600} 
   /* ======================================================================= API */
   step('1. Schéma v15 : migration additive');
   const amel = await signup('Amel Haddad', 'amel@test.example');
-  ok(one('PRAGMA user_version') === 15, 'schéma v15');
+  ok(one('PRAGMA user_version') >= 15, 'schéma v15 (ou plus récent)');
   ok(one("SELECT COUNT(*) FROM pragma_table_info('cols') WHERE name = 'stage'") === 1 && one("SELECT COUNT(*) FROM pragma_table_info('studios') WHERE name = 'view_mode'") === 1, 'colonnes ajoutées : cols.stage, studios.view_mode');
   ok(one("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'studio_views'") === 1 && VIEWS_SINCE() > 0, 'table studio_views et date de mise en service (meta views_since)');
 
@@ -296,7 +296,7 @@ const backdate = (c) => sql(`UPDATE users SET created = ${VIEWS_SINCE() - 3600} 
   ok(snapshot(Y1) === snapY && (await yas.get('board', { studio: Y1, rev: revY })).same === true, 'bascule dans le navigateur : aucune donnée ni version du tableau modifiée');
 
   step('11. Étape suivante : relais automatique, validation en attente, relais manuel');
-  ok(await yp.locator('.scard:has-text("Morning latte reel") .s-next').innerText().then((t) => /Next: ✍️ Script in Progress/.test(t)), 'chaque carte montre son étape suivante (« Next: ✍️ Script in Progress »)');
+  ok(await yp.locator('.scard:has-text("Morning latte reel") .s-next').innerText().then((t) => /Start production/.test(t)) && /Script in Progress/.test(await yp.locator('.scard:has-text("Morning latte reel") .s-next').getAttribute('title')), 'chaque carte montre son étape suivante (« Start production » vers ✍️ Script in Progress — libellé du module 02)');
   await yp.click('.scard:has-text("Barista interview") .s-next');
   ok(await toast(yp, /Handed off to Production/) && cardIn(Y1, 'Barista interview').level === 'Production', 'Next → colonne finale à relais automatique : la carte passe au niveau Production (même règle qu\'en Mode Avancé)');
   const nadiaY = await signup('Nadia Y', 'nadia.y@test.example');

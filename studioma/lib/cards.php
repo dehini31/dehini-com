@@ -43,8 +43,15 @@ function card_full(int $id, array $u, array $studio): array
     foreach ($approvals as $a) {
         if ($a['status'] === 'pending') { $pending = $a; break; }
     }
-    return card_lite($c, card_members_map([$id])) + [
+    $membersMap = card_members_map([$id]);
+    // Prochaines actions (lib/cardflow.php) et étude de cas déjà tirée de cette carte par la personne.
+    $portfolio = $g ? 0 : (int) (val("SELECT p.id FROM portfolio p, json_each(p.card_ids) j WHERE p.uid = ? AND j.value = CAST(? AS INTEGER) ORDER BY p.id DESC LIMIT 1", [$uid, $id]) ?? 0);
+    $actions = card_actions($c, cardflow_ctx($studio, $u), ['members' => $membersMap[$id] ?? [], 'pending' => $pending, 'portfolio' => $portfolio]);
+    return card_lite($c, $membersMap) + [
         'body' => (string) $c['body'], 'metrics' => (object) jarr($c['metrics']), 'created' => (int) $c['created'],
+        // Contenu structuré (v16) : script mis en forme, légende publiée, direction créative.
+        'script' => (string) $c['script'], 'caption' => (string) $c['caption'], 'direction' => (string) $c['direction'],
+        'actions' => $actions, 'portfolio' => $portfolio, 'publishes' => cardflow_publishes($c),
         'creator' => $who((int) $c['created_by'], (int) $c['created_guest']),
         'col' => $col ? ['id' => (int) $col['id'], 'name' => (string) $col['name'], 'kind' => (string) $col['kind']] : null,
         'level' => $level ? ['id' => (int) $level['id'], 'name' => (string) $level['name'], 'icon' => (string) $level['icon'], 'color' => (string) $level['color'],

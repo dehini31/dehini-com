@@ -30,8 +30,9 @@ each published under its own path on the same domain:
   code into `~/public_html/` (exact command: README « Installation › 4 »). So **`main` = production**. The cron
   pulls the branch that is checked out in `~/dehini-com`: that clone must stay on `main` with no local edits, and
   no coding agent (Codex, Claude) is ever run on the server.
-  *Verified 2026-11-20: `crontab -l` on the server lists no `dehini-com` deployment job; deployments are currently
-  copied by hand by the owner (`HANDOFF.md`). `main` stays production either way.*
+  *Verified 2026-12-02: the deployment job is in `crontab -l` and ran without error (it was missing from 2026-11-20
+  until then, when the owner copied by hand). Errors: `~/deploy-dehini.log`; nightly backup of Studioma's database:
+  `~/backups/studioma-<day>.sqlite` (7 days).*
 - Live data is never in Git: SQLite databases and uploads live **outside `public_html`** in `~/impact-data/`,
   `~/metakpis-data/`, `~/swanbida-data/`, `~/marketing-data/`, `~/maillage-data/`, `~/studioma-data/`
   (plus `~/public_html/uploads/`, `swanbida/media/`, `maillage/media/`, `impact/uploads/pros/`). The served
@@ -76,7 +77,9 @@ Studioma (most active project) — `~/studioma-data/studioma.sqlite`, schema **v
 Creator Journey), **version 13** (opportunities in the feed: data backfill only, PR #84), **version 14**
 (`subscriptions.prev_plan`, `prev_until` for PayPal downgrades, PR #86) — v14 is in `main` and live; **version 15**
 (Simple / Advanced Mode: `cols.stage`, `studios.view_mode`, table `studio_views`, `meta.views_since`) on branch
-`claude/trusting-keller-rynk1j`, not merged yet (`studioma/lib/core.php` › `migrate()`, 70 tables with v15, counted on a fresh v15 database):
+`claude/trusting-keller-rynk1j`, merged (PR #90) and live; **version 16** (Smart Card: `cards.script`, `cards.caption`,
+`cards.direction`, table `ideas`) on branch `claude/trusting-keller-rynk1j`, not merged yet (`studioma/lib/core.php` ›
+`migrate()`, 71 tables with v16):
 
 - accounts & network: `users`, `sessions`, `companies`, `company_members`, `follows`, `connections`, `posts`,
   `post_likes`, `post_saves`, `post_comments`, `portfolio`, `recommendations`, `opps`, `opp_apps`,
@@ -84,7 +87,8 @@ Creator Journey), **version 13** (opportunities in the feed: data backfill only,
 - workspace: `projects`, `project_members`, `studios`, `studio_members`, `levels`, `cols`, `cards`,
   `card_members`, `card_checks`, `card_comments`, `card_files`, `card_approvals`, `events`, `files`, `invites`;
   Simple / Advanced Mode (v15): `cols.stage`, `studios.view_mode`, `studio_views` (uid, studio_id, mode) — see README
-  « Studioma › 16 »;
+  « Studioma › 16 »; Smart Card (v16): `cards.script` / `caption` / `direction`, private idea inbox `ideas` — README
+  « Studioma › 17 »;
 - AI assistants (v4): `oauth_clients`, `oauth_requests`, `ai_grants`, `ai_tokens`;
 - guest sharing (v5): `shares`, `share_guests`, `share_codes`, `guest_sessions`, `share_log`
   (+ guest columns on `events`, `card_comments`, `card_approvals`, `cards`, `notifications`);

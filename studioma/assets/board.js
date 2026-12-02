@@ -249,6 +249,7 @@
     const adding = B.adding && B.adding.col === col.id;
     const form = (top) => html`<form class="card-new" data-form="card-new" data-col="${col.id}" data-top="${top ? 1 : 0}">
         <textarea class="input" name="title" rows="2" maxlength="200" placeholder="What needs to be created?" aria-label="Card title" data-key="card-new"></textarea>
+        <select class="input ctype-pick" name="ctype" aria-label="Type (optional)"><option value="">Type (optional)</option>${Object.entries(SM.ref.content_types).map(([k, l]) => html`<option value="${k}">${l}</option>`)}</select>
         <div class="row"><button class="btn btn-primary btn-sm">Add card</button><button type="button" class="btn-icon" data-act="card-new-cancel" aria-label="Cancel">${icon('x')}</button><span class="muted small grow end">Enter to add</span></div></form>`;
     return html`<div class="bcol${col.kind ? ' is-' + col.kind : ''}${col.principal ? ' is-principal' : ''}" data-col="${col.id}">
       <header class="bcol-head">
@@ -444,7 +445,7 @@
   SM.forms['card-new'] = async (form, data) => {
     const title = data.title.trim();
     if (!title) { form.title.focus(); return; }
-    const r = await SM.post('card_create', { col_id: +form.dataset.col, title, top: form.dataset.top === '1' });
+    const r = await SM.post('card_create', { col_id: +form.dataset.col, title, top: form.dataset.top === '1', ctype: data.ctype || '' });
     B.data.cards.forEach((c) => { if (c.col_id === r.card.col_id && form.dataset.top === '1') c.pos++; });
     B.data.cards.push(r.card);
     B.data.rev = -1;   // la prochaine synchronisation récupère la version à jour

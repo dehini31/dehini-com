@@ -106,7 +106,7 @@ const audit = (page) => page.evaluate(() => {
   ok(await page.locator('.drawer [data-act="modal-close"], .drawer [aria-label="Close"]').first().isVisible(), 'bouton de fermeture visible');
   await page.locator('.drawer .ed-body').click();
   await page.keyboard.type('Five slides about skincare myths, with captions and sources.');
-  ok(await page.locator('.drawer .ed-body').getAttribute('aria-label') === 'Description & script', 'éditeur nommé');
+  ok(await page.locator('.drawer .ed-body').getAttribute('aria-label') === 'Description & brief', 'éditeur nommé (« Description & brief » depuis le module 02 : le script a son propre champ)');
   await page.locator('.drawer .cp-status').click();
   await page.click('.menu .menu-item:has-text("Script in Progress")');
   await page.waitForFunction(() => /Script in Progress/.test(document.querySelector('.drawer .cp-status').textContent));

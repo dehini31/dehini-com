@@ -108,11 +108,89 @@
   });
   SM.route(/^\/work$/, async (m, ctx) => {
     SM.set(ctx.view, html`<div class="page">
-      <header class="page-head"><div><h1>My work</h1><p class="muted">Cards assigned to you across every project and Studio.</p></div></header>
+      <header class="page-head"><div><h1>My work</h1><p class="muted">Cards assigned to you across every project and Studio.</p></div>
+        <button class="btn btn-soft" data-act="capture">${icon('sparkles')}<span>Capture an idea</span></button></header>
       <div class="tabs"><a class="tab" href="#/studios">${icon('board')}Studios</a><a class="tab is-active" href="#/work">${icon('checklist')}My work</a></div>
+      <section class="panel pad ideas-inbox" id="ideas-inbox" aria-labelledby="ideas-h"></section>
       <div id="mywork">${SM.loading(4)}</div></div>`);
+    drawInbox(ctx);
     await SM.renderMyWork(SM.$('#mywork'), ctx);
   });
+
+  /* ------------------------------------------- boîte à idées (capture rapide, lib/cardflow.php)
+     Idées PRIVÉES (personne d'autre ne les voit) jusqu'à ce qu'on les range dans un Studio : elles deviennent alors une
+     carte ordinaire (idea_file → card_create côté serveur, mêmes droits et même limite de la formule). */
+  /** Studios où ranger une idée (le serveur refuse ceux où la personne ne peut pas créer de carte). */
+  const captureStudios = async () => {
+    const w = await SM.try(SM.workspace());
+    return w ? w.projects.filter((p) => !p.archived && !['viewer', 'client'].includes(p.role))
+      .flatMap((p) => p.studios.filter((s) => !s.archived).map((s) => ({ id: s.id, label: `${p.name} / ${s.name}` }))) : [];
+  };
+  const typeOptions = (current) => html`<option value="">Type (optional)</option>${Object.entries(SM.ref.content_types).map(([k, l]) => html`<option value="${k}" ${current === k ? 'selected' : ''}>${l}</option>`)}`;
+  SM.captureDialog = async () => {
+    const studios = await captureStudios();
+    const to = String(SM.ls.get('capture.to', 'inbox'));
+    SM.modal(html`${SM.modalHead('Capture an idea', 'Write it down now, organize it later.')}
+      <form class="modal-body stack" data-form="capture">
+        <label class="field"><span>Idea</span><input class="input" name="title" maxlength="200" required autofocus placeholder="A hook, a format, a trend to try…"></label>
+        <div class="field-row"><label class="field"><span>Type <em>optional</em></span><select class="input" name="ctype">${typeOptions('')}</select></label>
+          <label class="field"><span>Save to</span><select class="input" name="to"><option value="inbox">My idea inbox (private)</option>${studios.map((s) => html`<option value="${s.id}" ${to === String(s.id) ? 'selected' : ''}>${s.label}</option>`)}</select></label></div>
+        <label class="field"><span>Note <em>optional</em></span><textarea class="input" name="note" rows="3" maxlength="4000" placeholder="Why it could work, a link, a reference…"></textarea></label>
+        <p class="muted small">${icon('lock')} Your inbox is private: nobody else sees these ideas until you add them to a Studio.</p>
+        <p class="form-error" data-error hidden></p>
+        <footer class="modal-foot"><button type="button" class="btn btn-ghost" data-act="modal-close">Cancel</button><button class="btn btn-primary">Save idea</button></footer>
+      </form>`);
+  };
+  SM.actions.capture = () => SM.captureDialog();
+  SM.forms.capture = async (form, data) => {
+    const r = await SM.post('idea_save', { title: data.title, note: data.note, ctype: data.ctype });
+    SM.ls.set('capture.to', data.to);
+    if (data.to && data.to !== 'inbox') {
+      try {
+        const f = await SM.post('idea_file', { id: r.idea.id, studio: +data.to });
+        SM.closeModals();
+        SM.toast(`Added to ${f.col}`, '', { href: `#/studio/${f.studio_id}/card/${f.card.id}`, label: 'Open' });
+      } catch (e) {
+        // L'idée n'est jamais perdue : elle reste dans la boîte si le Studio la refuse.
+        SM.closeModals();
+        SM.toast(`Saved in your idea inbox — not added to the Studio: ${e.message}`, 'error');
+      }
+    } else {
+      SM.closeModals();
+      SM.toast('Saved in your idea inbox', '', { href: '#/work', label: 'View' });
+    }
+    if (SM.$('#ideas-inbox')) drawInbox();
+  };
+  async function drawInbox(ctx) {
+    const el = SM.$('#ideas-inbox');
+    if (!el) return;
+    let r;
+    try { r = await SM.get('ideas'); } catch (e) { SM.set(el, ''); return; }
+    if ((ctx && !ctx.alive()) || !document.contains(el)) return;
+    const ideas = r.ideas;
+    SM.set(el, html`<header class="row between"><h2 id="ideas-h">${icon('sparkles')}Idea inbox ${ideas.length ? html`<span class="count">${ideas.length}</span>` : ''}</h2>
+        <button class="btn btn-ghost btn-sm" data-act="capture">${icon('plus')}Capture</button></header>
+      <p class="muted small">${icon('lock')} Private to you. Add an idea to a Studio when you are ready: it becomes a card in that Studio's Ideas.</p>
+      ${ideas.length ? html`<ul class="ideas">${ideas.map((i) => html`<li class="idea">
+          <div class="grow"><b>${i.title}</b>${i.ctype ? html` <span class="chip chip-type">${SM.ref.content_types[i.ctype]}</span>` : ''}${i.note ? html`<p class="muted small idea-note">${i.note}</p>` : ''}<small class="muted">${fmt.ago(i.created)}</small></div>
+          <button class="btn btn-soft btn-sm" data-act="idea-file" data-id="${i.id}" aria-haspopup="menu">${icon('arrow-right')}<span>Add to a Studio</span></button>
+          <button class="btn-icon btn-xs" data-act="idea-delete" data-id="${i.id}" aria-label="Delete the idea “${i.title}”">${icon('trash')}</button></li>`)}</ul>`
+        : html`<p class="muted">No idea waiting. Capture one from the <b>Create</b> menu at any time.</p>`}`);
+  }
+  SM.actions['idea-file'] = async (el) => {
+    const studios = await captureStudios();
+    if (!studios.length) { SM.toast('Create a Studio first, or ask to join one.', 'error'); return; }
+    SM.menu(el, [{ head: 'Add to the Ideas of…' }, ...studios.map((s) => ({ label: s.label, icon: 'board', act: async () => {
+      const f = await SM.try(SM.post('idea_file', { id: +el.dataset.id, studio: s.id }));
+      if (!f) return;
+      SM.toast(`Added to ${f.col}`, '', { href: `#/studio/${f.studio_id}/card/${f.card.id}`, label: 'Open' });
+      drawInbox();
+    } }))], { search: studios.length > 7, width: 300 });
+  };
+  SM.actions['idea-delete'] = async (el) => {
+    if (!await SM.confirm({ title: 'Delete this idea?', ok: 'Delete', danger: true })) return;
+    if (await SM.try(SM.post('idea_delete', { id: +el.dataset.id }))) drawInbox();
+  };
 
   /* ----------------------------------------------------------- un projet */
   SM.route(/^\/project\/(\d+)$/, async (m, ctx) => {

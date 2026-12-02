@@ -86,6 +86,19 @@ Studios sees the project name and those Studios (`limited`), nothing else.
 - Simple Mode moves cards only through `card_move` / `card_handoff`: same `cardedit` rule for collaborators, same
   handoffs and approval cancellation. Hints (suggested stages) are sent to managers only. Tests: `tests/studioma/modes.js`.
 
+## 7 ter. Smart Card and idea inbox (module 02)
+
+- `card_actions` (lib/cardflow.php) only **advises**: it offers an action only when the server would accept it for this
+  person (cardedit rule, designated approver or owner, plan feature `approvals`, eligible approvers), and every action
+  runs through the existing endpoints with their checks. It adds no server gate; guests get no actions except deciding
+  an approval addressed to them. Computed from preloaded data on the board, never for guests.
+- New card fields `script` (rich_clean), `caption`, `direction` (str_clean, length-capped) follow the `cardedit` rule of
+  `card_save`; guests see them exactly like `body` (card-link guests: same scope).
+- `ideas` is private to its author: every endpoint loads `WHERE id = ? AND uid = ?` (another account → 404); nothing
+  from it reaches boards, workspace, My work, admin or MCP. `idea_file` needs `work` on the target Studio and creates the
+  card through `api_card_create` (plan limit, permissions); on refusal the idea stays. Rate limit 120 new ideas / hour,
+  500 per account. Tests: `tests/studioma/cards.js`.
+
 ## 8. Checklist for every new endpoint, tool or page (evolution modules)
 
 1. Load objects through `load_project` / `load_studio` / `load_card` (or a new loader built the same way) with the
