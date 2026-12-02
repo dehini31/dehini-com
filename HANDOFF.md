@@ -80,8 +80,10 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 **Validation at this checkpoint** (2026-12-02, branch code with M1, each suite on a fresh fake hosting):
 16 of 17 Studioma suites pass, **0 failures** — api 239, share 144, meta 73, mcp 155, admin 116, billing 141, promo 76,
 promo-e2e 44, journey 135, journey-e2e 57, publish 130, publish-e2e 37, quality 53, quality-e2e 36, legal 77 (same counts
-as the 2026-12-01 baseline) and the new **modes 86** + billing-config 13/13; **e2e.js still running at this commit**
-(result recorded in the next commit). `php -l` on every PHP file and `node --check` on every Studioma and test JS file:
+as the 2026-12-01 baseline) and the new **modes 86** + billing-config 13/13; **e2e.js**: first run 178 ✓ / 1 ✗ — « mobile : un appui
+long saisit la carte » (caused by M1: on a 390 px phone the new Simple / Advanced switch took its own row and pushed the
+board down; fixed in `app.css`, switch and filters share one row again, studio bar back to its previous height);
+re-run of e2e, quality-e2e and modes in progress at this commit (result in the next commit). `php -l` on every PHP file and `node --check` on every Studioma and test JS file:
 0 errors. Screenshots checked by eye: Simple mode desktop, after « Next », stages dialog, phone 375 px, phone RTL.
 
 ## Log (newest first)

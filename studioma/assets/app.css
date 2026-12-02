@@ -909,4 +909,6 @@ p > a:not(.btn):not(.chip), small > a:not(.btn), .auth-alt a, .muted > a:not(.bt
   .slanes { display: block; overflow: visible; } .slane { display: none; max-height: none; } .slane.is-current { display: flex; }
   .s-quick { max-width: none; } .s-quick .btn span { display: none; }
   .mode-switch button { padding: 5px 9px; }
+  /* Bouton Simple / Advanced et filtres sur une seule ligne : le tableau ne descend pas (390 px). */
+  .studio-bar { column-gap: 8px; } .studio-bar > .grow { display: none; } .board-tools .search-in .input { width: 100px; }
 }
