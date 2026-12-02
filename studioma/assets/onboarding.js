@@ -70,14 +70,10 @@
         <div class="field-row"><label class="field"><span>Project or brand name</span><input class="input" name="name" maxlength="80" required value="${name}" placeholder="e.g. Atlas Café" data-change="ob-draft" autofocus></label>
           <label class="field"><span>Business category <em>optional</em></span><select class="input" name="category" data-change="ob-category"><option value="">Choose…</option>
             ${Object.entries(W.data.categories).map(([k, l]) => html`<option value="${k}" ${k === st.category ? 'selected' : ''}>${l}</option>`)}</select></label></div>
-        <fieldset class="field ob-tpls"><legend>Workspace template</legend>
-          ${choices.map((t) => html`<label class="ob-tpl"><input type="radio" name="template" value="${t.ref}" ${t.ref === chosen.ref ? 'checked' : ''} data-change="ob-template">
-            <span class="ob-tpl-box"><span class="row row-wrap"><b>${t.name}</b>${t.recommended ? html`<span class="chip chip-soft">${icon('sparkles')}Recommended</span>` : ''}</span>
-              <small class="muted">${t.description}</small>${flow(t)}</span>
-            <button type="button" class="btn btn-ghost btn-sm ob-tpl-prev" data-act="ob-preview" data-ref="${t.ref}" aria-label="${'Preview ' + t.name}">${icon('eye')}<span>Preview</span></button></label>`)}
+        <fieldset class="field ob-tpls"><legend>Workspace template</legend><div class="ob-tpl-list" data-ob-tpls>${tplList(choices, chosen)}</div>
           <a class="small" href="#/templates" data-act="ob-more-templates">${icon('layers')}See all templates</a>
         </fieldset>
-        ${chosen && chosen.cards ? html`<label class="check"><input type="checkbox" name="examples" ${st.examples === false ? '' : 'checked'} data-change="ob-draft"><span>Add ${chosen.cards} example card${chosen.cards > 1 ? 's' : ''} <small class="muted">— a starting point you can edit or delete</small></span></label>` : ''}
+        <div data-ob-examples>${examplesBox(chosen)}</div>
         <details class="ob-more"><summary>More options</summary>
           <label class="field"><span>Studio name <em>optional</em></span><input class="input" name="studio_name" maxlength="80" value="${st.studio_name || ''}" placeholder="${studioName(chosen, name)}" data-change="ob-draft"></label>
         </details>
@@ -87,6 +83,21 @@
           ${W.mode === 'wizard' ? '' : html`<button type="button" class="btn btn-ghost" data-act="ob-skip">Skip for now</button>`}</span>
           <button type="submit" class="btn btn-primary">Create my workspace ${icon('arrow-right', 'ico-dir')}</button></div>
       </form>`;
+  };
+  const tplList = (choices, chosen) => html`${choices.map((t) => html`<label class="ob-tpl"><input type="radio" name="template" value="${t.ref}" ${chosen && t.ref === chosen.ref ? 'checked' : ''} data-change="ob-template">
+      <span class="ob-tpl-box"><span class="row row-wrap"><b>${t.name}</b>${t.recommended ? html`<span class="chip chip-soft">${icon('sparkles')}Recommended</span>` : ''}</span>
+        <small class="muted">${t.description}</small>${flow(t)}</span>
+      <button type="button" class="btn btn-ghost btn-sm ob-tpl-prev" data-act="ob-preview" data-ref="${t.ref}" aria-label="${'Preview ' + t.name}">${icon('eye')}<span>Preview</span></button></label>`)}`;
+  const examplesBox = (chosen) => (chosen && chosen.cards ? html`<label class="check"><input type="checkbox" name="examples" ${W.state.examples === false ? '' : 'checked'} data-change="ob-draft"><span>Add ${chosen.cards} example card${chosen.cards > 1 ? 's' : ''} <small class="muted">— a starting point you can edit or delete</small></span></label>` : '');
+  /** Après un changement de modèle ou de catégorie : seules les parties concernées changent (focus et saisie gardés). */
+  const refreshParts = (list) => {
+    const form = SM.$('form[data-form="ob-workspace"]');
+    if (!form) return;
+    const chosen = W.data.choices.find((t) => t.ref === W.state.template) || W.data.choices[0];
+    if (list) SM.set(form.querySelector('[data-ob-tpls]'), tplList(W.data.choices, chosen));
+    SM.set(form.querySelector('[data-ob-examples]'), examplesBox(chosen));
+    form.studio_name.placeholder = studioName(chosen, form.name.value);
+    planCheck();
   };
   const studioName = (t, name) => (t ? String(t.studio_name || t.name).replace(/\{\{([a-z0-9_-]+)\}\}/g, () => name || 'your brand') : '');
   /** Lecture du formulaire de l'étape 2 dans l'état (pour la reprise). */
@@ -98,12 +109,12 @@
   };
   const draft = () => ({ name: W.state.name || '', studio_name: W.state.studio_name || '', examples: W.state.examples !== false });
   SM.changes['ob-draft'] = () => { readForm(); persist({ draft: draft() }); };
-  SM.changes['ob-template'] = () => { readForm(); persist({ template: W.state.template }); redraw(); };
+  SM.changes['ob-template'] = () => { readForm(); persist({ template: W.state.template }); refreshParts(false); };
   SM.changes['ob-category'] = async () => {
     readForm();
     await refreshChoices(await persist({ category: W.state.category }));
     if (!W.data.choices.some((t) => t.ref === W.state.template)) W.state.template = '';
-    redraw();
+    refreshParts(true);
   };
   /** Ce que la formule permet (aperçu du modèle pour un nouveau projet ; rien n'est écrit). */
   async function planCheck() {
@@ -125,7 +136,8 @@
     const r = await SM.post('onboarding_create', body);
     SM.dropWorkspace();
     W.state.result = { studio: r.studio, actions: r.actions };
-    if (W.mode === 'wizard') wizard.set(W.state);
+    // Assistant : projet créé, l'état gardé dans l'onglet ne sert plus (une nouvelle visite repart de zéro, nouvel identifiant).
+    if (W.mode === 'wizard') wizard.clear();
     else if (r.onboarding) W.data.onboarding = r.onboarding;
     SM.toast(r.reused ? 'Your workspace was already created' : 'Your workspace is ready');
     go(3);
@@ -160,7 +172,7 @@
     const r = await SM.try(SM.post('onboarding_finish', { action: key }));
     SM.busy(el, false);
     if (!r) return;
-    if (SM.me.setup) SM.me.setup.status = 'done';
+    if (SM.me.setup) Object.assign(SM.me.setup, { status: 'done', tips: true });
     SM.go(r.go);
   };
 
@@ -185,7 +197,7 @@
     if (!card) return;
     SM.set(card, W.step === 3 ? readyStep() : W.step === 2 ? workspaceStep() : goalStep());
     const f = card.querySelector('[autofocus]');
-    if (f) f.focus({ preventScroll: true });
+    if (f && !matchMedia('(pointer: coarse)').matches) f.focus({ preventScroll: true });
     if (W.step === 2) planCheck();
   }
   async function screen(ctx, mode) {
@@ -244,7 +256,7 @@
   };
   /** Un conseil à la fois, à l'endroit où il sert ; seulement après des premiers pas terminés. */
   SM.onboardTip = async (el, where, studioId) => {
-    if (!el || setup().status !== 'done' || !canWrite()) return;
+    if (!el || setup().status !== 'done' || !setup().tips || !canWrite()) return;
     const r = await SM.get('onboarding', { where, studio: studioId || 0 }).catch(() => null);
     if (!r || !r.tip || !document.contains(el)) return;
     const t = r.tip;
@@ -254,7 +266,7 @@
       <button type="button" class="btn btn-ghost btn-sm" data-act="ob-tip-off">Hide tips</button></div>`);
   };
   SM.actions['ob-tip-dismiss'] = (el) => { SM.post('onboarding_tip', { dismiss: el.dataset.key }).catch(() => {}); el.closest('.ob-tip').remove(); };
-  SM.actions['ob-tip-off'] = (el) => { SM.post('onboarding_tip', { off: true }).catch(() => {}); el.closest('.ob-tip').remove(); SM.toast('Tips hidden'); };
+  SM.actions['ob-tip-off'] = (el) => { SM.post('onboarding_tip', { off: true }).catch(() => {}); el.closest('.ob-tip').remove(); if (SM.me.setup) SM.me.setup.tips = false; SM.toast('Tips hidden'); };
 
   /** « Create an idea » : le champ d'ajout rapide du Mode Simple, sinon l'ajout de carte de la première colonne. */
   SM.onboardFirstIdea = () => {

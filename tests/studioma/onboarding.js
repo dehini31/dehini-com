@@ -86,7 +86,7 @@ const setConfig = async (name, value, check) => {
   ok(r.status === 200 && r.goals.map((g) => g.key).join() === 'content,clients,team,career,projects', 'cinq objectifs', r.goals);
   ok(r.goals.map((g) => g.label).join('|') === 'Manage my content|Manage my clients|Manage my team|Build my professional career|Organize my projects', 'libellés demandés');
   ok(r.choices.map((t) => t.ref).join() === 'content,social,tasks' && r.choices[0].recommended, 'sans objectif : le flux de contenu historique recommandé');
-  ok(Object.keys(r.categories).length === 10 && r.onboarding.status === 'none' && r.onboarding.step === 1 && r.tip === null, 'catégories facultatives ; rien de commencé');
+  ok(Object.keys(r.categories).length === 10 && r.onboarding.status === 'none' && r.onboarding.step === 1 && r.tip === undefined, 'catégories facultatives ; rien de commencé');
   const official = (await lina.get('templates')).official.map((t) => t.ref);
   let allIn = true;
   const firsts = {};
@@ -166,9 +166,16 @@ const setConfig = async (name, value, check) => {
   r = await lina.post('onboarding_finish', { action: 'idea' });
   row = ob(lina.id);
   ok(r.status === 200 && r.go === `/studio/${S1}?first=idea` && row.status === 'done' && row.first_action === 'idea' && row.done_at > 0, 'terminé par « Create an idea »', r);
-  ok((await lina.get('me')).user.setup.status === 'done' && (await lina.get('onboarding')).onboarding.resume === false, 'plus de reprise proposée');
+  ok((await lina.get('me')).user.setup.status === 'done' && (await lina.get('me')).user.setup.tips === true && (await lina.get('onboarding')).onboarding.resume === false, 'plus de reprise proposée ; conseils possibles');
   r = await nour.get('onboarding');
-  ok(r.onboarding.actions.map((a) => a.key).join() === 'approval,idea' && /card\/\d+\?part=collab$/.test(r.onboarding.actions[0].url), 'clients : « Request an approval » ouvre une carte d\'exemple sur la collaboration', r.onboarding.actions);
+  ok(r.onboarding.actions.map((a) => a.key).join() === 'approval,idea' && /\?share=team$/.test(r.onboarding.actions[0].url), 'clients, personne pour approuver : « Request an approval » ouvre Share pour inviter le client', r.onboarding.actions);
+  const cli = await signup('Client Person', 'client@test.example');
+  const nP = ob(nour.id).project_id;
+  await nour.post('invite_create', { project_id: nP, uid: cli.id, role: 'client' });
+  await cli.post('invite_accept', { token: one(`SELECT token FROM invites WHERE uid = ${cli.id} AND project_id = ${nP} ORDER BY id DESC LIMIT 1`) });
+  sql('DELETE FROM rate');
+  r = await nour.get('onboarding');
+  ok(/card\/\d+\?part=collab$/.test(r.onboarding.actions[0].url), 'une cliente dans le projet : l\'action ouvre une carte d\'exemple sur la collaboration', r.onboarding.actions);
   const ines = await signup('Ines Career', 'ines@test.example');
   r = await ines.post('onboarding_create', { goal: 'career', template: 'portfolio', name: 'Ines portfolio' });
   ok(r.actions.map((a) => a.key).join() === 'portfolio,idea' && /card\/\d+$/.test(r.actions[0].url), 'carrière : « Start your portfolio project » sur la première carte');
@@ -188,6 +195,21 @@ const setConfig = async (name, value, check) => {
   ok(ob(lina.id).action_at === t0, 'une seule fois');
   ok(ob(sami.id).card_at === 0 && ob(sami.id).action_at === 0, 'sans action de la personne : rien d\'horodaté');
 
+  const kai = await signup('Kai Works', 'kai@test.example');
+  r = await kai.post('onboarding_create', { goal: 'projects', template: 'tasks', name: 'Kai board' });
+  const kcol = (await kai.get('board', { studio: r.studio_id })).cols.find((c) => c.principal);
+  await kai.post('card_create', { col_id: kcol.id, title: 'Work without step 3' });
+  ok(ob(kai.id).status === 'done' && ob(kai.id).first_action === 'own' && ob(kai.id).card_at > 0 && (await kai.get('me')).user.setup.status === 'done', 'sans l\'étape 3 : la première carte termine les premiers pas (plus de bannière)');
+  const arc = await signup('Arc Hive', 'arc@test.example');
+  r = await arc.post('onboarding_create', { goal: 'content', template: 'social', name: 'First try' });
+  const firstReq = ob(arc.id).request_id;
+  await arc.post('studio_archive', { id: r.studio_id, archived: true });
+  ok((await arc.get('onboarding')).onboarding.step === 2, 'Studio des premiers pas archivé : retour à l\'étape 2');
+  before = counts();
+  const r4 = await arc.post('onboarding_create', { goal: 'content', template: 'social', name: 'Second try' });
+  ok(r4.status === 200 && r4.studio_id !== r.studio_id && r4.reused === false && ob(arc.id).request_id !== firstReq && counts().studios === before.studios + 1, 'nouvelle création avec un nouvel identifiant (pas l\'ancien Studio archivé)');
+  ok((await arc.post('onboarding_finish', { action: 'studio' })).go === '/studio/' + r4.studio_id, 'et l\'étape 3 mène au nouveau Studio');
+
   step('7. Conseils : un à la fois, au bon endroit, seulement après des premiers pas terminés');
   r = await lina.get('onboarding', { where: 'studio', studio: S1 });
   ok(r.tip && r.tip.key === 'advanced', 'Studio : après une action, le conseil du Mode Avancé', r.tip);
@@ -197,9 +219,14 @@ const setConfig = async (name, value, check) => {
   r = await nour.get('onboarding', { where: 'studio', studio: ob(nour.id).studio_id });
   ok(r.tip && r.tip.key === 'first_card', 'avant la première carte : « Add your first idea »', r.tip);
   r = await nour.get('onboarding', { where: 'home' });
+  ok(r.tip && r.tip.key === 'ai' && /^Optional/.test(r.tip.text), 'accueil, cliente déjà invitée : seulement l\'assistant IA, présenté comme facultatif', r.tip);
+  const solo = await signup('Solo Agency', 'solo@test.example');
+  await solo.post('onboarding_create', { goal: 'clients', template: 'approval', name: 'Solo client' });
+  await solo.post('onboarding_finish', { action: 'idea' });
+  r = await solo.get('onboarding', { where: 'home' });
   ok(r.tip && r.tip.key === 'invite' && /client/.test(r.tip.text), 'accueil : inviter le client (objectif clients, seul dans le projet)', r.tip);
-  await nour.post('onboarding_tip', { dismiss: 'invite' });
-  ok((await nour.get('onboarding', { where: 'home' })).tip === null, 'écarté : il ne revient pas');
+  await solo.post('onboarding_tip', { dismiss: 'invite' });
+  ok((await solo.get('onboarding', { where: 'home' })).tip === null, 'écarté : il ne revient pas');
   await nour.post('onboarding_tip', { off: true });
   ok((await nour.get('onboarding', { where: 'studio', studio: ob(nour.id).studio_id })).tip === null, '« Hide tips » : plus aucun conseil');
 
@@ -294,8 +321,25 @@ const setConfig = async (name, value, check) => {
   await p.reload();
   await p.waitForSelector('form[data-form="ob-workspace"]');
   ok(await p.inputValue('form[data-form="ob-workspace"] input[name=name]') === 'Sunny Bakery' && /Social Media/.test(await p.locator('.ob-tpl:has(input:checked)').innerText()), 'rechargement : reprise à l\'étape 2 avec le nom et le modèle');
+  // Clavier : les flèches parcourent les modèles sans redessiner le formulaire (focus, saisie et « More options » gardés).
+  await p.click('.ob-more summary');
+  await p.focus('.ob-tpl input:checked');
+  await p.keyboard.press('ArrowDown');
+  await p.waitForTimeout(300);
+  ok(await p.evaluate(() => document.activeElement && document.activeElement.name === 'template' && document.activeElement.checked && document.activeElement.value !== 'social')
+    && await p.locator('.ob-more[open]').count() === 1 && await p.inputValue('form[data-form="ob-workspace"] input[name=name]') === 'Sunny Bakery', 'flèche bas : modèle suivant, focus et « More options » gardés');
+  await p.keyboard.press('ArrowUp');
+  ok(await until(async () => ob(yid).template === 'social'), 'flèche haut : retour au modèle recommandé, enregistré');
+  // Erreur réseau : la demande arrive au serveur mais la réponse se perd ; nouvel essai → un seul projet.
+  before = counts();
+  await p.route((u) => u.searchParams.get('action') === 'onboarding_create', async (route) => { await route.fetch(); await route.abort(); }, { times: 1 });
+  await p.click('form[data-form="ob-workspace"] button[type=submit]');
+  await p.waitForSelector('form[data-form="ob-workspace"] [data-error]:not([hidden])');
+  ok(/Connection lost/.test(await p.locator('form[data-form="ob-workspace"] [data-error]').innerText()) && await p.inputValue('form[data-form="ob-workspace"] input[name=name]') === 'Sunny Bakery' && counts().projects === before.projects + 1,
+    'réponse perdue : erreur affichée, saisie gardée (le serveur avait créé le projet)');
   await p.click('form[data-form="ob-workspace"] button[type=submit]');
   await p.waitForSelector('.ob-action.is-first');
+  ok(counts().projects === before.projects + 1 && await toast(p, /already created/), 'nouvel essai : le même espace, aucun doublon');
   ok(/Your workspace is ready/.test(await p.locator('.welcome-card h1').innerText()) && /Create an idea/.test(await p.locator('.ob-action.is-first').innerText()), 'étape 3 : espace prêt, première action recommandée');
   await p.click('.ob-action.is-first');
   await p.waitForSelector('.simple .slane');
@@ -357,8 +401,12 @@ const setConfig = async (name, value, check) => {
   await o.waitForSelector('form[data-form="ob-workspace"]');
   await o.fill('form[data-form="ob-workspace"] input[name=name]', 'Home renovation');
   before = counts();
+  await o.route((u) => u.searchParams.get('action') === 'onboarding_create', async (route) => { await route.fetch(); await route.abort(); }, { times: 1 });
+  await o.click('form[data-form="ob-workspace"] button[type=submit]');
+  await o.waitForSelector('form[data-form="ob-workspace"] [data-error]:not([hidden])');
   await o.click('form[data-form="ob-workspace"] button[type=submit]');
   await o.waitForSelector('.ob-action.is-first');
+  ok(counts().projects === before.projects + 1, 'assistant : réponse perdue puis nouvel essai → un seul projet');
   ok(counts().projects === before.projects + 1 && one(`SELECT COUNT(*) FROM onboarding WHERE uid = ${old.id}`) === 0, 'assistant : projet créé, aucun état de premiers pas');
   await o.click('[data-act="ob-finish"][data-action="studio"]');
   await o.waitForSelector('.level');
@@ -388,6 +436,8 @@ const setConfig = async (name, value, check) => {
   await ph.click('form[data-form="ob-workspace"] button[type=submit]');
   await ph.waitForSelector('.ob-action.is-first');
   ok(/Start your portfolio project/.test(await ph.locator('.ob-action.is-first').innerText()) && await overflow() <= 1, 'étape 3 sur téléphone : portfolio recommandé');
+  await ph.locator('.ob-action.is-first').tap();
+  ok(await until(async () => /studio\/\d+\/card\/\d+/.test(ph.url()) && await ph.locator('.drawer-card textarea.cp-title').count() === 1 && await ph.locator('.drawer-card textarea.cp-title').inputValue() === 'Choose the project to showcase'), 'téléphone : la première action s\'ouvre au toucher (carte du portfolio)', ph.url());
 
   await browser.close();
   ok(errors.length === 0, 'aucune erreur JavaScript', errors);

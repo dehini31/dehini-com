@@ -46,7 +46,7 @@ const ONBOARDING_CATEGORY_TEMPLATE = [
 const ONBOARDING_ACTIONS = [
     'idea' => ['label' => 'Create an idea', 'hint' => 'Write your first idea in the Ideas stage.', 'icon' => 'sparkles'],
     'plan' => ['label' => 'Plan content', 'hint' => 'See your content on the calendar and set publication dates.', 'icon' => 'calendar'],
-    'approval' => ['label' => 'Request an approval', 'hint' => 'Open an example card: invite your client, then ask for their approval.', 'icon' => 'shield'],
+    'approval' => ['label' => 'Request an approval', 'hint' => 'Invite your client to the Studio, then send them a card to approve.', 'icon' => 'shield'],
     'portfolio' => ['label' => 'Start your portfolio project', 'hint' => 'Choose the project you want to showcase first.', 'icon' => 'award'],
 ];
 /** Quelques cartes d'exemple seulement, jamais une liste à trier. */
@@ -113,7 +113,7 @@ function onboarding_choices(string $goal, string $category): array
  * Premières actions utiles, seulement celles que le serveur accepterait : la validation demande la fonction
  * « approvals » de la formule (Solo, Team) et une carte à envoyer ; le portfolio, le modèle de portfolio.
  */
-function onboarding_actions(string $goal, array $studio, string $template): array
+function onboarding_actions(string $goal, array $studio, string $template, int $uid): array
 {
     $sid = (int) $studio['id'];
     $keys = isset(ONBOARDING_GOALS[$goal]) ? ONBOARDING_GOALS[$goal]['actions'] : ['idea'];
@@ -123,7 +123,12 @@ function onboarding_actions(string $goal, array $studio, string $template): arra
         $url = null;
         if ($k === 'idea') $url = 'studio/' . $sid . '?first=idea';
         elseif ($k === 'plan') $url = 'studio/' . $sid . '/calendar';
-        elseif ($k === 'approval' && $first && plan_has(studio_account($sid), 'approvals')) $url = 'studio/' . $sid . '/card/' . $first . '?part=collab';
+        elseif ($k === 'approval' && $first && plan_has(studio_account($sid), 'approvals')) {
+            // Personne d'autre ne peut encore approuver : inviter le client d'abord (fenêtre Share du Studio).
+            $p = row('SELECT * FROM projects WHERE id = ?', [$studio['project_id']]);
+            $approvers = array_filter(studio_people($studio, $p), function (array $m, int $id) use ($uid): bool { return $id !== $uid && can((string) $m['role'], 'approve'); }, ARRAY_FILTER_USE_BOTH);
+            $url = $approvers ? 'studio/' . $sid . '/card/' . $first . '?part=collab' : 'studio/' . $sid . '?share=team';
+        }
         elseif ($k === 'portfolio' && $template === 'portfolio' && $first) $url = 'studio/' . $sid . '/card/' . $first;
         if ($url) $out[] = ['key' => $k, 'url' => $url] + ONBOARDING_ACTIONS[$k];
     }
@@ -140,7 +145,7 @@ function onboarding_view(array $u, ?array $row): array
         'goal' => (string) ($row['goal'] ?? ''), 'category' => (string) ($row['category'] ?? ''), 'template' => (string) ($row['template'] ?? ''),
         'draft' => $row ? jarr($row['draft']) : [],
         'studio' => $st ? ['id' => (int) $st['id'], 'name' => (string) $st['name'], 'project_id' => (int) $st['project_id'], 'project_name' => (string) $st['project_name']] : null,
-        'actions' => $st ? onboarding_actions((string) $row['goal'], $st, (string) $row['template']) : [],
+        'actions' => $st ? onboarding_actions((string) $row['goal'], $st, (string) $row['template'], (int) $u['id']) : [],
         // Reprise proposée (bannière de l'accueil) : premiers pas commencés, ni terminés ni passés.
         'resume' => $eligible && $status === 'active',
     ];
@@ -149,7 +154,10 @@ function onboarding_view(array $u, ?array $row): array
 function onboarding_brief(array $u): array
 {
     $row = onboarding_row((int) $u['id']);
-    return ['status' => $row ? (string) $row['status'] : 'none', 'eligible' => onboarding_eligible($u), 'step' => $row ? ((int) $row['studio_id'] > 0 ? 3 : (int) $row['step']) : 0];
+    $tips = $row ? jarr($row['tips']) : [];
+    return ['status' => $row ? (string) $row['status'] : 'none', 'eligible' => onboarding_eligible($u), 'step' => $row ? ((int) $row['studio_id'] > 0 ? 3 : (int) $row['step']) : 0,
+        // Conseils possibles (premiers pas terminés, pas masqués) : sinon l'application ne les demande même pas.
+        'tips' => $row && $row['status'] === 'done' && empty($tips['off'])];
 }
 
 /* -------------------------------------------------------------------- API */
@@ -158,13 +166,14 @@ function onboarding_brief(array $u): array
 function api_onboarding(array $b, array $u): array
 {
     $row = onboarding_row((int) $u['id']);
+    // Un conseil seulement (accueil, Studio) : rien d'autre à calculer.
+    if (isset($b['where'])) return ['tip' => $row ? onboarding_tip($u, $row, (string) $b['where'], int_in($b, 'studio')) : null];
     $view = onboarding_view($u, $row);
     $goals = [];
     foreach (ONBOARDING_GOALS as $k => $g) $goals[] = ['key' => $k, 'label' => $g['label'], 'hint' => $g['hint'], 'icon' => $g['icon']];
     $goal = is_string($b['goal'] ?? null) && isset(ONBOARDING_GOALS[$b['goal']]) ? (string) $b['goal'] : $view['goal'];
     $category = is_string($b['category'] ?? null) && isset(ONBOARDING_CATEGORIES[$b['category']]) ? (string) $b['category'] : $view['category'];
-    return ['onboarding' => $view, 'goals' => $goals, 'categories' => ONBOARDING_CATEGORIES, 'choices' => onboarding_choices($goal, $category),
-        'tip' => $row ? onboarding_tip($u, $row, (string) ($b['where'] ?? 'home'), int_in($b, 'studio')) : null];
+    return ['onboarding' => $view, 'goals' => $goals, 'categories' => ONBOARDING_CATEGORIES, 'choices' => onboarding_choices($goal, $category)];
 }
 /**
  * POST onboarding_save {start?, step?, goal?, category?, template?, draft?} : enregistre l'avancement (reprise). Passer
@@ -232,8 +241,8 @@ function api_onboarding_create(array $b, array $u): array
         $req = is_string($b['request_id'] ?? null) && preg_match('/^[A-Za-z0-9_-]{8,64}$/', $b['request_id']) ? (string) $b['request_id'] : '';
         if ($req === '') fail('This request is missing its identifier. Reload the page and try again.');
     } else {
-        $row = onboarding_ensure($uid);
-        $req = (string) $row['request_id'];
+        onboarding_ensure($uid);
+        $req = '';   // lu dans la transaction (voir plus bas)
     }
     // Paramètres du modèle ({{brand}}, {{client}}…) : tous remplis avec le nom du projet.
     $params = [];
@@ -242,6 +251,12 @@ function api_onboarding_create(array $b, array $u): array
         if (!$wizard) {
             $row = onboarding_row($uid);
             if ($row && ($st = onboarding_studio($row, $u))) return ['studio_id' => (int) $st['id'], 'project_id' => (int) $st['project_id'], 'reused' => true, 'template' => (string) $row['template']];
+            // Studio créé puis archivé, supprimé ou plus accessible : une nouvelle création, avec un nouvel identifiant.
+            if ((int) $row['studio_id'] > 0) {
+                $row['request_id'] = 'ob-' . bin2hex(random_bytes(12));
+                q('UPDATE onboarding SET request_id = ?, studio_id = 0, project_id = 0 WHERE uid = ?', [$row['request_id'], $uid]);
+            }
+            $req = (string) $row['request_id'];
         }
         $r = api_template_apply(['template' => $ref, 'project_name' => $name, 'company_id' => int_in($b, 'company_id'), 'name' => $b['studio_name'] ?? '',
             'start' => $b['start'] ?? null, 'timezone' => $b['timezone'] ?? null, 'examples' => !array_key_exists('examples', $b) || !empty($b['examples']),
@@ -260,9 +275,9 @@ function api_onboarding_create(array $b, array $u): array
         }
         return ['studio_id' => (int) $r['studio_id'], 'project_id' => (int) $r['project_id'], 'reused' => (bool) $r['reused'], 'template' => $ref];
     });
-    $st = row('SELECT s.id, s.name, s.project_id, p.name AS project_name FROM studios s JOIN projects p ON p.id = s.project_id WHERE s.id = ?', [$res['studio_id']]);
+    $st = row('SELECT s.*, p.name AS project_name FROM studios s JOIN projects p ON p.id = s.project_id WHERE s.id = ?', [$res['studio_id']]);
     $out = $res + ['studio' => ['id' => (int) $st['id'], 'name' => (string) $st['name'], 'project_id' => (int) $st['project_id'], 'project_name' => (string) $st['project_name']],
-        'actions' => onboarding_actions($wizard ? $goal : (string) (onboarding_row($uid)['goal'] ?? $goal), $st, $res['template'])];
+        'actions' => onboarding_actions($wizard ? $goal : (string) (onboarding_row($uid)['goal'] ?? $goal), $st, $res['template'], $uid)];
     if (!$wizard) $out['onboarding'] = onboarding_view($u, onboarding_row($uid));
     return $out;
 }
@@ -285,7 +300,7 @@ function api_onboarding_finish(array $b, array $u): array
     $go = 'studio/' . $st['id'];
     if ($key !== 'studio') {
         $found = null;
-        foreach (onboarding_actions((string) $row['goal'], $st, (string) $row['template']) as $a) if ($a['key'] === $key) $found = $a;
+        foreach (onboarding_actions((string) $row['goal'], $st, (string) $row['template'], $uid) as $a) if ($a['key'] === $key) $found = $a;
         if (!$found) fail('This first action is not available for your workspace.');
         $go = $found['url'];
     }
@@ -362,7 +377,11 @@ function onboarding_after(string $action, bool $post, ?array $u): void
     if (!$card && !in_array($action, ONBOARDING_MEANINGFUL, true)) return;
     try {
         $col = $card ? 'card_at' : 'action_at';
-        q("UPDATE onboarding SET $col = ? WHERE uid = ? AND $col = 0 AND project_at > 0", [time(), (int) $u['id']]);
+        $now = time();
+        q("UPDATE onboarding SET $col = ? WHERE uid = ? AND $col = 0 AND project_at > 0", [$now, (int) $u['id']]);
+        // La personne travaille déjà dans son espace (sans passer par l'étape 3) : les premiers pas sont terminés.
+        q("UPDATE onboarding SET status = 'done', first_action = CASE WHEN first_action = '' THEN 'own' ELSE first_action END, done_at = ?, updated = ? WHERE uid = ? AND status = 'active' AND project_at > 0",
+            [$now, $now, (int) $u['id']]);
     } catch (Throwable $e) {
         error_log('studioma onboarding: ' . $e->getMessage());
     }

@@ -104,6 +104,12 @@
   /** Lien reçu par email (« Gérer les invités », demande d'un invité) : la fenêtre de partage s'ouvre sur les invités. */
   function guestsFromQuery() {
     const q = SM.query();
+    // Première action des premiers pas « Request an approval » sans validateur : inviter le client d'abord.
+    if (q.get('share') === 'team' && B.data && can('manage')) {
+      history.replaceState(null, '', '#' + base());
+      SM.shareDialog({ studio_id: B.id }, { tab: 'team' });
+      return;
+    }
     if (!q.get('guests') || !B.data || !can('manage')) return;
     history.replaceState(null, '', '#' + base());
     SM.closeModals();
