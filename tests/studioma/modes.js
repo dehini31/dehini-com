@@ -383,8 +383,11 @@ const backdate = (c) => sql(`UPDATE users SET created = ${VIEWS_SINCE() - 3600} 
   step('14. Settings › Studio view');
   await yp.goto(A + '#/settings', { waitUntil: 'load' });
   await yp.waitForSelector('#studio-view');
+  // Un « Saved » d'une action précédente peut encore être affiché (3,8 s) : on l'enlève, puis on attend le nouveau et
+  // l'état enregistré sur le serveur (sinon la lecture peut passer avant l'enregistrement).
+  await yp.evaluate(() => document.querySelectorAll('.toast').forEach((t) => t.remove()));
   await yp.click('#studio-view label:has-text("Advanced")');
-  ok(await toast(yp, /Saved/) && (await yas.get('me')).user.settings.ui_mode === 'advanced', 'défaut du compte : Advanced');
+  ok(await toast(yp, /Saved/) && await until(async () => (await yas.get('me')).user.settings.ui_mode === 'advanced'), 'défaut du compte : Advanced');
   await yp.goto(A + '#/studio/' + Y1, { waitUntil: 'load' });
   await yp.waitForSelector('.levels .kcard');
   ok(await yp.locator('.mode-switch [data-mode="advanced"][aria-pressed="true"]').count() === 1, 'les Studios s\'ouvrent en Mode Avancé');
