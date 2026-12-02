@@ -29,6 +29,12 @@ const TEMPLATE_MAX = ['bytes' => 65536, 'levels' => 8, 'columns' => 12, 'cards' 
 const TEMPLATE_ROLES = ['', 'principal', 'final', 'done', 'cancelled'];
 const TEMPLATE_PRIORITIES = ['none' => 0, 'low' => 1, 'medium' => 2, 'high' => 3, 'urgent' => 4];
 
+/** Liste JSON (clés 0, 1, 2…) — comme array_is_list, qui n'existe qu'à partir de PHP 8.1. */
+function tpl_is_list(array $a): bool
+{
+    return $a === [] || array_keys($a) === range(0, count($a) - 1);
+}
+
 /* ---------------------------------------------------------- modèles officiels */
 
 /** Les trois modèles historiques (STUDIO_TEMPLATES, lib/studio.php) dans le format des définitions. */
@@ -52,10 +58,17 @@ function tpl_col(string $key, string $name, string $role, string $stage): array
     return ['key' => $key, 'name' => $name, 'role' => $role, 'stage' => $stage];
 }
 
-/** Huit modèles officiels : des flux complets, peu de cartes d'exemple (jamais d'échéance ni de responsable réels). */
+/**
+ * Huit modèles officiels : des flux complets, peu de cartes d'exemple (jamais d'échéance ni de responsable réels).
+ * Règle des relais : la colonne FINALE d'un niveau est le passage validé (« Approved », « Ready »…) ; une carte qui y
+ * arrive part aussitôt au niveau suivant si le relais est automatique. La relecture est donc toujours une colonne
+ * AVANT la finale. « Étape suivante » suit l'ordre des colonnes (lib/cardflow.php) : l'ordre est choisi pour elle.
+ */
 function template_library(): array
 {
-    $publish3 = [tpl_col('scheduled', '📅 Scheduled', 'principal', 'ready'), tpl_col('published', '✔️ Published', 'done', ''), tpl_col('cancelled', '🚫 Cancelled', 'cancelled', '')];
+    $publish3 = function (string $done = '✔️ Published'): array {
+        return [tpl_col('scheduled', '📅 Scheduled', 'principal', 'ready'), tpl_col('published', $done, 'done', ''), tpl_col('cancelled', '🚫 Cancelled', 'cancelled', '')];
+    };
     return [
         'social' => ['name' => 'Social Media Content Management', 'category' => 'social',
             'description' => 'Plan, create, review and publish posts, reels and stories across your platforms.',
@@ -64,10 +77,11 @@ function template_library(): array
             'params' => [['key' => 'brand', 'label' => 'Brand name', 'default' => 'our brand']],
             'levels' => [
                 ['key' => 'plan', 'name' => 'Plan', 'icon' => '💡', 'color' => 'iris', 'handoff' => 'auto', 'columns' => [
-                    tpl_col('ideas', '💡 Ideas', 'principal', 'ideas'), tpl_col('drafting', '✍️ Drafting', '', 'progress'), tpl_col('plan_review', '👀 Review', 'final', 'review')]],
+                    tpl_col('ideas', '💡 Ideas', 'principal', 'ideas'), tpl_col('drafting', '✍️ Drafting', '', 'progress'),
+                    tpl_col('plan_review', '👀 Review', '', 'review'), tpl_col('approved', '✅ Approved', 'final', 'progress')]],
                 ['key' => 'create', 'name' => 'Create', 'icon' => '🎨', 'color' => 'coral', 'handoff' => 'auto', 'columns' => [
-                    tpl_col('creating', '🎨 Creating', 'principal', 'progress'), tpl_col('ready', '✅ Ready', 'final', 'ready')]],
-                ['key' => 'publish', 'name' => 'Publish', 'icon' => '📣', 'color' => 'green', 'handoff' => 'off', 'columns' => $publish3],
+                    tpl_col('creating', '🎨 Creating', 'principal', 'progress'), tpl_col('final_check', '👀 Final check', '', 'review'), tpl_col('ready', '✅ Ready', 'final', 'ready')]],
+                ['key' => 'publish', 'name' => 'Publish', 'icon' => '📣', 'color' => 'green', 'handoff' => 'off', 'columns' => $publish3()],
             ],
             'cards' => [
                 ['title' => 'Post: introduce {{brand}}', 'column' => 'ideas', 'type' => 'post', 'brief' => 'Who we are, in one sentence and one strong visual.', 'checklist' => ['Write the caption', 'Choose the visual'], 'publish_in_days' => 3, 'publish_time' => '18:00', 'platforms' => ['instagram', 'facebook']],
@@ -82,7 +96,7 @@ function template_library(): array
             'levels' => [
                 ['key' => 'calendar', 'name' => 'Calendar', 'icon' => '📅', 'color' => 'blue', 'handoff' => 'off', 'columns' => [
                     tpl_col('backlog', '💡 Backlog', 'principal', 'ideas'), tpl_col('production', '✍️ In production', '', 'progress'),
-                    tpl_col('scheduled', '📅 Scheduled', '', 'ready'), tpl_col('published', '✔️ Published', 'done', '')]],
+                    tpl_col('review', '👀 Review', '', 'review'), tpl_col('scheduled', '📅 Scheduled', '', 'ready'), tpl_col('published', '✔️ Published', 'done', '')]],
             ],
             'cards' => [
                 ['title' => 'Post — week {{n}}', 'column' => 'backlog', 'type' => 'post', 'publish_in_days' => 1, 'publish_time' => '18:00', 'repeat' => ['every_days' => 7, 'times' => 4]],
@@ -96,11 +110,11 @@ function template_library(): array
             'params' => [['key' => 'product', 'label' => 'Product or collection', 'default' => 'new collection']],
             'levels' => [
                 ['key' => 'plan', 'name' => 'Plan', 'icon' => '🛍️', 'color' => 'amber', 'handoff' => 'auto', 'columns' => [
-                    tpl_col('ideas', '💡 Ideas', 'principal', 'ideas'), tpl_col('briefs', '📝 Product briefs', 'final', 'progress')]],
+                    tpl_col('ideas', '💡 Ideas', 'principal', 'ideas'), tpl_col('briefs', '📝 Product brief', '', 'progress'), tpl_col('brief_ok', '✅ Brief approved', 'final', 'progress')]],
                 ['key' => 'produce', 'name' => 'Produce', 'icon' => '📸', 'color' => 'coral', 'handoff' => 'auto', 'columns' => [
-                    tpl_col('shooting', '📸 Shooting', 'principal', 'progress'), tpl_col('editing', '✂️ Editing', '', 'progress'), tpl_col('ready', '✅ Ready', 'final', 'ready')]],
-                ['key' => 'sell', 'name' => 'Sell', 'icon' => '🚀', 'color' => 'green', 'handoff' => 'off', 'columns' => [
-                    tpl_col('scheduled', '📅 Scheduled', 'principal', 'ready'), tpl_col('live', '✔️ Live', 'done', ''), tpl_col('cancelled', '🚫 Cancelled', 'cancelled', '')]],
+                    tpl_col('shooting', '📸 Shooting', 'principal', 'progress'), tpl_col('editing', '✂️ Editing', '', 'progress'),
+                    tpl_col('review', '👀 Review', '', 'review'), tpl_col('ready', '✅ Ready', 'final', 'ready')]],
+                ['key' => 'sell', 'name' => 'Sell', 'icon' => '🚀', 'color' => 'green', 'handoff' => 'off', 'columns' => $publish3('✔️ Live')],
             ],
             'cards' => [
                 ['title' => 'Launch post — {{product}}', 'column' => 'ideas', 'type' => 'post', 'publish_in_days' => 7, 'publish_time' => '18:00', 'checklist' => ['Product photos', 'Price and link', 'Caption']],
@@ -114,11 +128,16 @@ function template_library(): array
             'studio' => ['name' => 'Content for {{client}}', 'view' => 'simple'],
             'params' => [['key' => 'client', 'label' => 'Client name', 'default' => 'the client']],
             'levels' => [
+                // Relais manuel : l'équipe envoie elle-même au client (bouton « Send to Client approval »).
                 ['key' => 'production', 'name' => 'Production', 'icon' => '✍️', 'color' => 'iris', 'handoff' => 'manual', 'columns' => [
-                    tpl_col('ideas', '💡 Ideas', 'principal', 'ideas'), tpl_col('drafting', '✍️ Drafting', '', 'progress'), tpl_col('internal', '👀 Internal review', 'final', 'review')]],
+                    tpl_col('ideas', '💡 Ideas', 'principal', 'ideas'), tpl_col('drafting', '✍️ Drafting', '', 'progress'),
+                    tpl_col('internal', '👀 Internal review', '', 'review'), tpl_col('to_client', '📨 Ready for the client', 'final', 'review')]],
+                // « Changes requested » avant « Waiting » : depuis l'attente, l'étape suivante est « Approved » ; après
+                // les corrections, c'est de nouveau l'attente du client.
                 ['key' => 'client', 'name' => 'Client approval', 'icon' => '🤝', 'color' => 'teal', 'handoff' => 'auto', 'columns' => [
-                    tpl_col('waiting', '⏳ Waiting for client', 'principal', 'review'), tpl_col('changes', '🔁 Changes requested', '', 'progress'), tpl_col('approved', '✅ Approved', 'final', 'ready')]],
-                ['key' => 'publication', 'name' => 'Publication', 'icon' => '📣', 'color' => 'green', 'handoff' => 'off', 'columns' => $publish3],
+                    tpl_col('changes', '🔁 Changes requested', '', 'progress'), tpl_col('waiting', '⏳ Waiting for client', 'principal', 'review'),
+                    tpl_col('approved', '✅ Approved', 'final', 'ready')]],
+                ['key' => 'publication', 'name' => 'Publication', 'icon' => '📣', 'color' => 'green', 'handoff' => 'off', 'columns' => $publish3()],
             ],
             'cards' => [
                 ['title' => 'Post for {{client}}: product highlight', 'column' => 'drafting', 'type' => 'post', 'checklist' => ['Draft the caption', 'Prepare the visual', 'Request client approval']],
@@ -131,9 +150,11 @@ function template_library(): array
             'params' => [['key' => 'campaign', 'label' => 'Campaign name', 'default' => 'spring campaign']],
             'levels' => [
                 ['key' => 'strategy', 'name' => 'Strategy', 'icon' => '🎯', 'color' => 'iris', 'handoff' => 'auto', 'columns' => [
-                    tpl_col('brief', '📝 Brief', 'principal', 'ideas'), tpl_col('planning', '🗺️ Planning', '', 'progress'), tpl_col('plan_ok', '✅ Plan approved', 'final', 'review')]],
+                    tpl_col('brief', '📝 Brief', 'principal', 'ideas'), tpl_col('planning', '🗺️ Planning', '', 'progress'),
+                    tpl_col('plan_review', '👀 Plan review', '', 'review'), tpl_col('plan_ok', '✅ Plan approved', 'final', 'progress')]],
                 ['key' => 'execution', 'name' => 'Execution', 'icon' => '⚙️', 'color' => 'coral', 'handoff' => 'auto', 'columns' => [
-                    tpl_col('todo', '📥 To do', 'principal', 'progress'), tpl_col('doing', '🛠️ In progress', '', 'progress'), tpl_col('review', '👀 Review', '', 'review'), tpl_col('launch_ready', '✅ Ready to launch', 'final', 'ready')]],
+                    tpl_col('todo', '📥 To do', 'principal', 'progress'), tpl_col('doing', '🛠️ In progress', '', 'progress'),
+                    tpl_col('review', '👀 Review', '', 'review'), tpl_col('launch_ready', '✅ Ready to launch', 'final', 'ready')]],
                 ['key' => 'launch', 'name' => 'Launch & results', 'icon' => '🚀', 'color' => 'green', 'handoff' => 'off', 'columns' => [
                     tpl_col('live', '📣 Live', 'principal', 'ready'), tpl_col('done', '✔️ Done & reported', 'done', ''), tpl_col('cancelled', '🚫 Cancelled', 'cancelled', '')]],
             ],
@@ -150,9 +171,11 @@ function template_library(): array
             'params' => [['key' => 'topic', 'label' => 'Video topic', 'default' => 'how it is made']],
             'levels' => [
                 ['key' => 'pre', 'name' => 'Pre-production', 'icon' => '📝', 'color' => 'iris', 'handoff' => 'auto', 'columns' => [
-                    tpl_col('ideas', '💡 Ideas', 'principal', 'ideas'), tpl_col('script', '✍️ Script', '', 'progress'), tpl_col('storyboard', '🎞️ Storyboard', '', 'progress'), tpl_col('script_ok', '✅ Script approved', 'final', 'review')]],
+                    tpl_col('ideas', '💡 Ideas', 'principal', 'ideas'), tpl_col('script', '✍️ Script', '', 'progress'), tpl_col('storyboard', '🎞️ Storyboard', '', 'progress'),
+                    tpl_col('script_review', '👀 Script review', '', 'review'), tpl_col('script_ok', '✅ Script approved', 'final', 'progress')]],
                 ['key' => 'prod', 'name' => 'Production', 'icon' => '🎬', 'color' => 'coral', 'handoff' => 'auto', 'columns' => [
-                    tpl_col('shooting', '🎥 Shooting', 'principal', 'progress'), tpl_col('editing', '✂️ Editing', '', 'progress'), tpl_col('review', '👀 Review', '', 'review'), tpl_col('final_cut', '✅ Final cut', 'final', 'ready')]],
+                    tpl_col('shooting', '🎥 Shooting', 'principal', 'progress'), tpl_col('editing', '✂️ Editing', '', 'progress'),
+                    tpl_col('review', '👀 Review', '', 'review'), tpl_col('final_cut', '✅ Final cut', 'final', 'ready')]],
                 ['key' => 'dist', 'name' => 'Distribution', 'icon' => '📣', 'color' => 'green', 'handoff' => 'off', 'columns' => [
                     tpl_col('to_publish', '🚀 Ready to publish', 'principal', 'ready'), tpl_col('published', '✔️ Published', 'done', ''), tpl_col('cancelled', '🚫 Cancelled', 'cancelled', '')]],
             ],
@@ -218,7 +241,7 @@ function template_validate($input): array
         $input = json_decode($input, true);
         if (!is_array($input)) return ['ok' => false, 'errors' => ['The definition is not valid JSON.'], 'warnings' => [], 'definition' => null];
     }
-    if (!is_array($input) || array_is_list($input)) return ['ok' => false, 'errors' => ['The definition must be a JSON object.'], 'warnings' => [], 'definition' => null];
+    if (!is_array($input) || tpl_is_list($input)) return ['ok' => false, 'errors' => ['The definition must be a JSON object.'], 'warnings' => [], 'definition' => null];
     if (strlen((string) json_encode($input)) > TEMPLATE_MAX['bytes']) return ['ok' => false, 'errors' => ['The definition is too large (64 KB at most).'], 'warnings' => [], 'definition' => null];
 
     $str = function ($v, string $path, int $max, bool $required, bool $multi = false) use (&$err): string {
@@ -248,12 +271,12 @@ function template_validate($input): array
     };
     $list = function ($v, string $path) use (&$err): array {
         if ($v === null) return [];
-        if (!is_array($v) || !array_is_list($v)) { $err[] = "$path: must be a list."; return []; }
+        if (!is_array($v) || !tpl_is_list($v)) { $err[] = "$path: must be a list."; return []; }
         return $v;
     };
     $obj = function ($v, string $path) use (&$err): array {
         if ($v === null) return [];
-        if (!is_array($v) || ($v !== [] && array_is_list($v))) { $err[] = "$path: must be an object."; return []; }
+        if (!is_array($v) || ($v !== [] && tpl_is_list($v))) { $err[] = "$path: must be an object."; return []; }
         return $v;
     };
     $known = function (array $o, array $keys, string $path) use (&$warn): void {
@@ -323,6 +346,11 @@ function template_validate($input): array
             if (in_array($role, ['done', 'cancelled'], true)) $stage = '';
             $level['columns'][] = ['key' => $ck, 'name' => $str($c['name'] ?? null, "$cp.name", 60, true), 'role' => $role, 'stage' => $stage];
         }
+        // Relais : la colonne finale est le passage validé ; une carte qui y arrive quitte le niveau (relais automatique).
+        $roles = array_column($level['columns'], 'role');
+        $fi = array_search('final', $roles, true);
+        if ($fi !== false && $level['handoff'] === 'auto' && $level['columns'][$fi]['stage'] === 'review') $warn[] = "$path: with an automatic handoff, a card reaching the final column leaves the level at once — put the review column before the final one.";
+        if ($fi !== false) foreach (array_slice($level['columns'], $fi + 1) as $after) if (!in_array($after['role'], ['done', 'cancelled'], true)) { $warn[] = "$path: columns after the final column are skipped by the handoff."; break; }
         if ($principal > 1) $err[] = "$path.columns: one principal column at most.";
         if ($final > 1) $err[] = "$path.columns: one final column at most.";
         // Sans colonne principale : la première colonne active le devient (comme level_fix_principal).
@@ -513,6 +541,7 @@ function template_build(array $def, int $projectId, string $name, array $u, arra
             $colIds[$c['key']] = $cid;
             if ($c['role'] === 'final') q('UPDATE levels SET handoff_col = ? WHERE id = ?', [$cid, $lid]);
         }
+        level_fix_principal($lid);   // niveau d'une seule colonne (finale) : elle reçoit aussi les cartes
     }
     // Relais vers un niveau choisi : les clés de la définition deviennent les nouveaux identifiants.
     foreach ($def['levels'] as $l) if ($l['handoff_to'] !== '') q('UPDATE levels SET handoff_level = ? WHERE id = ?', [$levelIds[$l['handoff_to']], $levelIds[$l['key']]]);
@@ -567,7 +596,10 @@ function template_resolve(array $b, array $u): array
     $ref = is_string($b['template'] ?? null) ? (string) $b['template'] : (isset($b['template_id']) ? 'p' . int_in($b, 'template_id') : '');
     if (preg_match('/^p(\d+)$/', $ref, $m)) {
         $t = own_template((int) $m[1], $u);
-        return [jarr($t['definition']), (string) $t['name'], $ref, $t];
+        // Une seule chaîne : la définition enregistrée repasse par la validation avant tout usage.
+        $v = template_validate(jarr($t['definition']));
+        if (!$v['ok']) fail('This template needs to be fixed before it can be used: ' . implode(' ', array_slice($v['errors'], 0, 3)), 409, 'invalid');
+        return [$v['definition'], (string) $t['name'], $ref, $t];
     }
     $all = template_official();
     if (!isset($all[$ref])) not_found('This template');
@@ -636,6 +668,7 @@ function api_template_save(array $b, array $u): array
         $t = own_template($id, $u);
         $version = (int) $t['version'] + 1;
         $data += ['version' => $version, 'status' => $approve ? 'ready' : 'draft', 'approved_version' => $approve ? $version : (int) $t['approved_version']];
+        if ($source === 'ai') $data['source'] = 'ai';   // la relecture dira qu'un assistant a écrit cette version
         $sets = implode(', ', array_map(function (string $k): string { return "$k = ?"; }, array_keys($data)));
         q("UPDATE templates SET $sets WHERE id = ?", array_merge(array_values($data), [$id]));
     } else {
@@ -726,6 +759,9 @@ function api_studio_template_save(array $b, array $u, bool $approve = true): arr
         unset($levels[$i]['lid'], $levels[$i]['handoff_level']);
     }
     $cards = [];
+    // Titres et check-lists de cartes : contenu du projet. Seul son propriétaire peut les emporter dans ses modèles
+    // (un responsable ou son assistant enregistre la structure seulement).
+    if (!empty($b['examples']) && !can((string) $s['role'], 'own')) forbidden('Only the project owner can include example cards. Save the structure only.');
     if (!empty($b['examples'])) {
         foreach (rows('SELECT c.id, c.title, c.ctype, c.col_id FROM cards c JOIN cols co ON co.id = c.col_id WHERE c.studio_id = ? AND c.archived = 0 AND co.archived = 0 ORDER BY co.pos, c.pos, c.id LIMIT 12', [$sid]) as $c) {
             if (!isset($keys[(int) $c['col_id']])) continue;

@@ -184,7 +184,7 @@
   };
 
   /* ------------------------------------------------ Studio → modèle personnel */
-  SM.studioTemplateDialog = async (studioId) => {
+  SM.studioTemplateDialog = async (studioId, owner) => {
     await load();
     SM.modal(html`${SM.modalHead('Save as template', 'Reuse this Studio\'s workflow to start new Studios. The template is private to you.')}
       <form class="modal-body stack" data-form="studio-template">
@@ -192,7 +192,7 @@
         <div class="field-row"><label class="field"><span>Template name</span><input class="input" name="name" maxlength="80" required placeholder="e.g. Weekly reels workflow" autofocus></label>
           <label class="field"><span>Category</span><select class="input" name="category">${Object.entries(lib.categories).map(([k, l]) => html`<option value="${k}" ${k === 'other' ? 'selected' : ''}>${l}</option>`)}</select></label></div>
         <label class="field"><span>Description <em>optional</em></span><textarea class="input" name="description" rows="2" maxlength="600"></textarea></label>
-        <label class="check"><input type="checkbox" name="examples"><span>Include card titles, types and checklists as examples</span></label>
+        ${owner ? html`<label class="check"><input type="checkbox" name="examples"><span>Include card titles, types and checklists as examples</span></label>` : ''}
         <p class="notice">${icon('lock')}<span>Saved: levels, columns, handoffs, Simple Mode stages and the Studio's display mode. <b>Never saved:</b> the Studio's name, card descriptions, scripts, captions, comments, files, links, people, dates and approvals.</span></p>
         <p class="form-error" data-error hidden></p>
         <footer class="modal-foot"><button type="button" class="btn btn-ghost" data-act="modal-close">Cancel</button><button type="submit" class="btn btn-primary">Save template</button></footer>

@@ -433,6 +433,8 @@ function account_destroy(int $uid, bool $self = true): void
         }
         q('UPDATE cards SET assignee = 0 WHERE assignee = ?', [$uid]);
         q('DELETE FROM card_members WHERE uid = ?', [$uid]);
+        q('DELETE FROM templates WHERE owner_uid = ?', [$uid]);   // modèles personnels (lib/templates.php)
+        q('DELETE FROM template_runs WHERE uid = ?', [$uid]);
         foreach (rows("SELECT * FROM files WHERE uid = ? AND scope <> 'studio'", [$uid]) as $f) file_delete($f);
         // Projets partagés qui restent : un autre propriétaire en devient le compte titulaire (sa formule s'applique).
         q("UPDATE projects SET owner_uid = COALESCE((SELECT m.uid FROM project_members m WHERE m.project_id = projects.id AND m.role = 'owner' AND m.uid <> ? ORDER BY m.created LIMIT 1), owner_uid) WHERE owner_uid = ?", [$uid, $uid]);

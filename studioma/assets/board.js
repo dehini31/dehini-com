@@ -657,7 +657,7 @@
       { label: 'Archive', hint: 'Archived cards, columns and levels', icon: 'archive', act: () => archiveDialog() },
       can('work') ? { label: 'Create a case study', hint: 'Showcase published work on your profile', icon: 'award', act: () => caseDialog() } : null,
       can('manage') ? { sep: true } : null,
-      can('manage') ? { label: 'Save as template…', hint: 'Reuse this workflow for new Studios', icon: 'layers', act: () => SM.studioTemplateDialog(B.id) } : null,
+      can('manage') ? { label: 'Save as template…', hint: 'Reuse this workflow for new Studios', icon: 'layers', act: () => SM.studioTemplateDialog(B.id, can('own')) } : null,
       can('manage') ? { label: 'Studio settings', icon: 'settings', act: () => settingsDialog() } : null,
       can('manage') ? { label: s.archived ? 'Restore Studio' : 'Archive Studio', icon: s.archived ? 'restore' : 'archive', act: async () => { if (await B.run('studio_archive', { id: B.id, archived: !s.archived })) { SM.dropWorkspace(); SM.toast(s.archived ? 'Studio restored' : 'Studio archived'); } } } : null,
       can('manage') ? { label: 'Delete Studio…', icon: 'trash', danger: true, act: async () => {

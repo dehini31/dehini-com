@@ -96,7 +96,7 @@ const counts = () => ({ studios: one('SELECT COUNT(*) FROM studios'), projects: 
   for (const k of keys) {
     const g = await amel.get('template_get', { template: k });
     const v = await amel.post('template_validate', { definition: g.template.definition });
-    ok(g.status === 200 && v.valid === true && v.errors.length === 0 && JSON.stringify(v.definition) === JSON.stringify(g.template.definition), 'définition officielle « ' + k + ' » : valide et déjà normalisée', v.errors);
+    ok(g.status === 200 && v.valid === true && v.errors.length === 0 && v.warnings.length === 0 && JSON.stringify(v.definition) === JSON.stringify(g.template.definition), 'définition officielle « ' + k + ' » : valide, sans alerte, déjà normalisée', [v.errors, v.warnings]);
   }
   const tasksDef = (await amel.get('template_get', { template: 'tasks' })).template.definition;
   ok(tasksDef.cards.length <= 2 && tasksDef.levels.length === 1, 'General Task Management : configurable, sans contenu d\'exemple superflu');
@@ -119,7 +119,7 @@ const counts = () => ({ studios: one('SELECT COUNT(*) FROM studios'), projects: 
   const pv = r.preview;
   ok(r.status === 200 && JSON.stringify(counts()) === JSON.stringify(before), 'aucune écriture');
   ok(pv.name === 'Social media — Acme <b>' && pv.view === 'simple' && pv.mapped === true && pv.levels.length === 3 && pv.start === '2027-01-04' && pv.timezone === 'Europe/Paris', 'nom avec le paramètre (texte brut), affichage Simple, étapes complètes', pv);
-  ok(pv.levels[0].final === '👀 Review' && pv.levels[0].to === 'Create' && pv.levels[0].handoff === 'auto' && pv.levels[2].handoff === 'off', 'relais : Plan → Create (auto), Publish sans relais');
+  ok(pv.levels[0].final === '✅ Approved' && pv.levels[0].to === 'Create' && pv.levels[0].handoff === 'auto' && pv.levels[2].handoff === 'off', 'relais : Plan → Create (auto), Publish sans relais');
   const intro = pv.cards.find((c) => /introduce/.test(c.title));
   ok(intro && intro.title === 'Post: introduce Acme <b>' && intro.publish_at === '2027-01-07T18:00' && intro.column === '💡 Ideas' && intro.checklist === 2, 'carte d\'exemple : titre, date de publication à J+3 18:00, colonne, check-list', intro);
   r = await amel.post('template_preview', { template: 'calendar', start: '2027-02-01', timezone: 'Not/AZone' });
@@ -138,7 +138,7 @@ const counts = () => ({ studios: one('SELECT COUNT(*) FROM studios'), projects: 
   ok(r.status === 200 && S1 > 0 && r.project_id === P1 && r.reused === false && r.request_id === REQ, 'Studio créé', r);
   const b1 = await amel.get('board', { studio: S1 });
   ok(b1.studio.name === 'Social media — Acme' && b1.levels.map((l) => l.name).join() === 'Plan,Create,Publish' && b1.view.mode === 'simple', 'nom, niveaux, Mode Simple', b1.view);
-  ok(JSON.stringify(shape(S1)[0]) === JSON.stringify(['Plan', '💡', 'iris', 'auto', [['💡 Ideas', 1, 0, '', 'ideas'], ['✍️ Drafting', 0, 0, '', 'progress'], ['👀 Review', 0, 1, '', 'review']]]), 'colonnes, principale, finale (relais) et étapes', shape(S1)[0]);
+  ok(JSON.stringify(shape(S1)[0]) === JSON.stringify(['Plan', '💡', 'iris', 'auto', [['💡 Ideas', 1, 0, '', 'ideas'], ['✍️ Drafting', 0, 0, '', 'progress'], ['👀 Review', 0, 0, '', 'review'], ['✅ Approved', 0, 1, '', 'progress']]]), 'colonnes, principale, finale (relais après la relecture) et étapes', shape(S1)[0]);
   ok(JSON.stringify(shape(S1)[2][4]) === JSON.stringify([['📅 Scheduled', 1, 0, '', 'ready'], ['✔️ Published', 0, 0, 'done', ''], ['🚫 Cancelled', 0, 0, 'cancelled', '']]), 'Done et Cancelled du dernier niveau');
   const cards1 = all(`SELECT * FROM cards WHERE studio_id = ${S1} ORDER BY id`);
   ok(cards1.length === 4 && cards1.every((c) => c.sample === 1 && c.assignee === 0 && c.created_by === amel.id), '4 cartes d\'exemple marquées, sans responsable');
@@ -166,6 +166,48 @@ const counts = () => ({ studios: one('SELECT COUNT(*) FROM studios'), projects: 
   ok(r.status === 200 && r.project_id !== P1 && one(`SELECT name FROM projects WHERE id = ${r.project_id}`) === 'Spring launch' && one(`SELECT role FROM project_members WHERE project_id = ${r.project_id} AND uid = ${amel.id}`) === 'owner'
     && one(`SELECT view_mode FROM studios WHERE id = ${r.studio_id}`) === 'advanced', 'nouveau projet créé avec le Studio (propriétaire, affichage Avancé du modèle)');
   ok((await amel.post('template_apply', { template: 'social', request_id: rid() })).status === 400, 'ni projet ni nom de projet : refusé');
+
+  step('5 bis. Chaque modèle officiel se parcourt : relecture avant la colonne finale, relais au bon moment');
+  for (const k of ['content', 'kanban', 'social', 'calendar', 'ecommerce', 'approval', 'campaign', 'video', 'portfolio', 'tasks']) {
+    const sid = (await amel.post('template_apply', { template: k, project_id: P1, examples: false, request_id: rid() })).studio_id;
+    const levels = all(`SELECT * FROM levels WHERE studio_id = ${sid} ORDER BY pos, id`);
+    const colsOf = (lid) => all(`SELECT * FROM cols WHERE level_id = ${lid} AND kind <> 'cancelled' ORDER BY pos, id`);
+    const where = (id) => one(`SELECT col_id FROM cards WHERE id = ${id}`);
+    const wid = (await amel.post('card_create', { col_id: colsOf(levels[0].id).find((c) => c.principal).id, title: 'Walk ' + k })).card.id;
+    const trail = [];
+    let walked = true;
+    for (let i = 0; i < levels.length && walked; i++) {
+      const L = levels[i];
+      const cs = colsOf(L.id);
+      const fi = cs.findIndex((c) => c.id === L.handoff_col);
+      // Relais automatique : la relecture vient AVANT la colonne finale (sinon la carte la sauterait).
+      if (fi >= 0 && L.handoff === 'auto' && cs[fi].stage === 'review') walked = false;
+      const from = cs.findIndex((c) => c.id === where(wid));
+      if (from < 0) { walked = false; break; }
+      for (const c of cs.slice(from + 1)) {
+        await amel.post('card_move', { id: wid, col_id: c.id, index: 0 });
+        const next = levels[i + 1] ? colsOf(levels[i + 1].id).find((x) => x.principal) : null;
+        if (c.id === L.handoff_col && next && L.handoff === 'manual') {
+          trail.push(c.name + ' (wait)');
+          if (where(wid) !== c.id) walked = false;
+          await amel.post('card_handoff', { id: wid });
+        }
+        if (c.id === L.handoff_col && next && L.handoff !== 'off') { if (where(wid) !== next.id) walked = false; trail.push('→ ' + next.name); break; }
+        if (where(wid) !== c.id) walked = false;
+        trail.push(c.name);
+        if (c.kind === 'done') break;
+      }
+    }
+    ok(walked && one(`SELECT co.kind FROM cards c JOIN cols co ON co.id = c.col_id WHERE c.id = ${wid}`) === 'done', 'modèle « ' + k + ' » : une carte va du début à « done » ; relais au bon moment', trail);
+    if (k === 'approval') {
+      const L2 = colsOf(levels[1].id);
+      const c2 = (await amel.post('card_create', { col_id: L2.find((c) => c.principal).id, title: 'Waiting card' })).card.id;
+      const nx = (await amel.get('board', { studio: sid })).cards.find((c) => c.id === c2).next;
+      ok(nx && nx.col === L2.find((c) => c.name.includes('Approved')).id, 'approbation client : depuis « Waiting for client », l\'étape suivante est « Approved »', nx);
+    }
+  }
+  r = await amel.post('template_validate', { definition: { name: 'Skips review', levels: [{ name: 'L', handoff: 'auto', columns: [{ name: 'A' }, { name: 'Review', role: 'final', stage: 'review' }, { name: 'After' }] }, { name: 'M', columns: [{ name: 'B' }] }] } });
+  ok(r.valid && r.warnings.some((w) => /review column before the final/.test(w)) && r.warnings.some((w) => /after the final column/.test(w)), 'définition d\'assistant : relecture en colonne finale ou colonnes après la finale signalées', r.warnings);
 
   step('6. Définitions invalides : refusées proprement, jamais une erreur du serveur');
   const base = (await amel.get('template_get', { template: 'tasks' })).template.definition;
@@ -288,6 +330,22 @@ const counts = () => ({ studios: one('SELECT COUNT(*) FROM studios'), projects: 
   r = await amel.post('studio_template_save', { studio: r.studio_id, name: 'Hop again' });
   ok(JSON.parse(one(`SELECT definition FROM templates WHERE id = ${r.template.id}`)).levels[0].handoff_to === 'l' + lh[2].id, 'Studio → modèle : le relais choisi est gardé');
   ok((await amel.post('template_delete', { id: r.template.id })).status === 200 && one(`SELECT COUNT(*) FROM templates WHERE id = ${r.template.id}`) === 0, 'modèle supprimé');
+  // Niveau d'une seule colonne, à la fois arrivée et colonne finale : rien ne se perd à l'aller-retour.
+  const solo = { name: 'Solo column', levels: [{ key: 'a', name: 'A', columns: [{ key: 'only', name: 'Only', role: 'final' }] }, { key: 'b', name: 'B', columns: [{ key: 'b1', name: 'B1' }, { key: 'b2', name: 'Done', role: 'done' }] }] };
+  const TS = (await amel.post('template_save', { definition: solo, approve: true })).template.id;
+  const SS = (await amel.post('template_apply', { template: 'p' + TS, project_id: P1, request_id: rid() })).studio_id;
+  const la = all(`SELECT * FROM levels WHERE studio_id = ${SS} ORDER BY pos`)[0];
+  const onlyCol = all(`SELECT * FROM cols WHERE level_id = ${la.id}`)[0];
+  ok(onlyCol.principal === 1 && la.handoff_col === onlyCol.id, 'colonne unique : elle reçoit les cartes et les passe au niveau suivant');
+  r = await amel.post('studio_template_save', { studio: SS, name: 'Solo again' });
+  const SS2 = (await amel.post('template_apply', { template: 'p' + r.template.id, project_id: P1, request_id: rid() })).studio_id;
+  ok(JSON.stringify(shape(SS2)) === JSON.stringify(shape(SS)), 'Studio → modèle → Studio : même structure', [shape(SS), shape(SS2)]);
+  // Un responsable (pas propriétaire) enregistre la structure, jamais les cartes du projet.
+  const mona = await signup('Mona Manager', 'mona@test.example');
+  await invite(amel, P1, mona, 'manager');
+  r = await mona.post('studio_template_save', { studio: S1, name: 'Mona copy', examples: true });
+  const r2 = await mona.post('studio_template_save', { studio: S1, name: 'Mona structure' });
+  ok(r.status === 403 && r2.status === 200 && JSON.parse(one(`SELECT definition FROM templates WHERE id = ${r2.template.id}`)).cards.length === 0, 'responsable : la structure oui, les cartes d\'exemple du projet non (propriétaire seulement)');
 
   step('10. Parcours : les cartes d\'exemple ne rapportent rien tant qu\'on ne les modifie pas');
   await amel.get('journey');
@@ -299,6 +357,10 @@ const counts = () => ({ studios: one('SELECT COUNT(*) FROM studios'), projects: 
   ok(one(`SELECT COUNT(*) FROM xp_transactions WHERE ikey = 'card:${sampleIds[0]}'`) === 1, 'elle compte désormais pour le parcours');
   await amel.post('check_save', { card_id: sampleIds[1], text: 'My own step' });
   ok(one(`SELECT sample FROM cards WHERE id = ${sampleIds[1]}`) === 0, 'check-list modifiée : vraie carte aussi');
+  const reel = one(`SELECT id FROM cards WHERE studio_id = ${S1} AND sample = 1 ORDER BY id LIMIT 1`);
+  const dup = (await amel.post('card_duplicate', { id: reel })).id;
+  await amel.get('journey');
+  ok(dup > 0 && one(`SELECT sample FROM cards WHERE id = ${dup}`) === 1 && one(`SELECT COUNT(*) FROM xp_transactions WHERE ikey = 'card:${dup}'`) === 0, 'copie d\'une carte d\'exemple : reste un exemple, sans XP');
   ok(one(`SELECT COUNT(*) FROM xp_transactions WHERE ikey LIKE 'card:%' AND ikey IN (SELECT 'card:' || id FROM cards WHERE sample = 1)`) === 0, 'aucune carte d\'exemple n\'a d\'XP');
 
   step('11. Formule appliquée : l\'aperçu prévient, la création est refusée, rien n\'est créé');
@@ -360,16 +422,33 @@ const counts = () => ({ studios: one('SELECT COUNT(*) FROM studios'), projects: 
   ok(!t.error && t.data.studio_id > 0 && t.data.already_created === false && t.data.studio && /studio\//.test(t.data.url), 'approuvé dans l\'application : appliqué par l\'assistant', t.text && t.text.slice(0, 200));
   const t2 = await tool(AT, 'apply_template', { template: 'p' + TA, project_id: P1, request_id: MREQ });
   ok(!t2.error && t2.data.studio_id === t.data.studio_id && t2.data.already_created === true, 'même request_id : le même Studio');
+  const verTA = one(`SELECT definition || version || status FROM templates WHERE id = ${TA}`);
   t = await tool(AT, 'save_template_draft', { template_id: TA, definition: { ...aiDef, name: 'AI podcast flow v2' } });
-  ok(!t.error && t.data.status === 'draft' && t.data.version === 2, 'l\'assistant modifie : nouvelle version en brouillon');
-  t = await tool(AT, 'apply_template', { template: 'p' + TA, project_id: P1, request_id: rid() });
-  ok(t.error === true, 'version modifiée par l\'assistant : à approuver de nouveau');
+  const TB = +String(t.data && t.data.template).slice(1);
+  ok(!t.error && t.data.new_draft === true && TB !== TA && t.data.status === 'draft' && one(`SELECT source FROM templates WHERE id = ${TB}`) === 'ai', 'modèle approuvé : l\'assistant ne le modifie pas, sa proposition devient un nouveau brouillon', t.data);
+  ok(one(`SELECT definition || version || status FROM templates WHERE id = ${TA}`) === verTA, 'l\'original approuvé reste intact et utilisable');
+  t = await tool(AT, 'apply_template', { template: 'p' + TB, project_id: P1, request_id: rid() });
+  ok(t.error === true, 'la nouvelle proposition attend l\'approbation');
+  t = await tool(AT, 'save_template_draft', { template_id: TB, definition: { ...aiDef, name: 'AI podcast flow v3' } });
+  ok(!t.error && t.data.new_draft === false && t.data.template === 'p' + TB && t.data.version === 2, 'brouillon de l\'assistant : modifié sur place (version 2)');
+  const v1 = one(`SELECT definition || version || status || source FROM templates WHERE id = ${T1}`);
+  t = await tool(AT, 'save_template_draft', { template_id: T1, definition: aiDef });
+  ok(!t.error && t.data.new_draft === true && one(`SELECT definition || version || status || source FROM templates WHERE id = ${T1}`) === v1, 'modèle écrit et approuvé par la personne : jamais remplacé par l\'assistant');
+  const MT = (await mona.post('ai_token_create', { name: 'M' })).token;
+  t = await tool(MT, 'save_studio_as_template', { studio_id: S1, name: 'Mona AI copy', include_examples: true });
+  ok(t.error === true && /owner/.test(t.text), 'assistant d\'un responsable : pas de cartes d\'exemple du projet', t.text);
   t = await tool(AT, 'save_studio_as_template', { studio_id: S1, name: 'AI copy of my Studio', include_examples: true });
   ok(!t.error && t.data.status === 'draft' && !/Secret|Private|ceo@acme/.test(one(`SELECT definition FROM templates WHERE id = ${t.data.template.slice(1)}`)), 'save_studio_as_template : brouillon, sans données privées');
   const KT = (await karim.post('ai_token_create', { name: 'K' })).token;
   t = await tool(KT, 'get_template', { template: 'p' + T1 });
   const t3 = await tool(KT, 'apply_template', { template: 'social', project_id: P1, request_id: rid() });
   ok(t.error === true && t3.error === true, 'assistant d\'un autre compte : modèle introuvable ; collaborateur : création refusée');
+
+  step('12 bis. Compte supprimé : ses modèles et ses demandes de création aussi');
+  await fresh.post('template_save', { definition: myDef });
+  ok(one(`SELECT COUNT(*) FROM templates WHERE owner_uid = ${fresh.id}`) === 1 && one(`SELECT COUNT(*) FROM template_runs WHERE uid = ${fresh.id}`) >= 1, 'avant : un modèle et une demande enregistrés');
+  r = await fresh.post('account_delete', { password: 'a-solid-password' });
+  ok(r.status === 200 && one(`SELECT COUNT(*) FROM templates WHERE owner_uid = ${fresh.id}`) === 0 && one(`SELECT COUNT(*) FROM template_runs WHERE uid = ${fresh.id}`) === 0, 'après : plus rien', r);
 
   /* ================================================================ navigateur */
   const browser = await chromium.launch();
@@ -426,11 +505,11 @@ const counts = () => ({ studios: one('SELECT COUNT(*) FROM studios'), projects: 
   ok(/Waiting for client/.test(boardText) && /Client approval/.test(boardText), 'Mode Avancé : vraies colonnes et niveaux', boardText.slice(0, 300));
 
   step('15. Navigateur : mes modèles, approbation d\'un brouillon, « Save as template »');
-  await page.goto(A + '#/templates?review=' + TA);
+  await page.goto(A + '#/templates?review=' + TB);
   await page.waitForSelector('.tpl-preview');
   ok(/Draft/i.test(await page.locator('.tpl-preview').innerText()) && await page.locator('.tpl-preview button[data-act="tpl-approve"]').count() === 1, 'brouillon d\'assistant : relecture et bouton Approve');
   await page.click('.tpl-preview button[data-act="tpl-approve"]');
-  ok(await until(async () => one(`SELECT status FROM templates WHERE id = ${TA}`) === 'ready' && one(`SELECT approved_version FROM templates WHERE id = ${TA}`) === one(`SELECT version FROM templates WHERE id = ${TA}`)), 'approuvé depuis l\'application');
+  ok(await until(async () => one(`SELECT status FROM templates WHERE id = ${TB}`) === 'ready' && one(`SELECT approved_version FROM templates WHERE id = ${TB}`) === one(`SELECT version FROM templates WHERE id = ${TB}`)), 'approuvé depuis l\'application');
   await page.goto(A + '#/studio/' + S1);
   await page.waitForSelector('[data-act="studio-menu"]');
   await page.click('[data-act="studio-menu"]');

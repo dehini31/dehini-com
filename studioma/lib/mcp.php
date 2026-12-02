@@ -1140,7 +1140,7 @@ function mcp_tools_templates(): array
             'description' => 'Show the Studio a template would create (levels, columns, handoffs, example cards with their dates) and whether the plan allows it. Give a template reference or a definition. Nothing is created.',
             'inputSchema' => $obj(array_merge(['template' => $ref, 'definition' => $definition, 'project_id' => $id('Project it would go in (to check your role and plan).')], $opts)), 'run' => 'mcp_preview_template'],
         'save_template_draft' => ['title' => 'Save a template draft', 'annotations' => $rw,
-            'description' => 'Save a template definition as one of the person\'s templates, as a DRAFT (or a new draft version of template_id). It is private. The person must review and approve it in Studioma before it can be applied.',
+            'description' => 'Save a template definition as one of the person\'s templates, as a DRAFT (or a new version of the draft template_id; an approved template is never changed: you get a new draft). It is private. The person must review and approve it in Studioma before it can be applied.',
             'inputSchema' => $obj(['definition' => $definition, 'template_id' => $id('Update this template of yours (creates a new draft version).')], ['definition']), 'run' => 'mcp_save_template'],
         'apply_template' => ['title' => 'Create a Studio from a template', 'annotations' => $rw,
             'description' => 'Create a Studio from an official template or an approved template of the person\'s, in an existing project (project_id, you must manage it) or in a new project (project_name). Show the preview and get the person\'s go-ahead first. Retrying with the same request_id returns the Studio already created.',
@@ -1148,7 +1148,7 @@ function mcp_tools_templates(): array
                 'studio_name' => $str('Studio name (default: from the template).', 80),
                 'request_id' => $str('A new unique id for this creation (8–64 letters, digits, - or _). Reuse it only to retry the same request.', 64)], $opts), ['template', 'request_id']), 'run' => 'mcp_apply_template'],
         'save_studio_as_template' => ['title' => 'Save a Studio as a template', 'annotations' => $rw,
-            'description' => 'Save the structure of a Studio you manage (levels, columns, handoffs, Simple Mode stages) as a DRAFT template for the person to approve. Never copies card texts, comments, files, people, dates or approvals; include_examples adds only card titles, types and checklists.',
+            'description' => 'Save the structure of a Studio you manage (levels, columns, handoffs, Simple Mode stages) as a DRAFT template for the person to approve. Never copies card texts, comments, files, people, dates or approvals; include_examples (project owners only) adds card titles, types and checklists.',
             'inputSchema' => $obj(['studio_id' => $id('Studio id.'), 'name' => $str('Template name.', 80), 'description' => $str('Optional.', 600),
                 'category' => ['type' => 'string', 'enum' => array_keys(TEMPLATE_CATEGORIES)], 'include_examples' => ['type' => 'boolean', 'description' => 'Default: false.']], ['studio_id', 'name']), 'run' => 'mcp_save_studio_template'],
     ];
@@ -1194,11 +1194,19 @@ function mcp_preview_template(array $a, array $u): array
 }
 function mcp_save_template(array $a, array $u): array
 {
-    // Toujours un brouillon : l'approbation se fait dans l'application, par la personne.
-    $r = api_template_save(['definition' => $a['definition'] ?? null, 'id' => arg_int($a, 'template_id'), 'approve' => false, 'source' => 'ai'], $u);
+    // Toujours un brouillon : l'approbation se fait dans l'application, par la personne. Un modèle approuvé n'est jamais
+    // modifié par un assistant : sa proposition devient un NOUVEAU brouillon, l'original reste utilisable tel quel.
+    $id = arg_int($a, 'template_id');
+    $copy = false;
+    if ($id) {
+        $t = own_template($id, $u);
+        if ($t['status'] === 'ready' && (int) $t['approved_version'] === (int) $t['version']) { $id = 0; $copy = true; }
+    }
+    $r = api_template_save(['definition' => $a['definition'] ?? null, 'id' => $id, 'approve' => false, 'source' => 'ai'], $u);
     return ['template' => $r['template']['ref'], 'status' => $r['template']['status'], 'version' => $r['template']['version'], 'warnings' => $r['warnings'],
-        'review_url' => app_url('templates?review=' . $r['template']['id']),
-        'next' => 'Ask the person to open the review link, check the template and approve it. apply_template refuses drafts.'];
+        'new_draft' => $copy, 'review_url' => app_url('templates?review=' . $r['template']['id']),
+        'next' => ($copy ? 'template_id is an approved template: it was left unchanged and your version was saved as a new draft. ' : '')
+            . 'Ask the person to open the review link, check the template and approve it. apply_template refuses drafts.'];
 }
 function mcp_apply_template(array $a, array $u): array
 {

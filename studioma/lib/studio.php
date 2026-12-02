@@ -940,7 +940,7 @@ function api_card_duplicate(array $b, array $u): array
         $id = insert('cards', ['studio_id' => $card['studio_id'], 'col_id' => $col['id'], 'pos' => 0, 'title' => mb_substr($card['title'] . ' (copy)', 0, 200),
             'body' => $card['body'], 'assignee' => $card['assignee'], 'due' => $card['due'], 'priority' => $card['priority'], 'tags' => $card['tags'],
             'platforms' => $card['platforms'], 'ctype' => $card['ctype'], 'script' => $card['script'], 'caption' => $card['caption'], 'direction' => $card['direction'],
-            'created_by' => $uid, 'created' => $now, 'updated' => $now]);
+            'sample' => (int) ($card['sample'] ?? 0), 'created_by' => $uid, 'created' => $now, 'updated' => $now]);
         foreach (rows('SELECT text, pos FROM card_checks WHERE card_id = ? ORDER BY pos, id', [$card['id']]) as $ck) insert('card_checks', ['card_id' => $id, 'text' => $ck['text'], 'pos' => $ck['pos']]);
         foreach (rows('SELECT uid FROM card_members WHERE card_id = ?', [$card['id']]) as $m) q('INSERT OR IGNORE INTO card_members (card_id, uid) VALUES (?, ?)', [$id, $m['uid']]);
         card_place($id, $col, (int) val('SELECT COUNT(*) FROM cards WHERE col_id = ? AND archived = 0 AND pos <= ? AND id <> ?', [$col['id'], $card['pos'], $id]));
