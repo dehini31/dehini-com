@@ -27,8 +27,8 @@ status changes; keep the history of finished items short.
 ## In progress
 
 - **Studioma evolution program** (2026-12-01, decision S42): audit done (`docs/studioma-evolution.md`, documentation
-  only). **M1 Simple Mode / Advanced Mode done** on branch `claude/trusting-keller-rynk1j` (2026-12-02, DB v15,
-  decision S43, not merged — the owner merges); next: the M2 prompt. Q4 answered by the M1 prompt; Q1–Q3, Q5, Q6
+  only). **M1 Simple Mode / Advanced Mode done and merged in `main`** (PR #90, `69e2f4b`, 2026-12-02, DB v15,
+  decision S43); **live** since 2026-12-02 (server DB v15, `simple.js` served); next: the M2 prompt. Q4 answered by the M1 prompt; Q1–Q3, Q5, Q6
   still open. Progress table: § 12 of that document.
 - **Studioma PayPal billing**: in `main` since PR #86 (`ed3341d`) and **live** (verified 2026-11-23); payment open in
   **sandbox** only. A sandbox payment succeeded with a US seller and failed with the Algerian (DZ) seller — see
