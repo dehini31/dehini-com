@@ -134,7 +134,7 @@
         <form class="s-quick" data-form="simple-add" hidden>
           <label class="sr-only" for="s-quick-title">New card</label>
           <input class="input" id="s-quick-title" name="title" maxlength="200" autocomplete="off" placeholder="Add an idea…">
-          <button class="btn btn-primary">${icon('plus')}<span>Add</span></button>
+          <button class="btn btn-primary" aria-label="Add">${icon('plus')}<span>Add</span></button>
         </form>
         <div class="s-main"></div>
       </div>`);

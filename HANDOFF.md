@@ -54,6 +54,16 @@ secrets here. Mark anything you could not verify as *(unverified)*.
 - Found, not fixed (outside the module, suggested as a separate task): `html` template drops booleans, so the
   existing `aria-pressed="${bool}"` on the board's « Mine » and card-select buttons render empty.
 
+**M1 — points for the owner to confirm** (decided without asking, as the module prompt required; easy to change)
+1. **Existing accounts stay in Advanced**, even in Studios they create after the upgrade, until they pick Simple
+   (button above the board, or Settings › Studio view). Alternative: Simple for every new standard Studio.
+2. **Studios created before v15 are not mapped**: their columns have no stored stage, so the Simple view shows their
+   real columns until an owner/manager confirms « Match stages » (suggestions pre-filled). A new account joining such a
+   Studio sees that real-column layout; a manager who stays in Advanced gets no prompt. Possible follow-up (not done,
+   needs the owner's go): a one-time backfill of stages for Studios whose columns are still exactly a template's.
+3. **Approvals**: Studioma has no server-side approval gate; Simple adds a confirmation before moving a card that awaits
+   approval, and otherwise behaves exactly like Advanced (crossing a level cancels the pending request, as before).
+
 **PayPal — still open (outside the program)**
 - Sandbox, 2026-11-26: with the **Algerian (DZ)** sandbox seller every approval failed on PayPal's page; with a **US
   sandbox seller** (app « Studioma US test », webhook `6YW32179BD764180N`) the first payment **succeeded**
@@ -78,13 +88,18 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 **Blockers**: none for the program. Live payments: PayPal country question (owner).
 
 **Validation at this checkpoint** (2026-12-02, branch code with M1, each suite on a fresh fake hosting):
-16 of 17 Studioma suites pass, **0 failures** — api 239, share 144, meta 73, mcp 155, admin 116, billing 141, promo 76,
-promo-e2e 44, journey 135, journey-e2e 57, publish 130, publish-e2e 37, quality 53, quality-e2e 36, legal 77 (same counts
-as the 2026-12-01 baseline) and the new **modes 86** + billing-config 13/13; **e2e.js**: first run 178 ✓ / 1 ✗ — « mobile : un appui
-long saisit la carte » (caused by M1: on a 390 px phone the new Simple / Advanced switch took its own row and pushed the
-board down; fixed in `app.css`, switch and filters share one row again, studio bar back to its previous height);
-re-run of e2e, quality-e2e and modes in progress at this commit (result in the next commit). `php -l` on every PHP file and `node --check` on every Studioma and test JS file:
-0 errors. Screenshots checked by eye: Simple mode desktop, after « Next », stages dialog, phone 375 px, phone RTL.
+- **All 17 Studioma suites pass, 0 failures**: api 239, share 144, meta 73, mcp 155, admin 116, billing 141, promo 76,
+  promo-e2e 44, journey 135, journey-e2e 57, publish 130, publish-e2e 37, quality 53, quality-e2e 36, legal 77, e2e 202
+  (same counts as the 2026-12-01 baseline) + new **modes 87** + billing-config 13/13 (1,802 checks).
+- `e2e.js` failed once because of M1 (« mobile : un appui long saisit la carte »: on a 390 px phone the new switch took
+  its own row and pushed the board down); fixed in `app.css` (switch and filters share one row; studio bar back to its
+  previous height); e2e, quality-e2e, promo-e2e, journey-e2e, publish-e2e and modes re-run green after the fix.
+- axe-core (WCAG 2.0–2.2 A/AA) on Simple view desktop and phone, stages dialog, Settings › Studio view, light and dark:
+  one new violation found (quick-add button unnamed on phones) and fixed; 0 contrast issues; remaining findings are
+  pre-existing (`label-content-name-mismatch` on the top avatar, members and « Mine » buttons).
+- `php -l` on every PHP file and `node --check` on every Studioma and test JS file: 0 errors. Database v15 = 70 tables;
+  foreign keys on, so `studio_views` rows cascade with their Studio or account.
+- `tests/studioma/run.sh` itself (edited for `SIMPLE`): full run in progress at this commit (result in the next commit).
 
 ## Log (newest first)
 

@@ -76,7 +76,7 @@ Studioma (most active project) — `~/studioma-data/studioma.sqlite`, schema **v
 Creator Journey), **version 13** (opportunities in the feed: data backfill only, PR #84), **version 14**
 (`subscriptions.prev_plan`, `prev_until` for PayPal downgrades, PR #86) — v14 is in `main` and live; **version 15**
 (Simple / Advanced Mode: `cols.stage`, `studios.view_mode`, table `studio_views`, `meta.views_since`) on branch
-`claude/trusting-keller-rynk1j`, not merged yet (`studioma/lib/core.php` › `migrate()`, 70 tables with v15):
+`claude/trusting-keller-rynk1j`, not merged yet (`studioma/lib/core.php` › `migrate()`, 70 tables with v15, counted on a fresh v15 database):
 
 - accounts & network: `users`, `sessions`, `companies`, `company_members`, `follows`, `connections`, `posts`,
   `post_likes`, `post_saves`, `post_comments`, `portfolio`, `recommendations`, `opps`, `opp_apps`,

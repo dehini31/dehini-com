@@ -282,7 +282,8 @@ const backdate = (c) => sql(`UPDATE users SET created = ${VIEWS_SINCE() - 3600} 
   await yp.reload({ waitUntil: 'load' });
   await yp.waitForSelector('.simple .scard');
   const simpleTitles = (await yp.$$eval('.slanes .scard h3', (h) => h.map((x) => x.textContent))).sort();
-  ok(simpleTitles.length === 6 && !simpleTitles.includes('Old promo') && await yp.locator('.s-cancelled summary').innerText().then((t) => /Cancelled\s*1/.test(t)), 'Mode Simple : six cartes dans les étapes, la carte annulée repliée à part', simpleTitles);
+  ok(await yp.locator('.s-quick button').getAttribute('aria-label') === 'Add', 'bouton d\'ajout rapide nommé (icône seule sur téléphone)');
+  ok(simpleTitles.length === 6 &&!simpleTitles.includes('Old promo') && await yp.locator('.s-cancelled summary').innerText().then((t) => /Cancelled\s*1/.test(t)), 'Mode Simple : six cartes dans les étapes, la carte annulée repliée à part', simpleTitles);
   ok(await yp.locator('.slane[data-lane="ready"] .scard:has-text("Spring menu post") .scard-where').innerText().then((t) => /Scheduled/.test(t) && /Publication/.test(t)), 'carte d\'une étape à plusieurs colonnes : sa vraie colonne et son niveau sont indiqués');
   const revY = (await yas.get('board', { studio: Y1 })).studio.rev;
   const snapY = snapshot(Y1);
@@ -387,7 +388,7 @@ const backdate = (c) => sql(`UPDATE users SET created = ${VIEWS_SINCE() - 3600} 
   await yp.waitForSelector('.simple .scard');
   await yp.reload({ waitUntil: 'load' });
   await yp.waitForSelector('.simple .scard');
-  ok(true, 'choix du Studio gardé après rechargement');
+  ok(await yp.locator('.mode-switch [data-mode="simple"][aria-pressed="true"]').count() === 1 && (await yas.get('board', { studio: Y1 })).view.source === 'studio_choice', 'choix du Studio (Simple) gardé après rechargement, au-dessus du défaut du compte');
 
   step('15. Lien d\'invité : tableau habituel, sans bouton d\'affichage');
   const gCtx = await context(desk);
