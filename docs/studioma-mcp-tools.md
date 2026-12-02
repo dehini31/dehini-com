@@ -5,7 +5,7 @@ The MCP server lets a user's own AI assistant (Claude, ChatGPT, others) work in 
 dynamic client registration, discovery under `/.well-known/`), personal AI tokens and grants (`ai_tokens`,
 `ai_grants`), user page `#/settings/ai` (`assets/ai.js`). README « Studioma › 4 ».
 
-Inventory generated from the code on 2026-12-01 (`mcp_tools()`, 44 tools). « Kind » comes from the tool annotations:
+Inventory generated from the code on 2026-12-02 (`mcp_tools()`, 51 tools, of which 7 for templates). « Kind » comes from the tool annotations:
 *read* (readOnlyHint), *write*, *destructive* (destructiveHint), *external/public* (openWorldHint: visible to other
 people or sends something). « Reuses » lists the application API functions the tool calls — the same permission checks,
 validation and plan limits as the app (principle: no separate business logic for AI).
@@ -39,6 +39,13 @@ validation and plan limits as the app (principle: no separate business logic for
 | `archive_project` | Archive a project | destructive | `api_project_archive` |
 | `update_studio` | Edit a Studio | write | `api_studio_save` |
 | `archive_studio` | Archive a Studio | destructive | `api_studio_archive` |
+| `list_templates` | List templates | read | `api_templates` |
+| `get_template` | Read a template | read | `api_template_get` |
+| `validate_template` | Check a template definition | read | `api_template_validate` |
+| `preview_template` | Preview a template | read | `api_template_preview` |
+| `save_template_draft` | Save a template draft | write | `api_template_save` |
+| `apply_template` | Create a Studio from a template | write | `api_template_apply` |
+| `save_studio_as_template` | Save a Studio as a template | write | `api_studio_template_save` |
 | `list_case_studies` | My case studies | read | — |
 | `save_case_study` | Write a case study | external/public | `api_portfolio_save` |
 | `case_study_from_studio` | Case study from published cards | write | `api_portfolio_from_studio` |
@@ -84,7 +91,7 @@ re-verify them against direct-ID access.
 | G3 | Automation rules (create, list, pause, run log) | M5 |
 | G4 | Share & publish: publish a card as achievement/opportunity, proposals (today `save_opportunity` writes the **old** `opps` system, while Home and public pages use `pubs`) | M3 (consolidation), M4 |
 | G5 | Creator Journey / reputation: read achievements, evidence, next steps | M4 |
-| G6 | Templates: list, preview, propose (AI-generated, user confirms), apply | M6 |
+| G6 | ~~Templates: list, preview, propose (AI-generated, user confirms), apply~~ — **done** in Module 03 (2026-12-02), see below | M6 |
 | G7 | Reports: `get_report` (structured data for an AI-written summary) | M7 |
 | G8 | Approvals: **decide** (only `request_approval` exists), list pending approvals | M2 |
 | G9 | Calendar queries (by publication or due date), notifications list | M2 / M5 |
@@ -101,6 +108,23 @@ Module 02 (Smart Card, 2026-12-02) adds **no MCP tool** either: `create_card` an
 (Markdown), `caption`, `creative_direction` and the content types `post` and `task`; `get_card` returns them plus
 `next_actions` (the same advisory rule as the app, `lib/cardflow.php`); `create_card` without a column lands where new
 ideas land (`studio_idea_col`; unchanged for unmapped Studios and the templates). The private idea inbox is not exposed.
+
+Module 03 (Smart Template System, program M6, 2026-12-02) adds **seven tools**, all calling the app's functions in
+`lib/templates.php` (same validation, permissions and plan limits):
+
+| Tool | Kind | Reuses | Rule |
+|---|---|---|---|
+| `list_templates` | read | `api_templates` | official templates + the person's own, with status (draft / ready); never another account's |
+| `get_template` | read | `api_template_get` | full definition (schema 1) — a starting point for a new definition |
+| `validate_template` | read | `api_template_validate` | checks a definition written by the assistant: errors with paths, warnings, normalized definition; never an error of the server |
+| `preview_template` | read | `api_template_preview` | the Studio a template or definition would create (levels, columns, handoffs, example cards with dates) and plan warnings; writes nothing |
+| `save_template_draft` | write | `api_template_save` | always a **draft** (source `ai`); updates a draft in place; an **approved template is never changed** — the assistant's version becomes a new draft |
+| `apply_template` | write | `api_template_apply` | official templates or versions **approved in the app** only; `request_id` **required** (a retry returns the Studio already created); project managers only; plan limits as in the app |
+| `save_studio_as_template` | write | `api_studio_template_save` | structure only, as a draft to approve; `include_examples` (card titles, types, checklists) for project owners only; never texts, comments, files, people, dates or approvals |
+
+Flow: the assistant writes a definition → `validate_template` / `preview_template` → `save_template_draft` → the person
+reviews and approves it in `#/templates` (link `review_url`) → `apply_template`. Studioma has no built-in LLM.
+Tests: `tests/studioma/templates.js` § 12.
 
 ## Rules for new tools
 

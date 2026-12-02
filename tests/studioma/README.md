@@ -9,9 +9,9 @@ politique de sécurité (CSP).
 tests/studioma/run.sh /tmp/stm-test
 ```
 
-`run.sh` prépare un hébergement neuf, lance le serveur PHP (port 8097) et exécute dix-huit batteries, chacune sur une
+`run.sh` prépare un hébergement neuf, lance le serveur PHP (port 8097) et exécute dix-neuf batteries, chacune sur une
 base vide. Les batteries historiques tournent avec `STM_SIMPLE_MODE_DEFAULT` à `false` (le tableau actuel, Mode
-Avancé) ; `modes.js` tourne avec `SIMPLE=1` (réglage de production). Les événements Meta (API Conversions) sont écrits dans `meta.jsonl` (faux ensemble de données) ; dans le
+Avancé) ; `modes.js`, `cards.js` et `templates.js` tournent avec `SIMPLE=1` (réglage de production). Les événements Meta (API Conversions) sont écrits dans `meta.jsonl` (faux ensemble de données) ; dans le
 navigateur, un faux script du pixel note les appels à `fbq` :
 
 **`api.js` — l'API seule** (Node, sans navigateur) :
@@ -267,6 +267,20 @@ idées) ; boîte à idées (privée, isolement, refus sans perte, rangement en c
 published » confirmé ou annulé, échec d'enregistrement simulé (texte gardé, synchronisation sans effacement, « Retry »),
 alerte avant de quitter, brouillon de commentaire, historique filtré, cliente, invité, capture rapide et rangement,
 ajout rapide avec type, téléphone 375 / 320 px, droite à gauche, aucune erreur ni violation de CSP.
+
+**`templates.js` — les modèles de Studio** (`setup.sh` avec `SIMPLE=1`) : schéma v17 ; bibliothèque (8 modèles
+officiels + les 3 historiques), chaque définition officielle valide et sans alerte ; modèles historiques identiques à
+`studio_create` ; aperçu sans écriture (dates relatives, fuseau, paramètres, répétitions) ; Studio créé (niveaux,
+colonnes, relais, étapes, cartes d'exemple marquées, check-lists, historique), modèle inchangé, même `request_id` rejoué
+et trois envois simultanés : un seul Studio ; une carte parcourt chaque modèle officiel jusqu'à « done » (relecture
+avant la colonne finale, relais automatique ou manuel au bon moment, étape suivante de l'attente client) ; 23 définitions
+invalides refusées sans erreur du serveur ; modèles personnels (brouillon, approbation, versions, autre compte :
+introuvable) ; droits (collaborateur, viewer, responsable sans cartes d'exemple) ; Studio enregistré comme modèle sans
+aucune donnée privée, aller-retour (relais choisi, colonne unique) ; cartes d'exemple sans XP (modifiées, dupliquées) ;
+formule appliquée (aperçu, refus, tout annulé) ; serveur MCP (7 outils, brouillons, approbation obligatoire, modèle
+approuvé jamais remplacé, `request_id`) ; compte supprimé. Navigateur : bibliothèque, filtres, aperçu, « Use template »
+→ Mode Simple puis Avancé, approbation d'un brouillon, « Save as template », téléphone, droite à gauche, nom hostile
+affiché comme du texte, aucune erreur ni violation de CSP.
 
 **`e2e.js` — l'application dans Chromium** (Playwright), avec trois comptes dans trois navigateurs :
 

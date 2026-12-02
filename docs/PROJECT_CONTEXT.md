@@ -78,8 +78,9 @@ Creator Journey), **version 13** (opportunities in the feed: data backfill only,
 (`subscriptions.prev_plan`, `prev_until` for PayPal downgrades, PR #86) — v14 is in `main` and live; **version 15**
 (Simple / Advanced Mode: `cols.stage`, `studios.view_mode`, table `studio_views`, `meta.views_since`) on branch
 `claude/trusting-keller-rynk1j`, merged (PR #90) and live; **version 16** (Smart Card: `cards.script`, `cards.caption`,
-`cards.direction`, table `ideas`) on branch `claude/trusting-keller-rynk1j`, not merged yet (`studioma/lib/core.php` ›
-`migrate()`, 71 tables with v16):
+`cards.direction`, table `ideas`) merged in `main` (PR #93); **version 17** (templates: `cards.sample`, tables
+`templates`, `template_runs`) on branch `claude/trusting-keller-rynk1j`, not merged yet (`studioma/lib/core.php` ›
+`migrate()`, 73 tables with v17):
 
 - accounts & network: `users`, `sessions`, `companies`, `company_members`, `follows`, `connections`, `posts`,
   `post_likes`, `post_saves`, `post_comments`, `portfolio`, `recommendations`, `opps`, `opp_apps`,
@@ -88,7 +89,8 @@ Creator Journey), **version 13** (opportunities in the feed: data backfill only,
   `card_members`, `card_checks`, `card_comments`, `card_files`, `card_approvals`, `events`, `files`, `invites`;
   Simple / Advanced Mode (v15): `cols.stage`, `studios.view_mode`, `studio_views` (uid, studio_id, mode) — see README
   « Studioma › 16 »; Smart Card (v16): `cards.script` / `caption` / `direction`, private idea inbox `ideas` — README
-  « Studioma › 17 »;
+  « Studioma › 17 »; templates (v17): `templates` (personal versioned definitions, draft / approved), `template_runs`
+  (idempotent creations by `request_id`), `cards.sample` (example cards) — README « Studioma › 18 »;
 - AI assistants (v4): `oauth_clients`, `oauth_requests`, `ai_grants`, `ai_tokens`;
 - guest sharing (v5): `shares`, `share_guests`, `share_codes`, `guest_sessions`, `share_log`
   (+ guest columns on `events`, `card_comments`, `card_approvals`, `cards`, `notifications`);

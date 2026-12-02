@@ -194,6 +194,12 @@ function meta_after(string $action, array $b, array $r, ?array $u): void
             }
             break;
         case 'studio_create': meta_track('CreateStudio', ['template' => (string) ($b['template'] ?? 'content')], $u); break;
+        case 'template_apply':
+            if (empty($r['reused'])) {
+                if (!int_in($b, 'project_id')) meta_track('CreateProject', ['content_category' => 'personal'], $u);
+                meta_track('CreateStudio', ['template' => preg_match('/^p\d+$/', (string) ($r['template'] ?? '')) ? 'personal' : (string) ($r['template'] ?? '')], $u);
+            }
+            break;
         case 'card_create':
         case 'idea_file': meta_track('CreateCard', [], $u); break;   // une idée rangée dans un Studio devient une carte
         case 'card_move':

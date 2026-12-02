@@ -1553,7 +1553,8 @@ du compte Google.
   glisser-déposer souris et tactile, texte mis en forme), `app.js` (cadre, connexion, premiers pas,
   notifications, réglages), `studio.js` (projets, Studios, partage), `board.js` (tableau, calendrier, My work,
   Insights), `simple.js` (le **Mode Simple** d'un Studio, voir « 16 »), `card.js` (panneau d'une carte : six
-  parties, prochaine action, enregistrement sans perte, voir « 17 »), `social.js` (fil, profils, portfolio, réseau), `talent.js`
+  parties, prochaine action, enregistrement sans perte, voir « 17 »), `templates.js` (**modèles de Studio** :
+  bibliothèque, aperçu, création, brouillons à approuver, voir « 18 »), `social.js` (fil, profils, portfolio, réseau), `talent.js`
   (entreprises, opportunités, talents, messages), `guest.js` (un Studio ouvert par un lien de partage : porte du
   lien privé, vérification de l'adresse, demande de droits), `ai.js` (écran d'accord des assistants IA, Settings › AI
   assistants), `icons.js` (icônes Lucide utilisées), `app.css` (système de design, thèmes clair et sombre).
@@ -1568,7 +1569,8 @@ du compte Google.
   sessions, notifications), `google.php` (connexion avec Google), `access.php` (**rôles et droits**), `files.php` (fichiers envoyés), `studio.php`
   (projets, Studios, niveaux, colonnes, cartes, passage de relais), `views.php` (**Mode Simple / Mode Avancé** :
   affichage de chacun, étapes simples des colonnes), `cardflow.php` (**prochaines actions** d'une carte, colonne où
-  arrive une idée, **boîte à idées** privée), `cards.php` (check-lists, commentaires,
+  arrive une idée, **boîte à idées** privée), `templates.php` (**modèles de Studio** : format versionné, vérification,
+  aperçu, création sans doublon, modèles personnels), `cards.php` (check-lists, commentaires,
   pièces jointes, validations), `collab.php` (invitations, membres), `social.php` (profils, fil, relations,
   portfolio, recommandations, recherche), `talent.php` (entreprises, opportunités, talents, messages),
   `oauth.php` (OAuth et jetons des assistants IA), `mcp.php` (outils du serveur MCP), `share.php` (**partage avec
@@ -2081,7 +2083,10 @@ Tout tient dans `~/studioma-data/` : copier ce dossier sauvegarde la base et les
 tests/studioma/run.sh /tmp/stm-test
 ```
 
-Faux hébergement neuf, puis dix-huit batteries : `cards.js` (carte intelligente, avec `SIMPLE=1` : schéma v16, carte
+Faux hébergement neuf, puis dix-neuf batteries : `templates.js` (modèles de Studio, avec `SIMPLE=1` : schéma v17,
+bibliothèque et aperçu, Studio créé sans doublon, chaque modèle officiel parcouru jusqu'à « done », définitions
+invalides refusées, brouillons à approuver, Studio enregistré comme modèle sans donnée privée, formule, MCP, navigateur),
+`cards.js` (carte intelligente, avec `SIMPLE=1` : schéma v16, carte
 créée avec son seul titre et un type facultatif, carte d'avant le module ouverte sans perte, script / légende / direction
 créative, prochaines actions selon l'étape, le type, les droits, la validation et le relais — chaque action proposée
 réussit, rien de refusé n'est proposé —, « publié » jamais automatique, tâches jamais « publiées », serveur MCP
@@ -2205,6 +2210,45 @@ découpées). Décision S44 de `docs/DECISIONS.md` ; programme : `docs/studioma-
   pose la carte là où arrivent les idées. Aucun outil retiré ni renommé.
 - **Retour en arrière** : l'ancien code fonctionne sur une base v16 (colonnes et table ajoutées ignorées ; le texte du
   script, de la légende et de la direction ne s'affiche alors plus, mais reste en base). Détails : DECISIONS S44.
+
+### 18. Modèles de Studio (module 03)
+
+Rien à configurer : la base passe d'elle-même à la version 17 (migration additive : `cards.sample`, tables `templates`
+et `template_runs` ; aucune donnée existante n'est modifiée). Décision S45 de `docs/DECISIONS.md` ; programme :
+`docs/studioma-evolution.md` (module 03 = M6 du programme). Code : `lib/templates.php`, `assets/templates.js`.
+
+- **Bibliothèque** (`#/templates`, onglet *Templates* des pages Studios et My work, lien *More templates* de la fenêtre
+  New Studio) : onglets *Official* et *My templates*, filtres par catégorie, **aperçu** (niveaux, colonnes, relais,
+  étapes du Mode Simple, cartes d'exemple avec leurs dates), *Use template*. Les trois modèles historiques (Content
+  workflow, Simple board, Start from scratch) sont inchangés et créent exactement le même Studio qu'avant (même
+  `studio_create`) ; la fenêtre New Studio et les premiers pas ne changent pas.
+- **Huit modèles officiels**, écrits et relus dans le code (`template_library`) : Social Media Content Management,
+  30-Day Content Calendar, E-commerce Marketing, Client Content Approval, Marketing Campaign Management, Video
+  Production, Personal Portfolio Project, General Task Management. Règle des relais : la colonne finale d'un niveau
+  est le passage validé (*Approved*, *Ready*…), la relecture vient avant (un relais automatique ne la saute jamais).
+- **Utiliser un modèle** : projet existant (responsables seulement) ou nouveau projet, nom du Studio, **date de
+  départ** et fuseau du navigateur (dates relatives : « publié à J+3 18:00 », répétitions « chaque semaine × 4 »),
+  paramètres (*Brand name*, *Client name*…), cartes d'exemple oui/non. L'aperçu prévient si la formule ne le permet pas
+  (Studios, projets, cartes du mois). Tout est créé dans **une transaction** avec des identifiants neufs, par les
+  actions habituelles (`studio_create`, `card_create`, `card_save`, `check_save` : mêmes droits, même limite mensuelle) ;
+  un refus annule tout. Chaque demande porte un identifiant (`request_id`) : un nouvel essai après une coupure renvoie
+  le Studio déjà créé, sans doublon. Appliquer un modèle ne le modifie jamais.
+- **Cartes d'exemple** : marquées (`cards.sample`), elles ne rapportent **aucun XP** du parcours tant que personne ne
+  les modifie (texte, check-list ou pièce jointe) ; elles comptent dans la limite mensuelle de cartes comme toute carte.
+- **Mes modèles** : *Save as template…* (menu d'un Studio, responsables) enregistre la **structure** — niveaux,
+  colonnes, relais, étapes, affichage — jamais le nom du Studio, les descriptions, scripts, légendes, commentaires,
+  fichiers, liens, personnes, dates ni validations ; le propriétaire du projet peut y ajouter le titre, le type et la
+  check-list de quelques cartes. Un modèle personnel est privé (aucun partage, rien de public) ; « community » est
+  seulement réservé dans le format pour plus tard.
+- **Assistants IA (serveur MCP)** : `list_templates`, `get_template`, `validate_template`, `preview_template`,
+  `save_template_draft`, `apply_template`, `save_studio_as_template`. Un assistant écrit une définition (format
+  versionné, schéma 1, plafonné à 64 Ko, 8 niveaux, 12 colonnes par niveau, 40 cartes d'exemple), la fait vérifier et
+  prévisualiser, puis l'enregistre en **brouillon** ; la personne la relit et l'**approuve** dans *My templates* (lien
+  `#/templates?review=<id>`) ; seulement alors `apply_template` peut l'utiliser. Une modification crée une nouvelle
+  version à approuver ; un modèle approuvé n'est jamais modifié par un assistant (sa proposition devient un nouveau
+  brouillon). Aucun LLM dans Studioma.
+- **Retour en arrière** : l'ancien code fonctionne sur une base v17 (colonne et tables ajoutées ignorées ; les cartes
+  d'exemple redeviennent des cartes ordinaires pour le parcours). Rien à supprimer. Détails : DECISIONS S45.
 
 ### Ce qui n'est pas fait
 

@@ -100,7 +100,7 @@
     SM.set(ctx.view, html`<div class="page">
       <header class="page-head"><div><h1>Studios</h1><p class="muted">Every workspace you can access, across all your projects.</p></div>
         <button class="btn btn-primary" data-act="studio-new">${icon('plus')}New Studio</button></header>
-      <div class="tabs"><a class="tab is-active" href="#/studios">${icon('board')}Studios</a><a class="tab" href="#/work">${icon('checklist')}My work</a></div>
+      <div class="tabs"><a class="tab is-active" href="#/studios" aria-current="page">${icon('board')}Studios</a><a class="tab" href="#/work">${icon('checklist')}My work</a><a class="tab" href="#/templates">${icon('layers')}Templates</a></div>
       ${groups.length ? groups.map((p) => html`<section><h2 class="section-title"><a class="row" href="#/project/${p.id}">${SM.projectMark(p, 'pmark-s')}${p.name}</a></h2>
           <div class="grid grid-3">${p.studios.map((s) => SM.studioCard(s))}</div></section>`)
         : SM.empty('board', 'No Studio yet', 'A Studio is a private board where ideas become scripts, scripts become content, and content gets published.', html`<button class="btn btn-primary" data-act="studio-new">${icon('plus')}Create a Studio</button>`)}
@@ -110,7 +110,7 @@
     SM.set(ctx.view, html`<div class="page">
       <header class="page-head"><div><h1>My work</h1><p class="muted">Cards assigned to you across every project and Studio.</p></div>
         <button class="btn btn-soft" data-act="capture">${icon('sparkles')}<span>Capture an idea</span></button></header>
-      <div class="tabs"><a class="tab" href="#/studios">${icon('board')}Studios</a><a class="tab is-active" href="#/work">${icon('checklist')}My work</a></div>
+      <div class="tabs"><a class="tab" href="#/studios">${icon('board')}Studios</a><a class="tab is-active" href="#/work" aria-current="page">${icon('checklist')}My work</a><a class="tab" href="#/templates">${icon('layers')}Templates</a></div>
       <section class="panel pad ideas-inbox" id="ideas-inbox" aria-labelledby="ideas-h"></section>
       <div id="mywork">${SM.loading(4)}</div></div>`);
     drawInbox(ctx);
@@ -280,6 +280,7 @@
         <div class="field-row"><label class="field"><span>Project</span><select class="input" name="project_id">${projects.map((p) => html`<option value="${p.id}" ${p.id === projectId ? 'selected' : ''}>${p.name}</option>`)}</select></label>
         <label class="field"><span>Studio name</span><input class="input" name="name" maxlength="80" required placeholder="e.g. Instagram 2026" autofocus></label></div>
         <div class="field"><span>Start from</span>${SM.templatePicker('content')}</div>
+        <p class="small"><a href="#/templates${projectId ? '?project=' + projectId : ''}" data-act="modal-close-go">${icon('layers')}More templates: social media, 30-day calendar, client approval, campaigns, video…</a></p>
         <p class="form-error" data-error hidden></p>
         <footer class="modal-foot"><button type="button" class="btn btn-ghost" data-act="modal-close">Cancel</button><button class="btn btn-primary">Create Studio</button></footer>
       </form>`, { size: 'l' });

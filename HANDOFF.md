@@ -9,61 +9,68 @@ secrets here. Mark anything you could not verify as *(unverified)*.
 | | |
 |---|---|
 | Last agent | Claude Code (cloud session) |
-| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): equal to `main` `56924e7` plus the deployment-docs commit `5f074bb`, then the **M2 commit(s)** on top (M1 = PR #90 and its docs = PR #92, both merged by the owner). **No open pull request** for M2 (not asked yet) |
-| Base code | `main` @ `56924e7` (Studioma M1 live, DB **v15**). **`main` = production, deployed automatically**: the README « Installation › 4 » cron runs every 5 minutes on the server (verified 2026-12-02 in the owner's `crontab -l`; errors in `~/deploy-dehini.log`), so **a merge into `main` is live within 5 minutes, migrations included, for every user**. Nightly SQLite backup at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days) |
+| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): `main` `907f91b` (M2 merged, PR #93) + the owner's sync merge `2d09ea3` (PR #94, no content change) + the **M3 Templates commits** on top. **Pull request [#95](https://github.com/dehini31/dehini-com/pull/95) open** for M3 (asked by the owner; mergeable, no CI in this repo; merging deploys v17 within 5 minutes) |
+| Base code | `main` @ `907f91b` (Studioma M1 + M2, DB **v16**). **`main` = production, deployed automatically**: the README « Installation › 4 » cron runs every 5 minutes on the server (verified 2026-12-02 in the owner's `crontab -l`; errors in `~/deploy-dehini.log`), so **a merge into `main` is live within 5 minutes, migrations included, for every user**. Nightly SQLite backup at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days). M2 live state after PR #93: *(unverified from this session)* |
 | Checkpoint | the commit that last changed this file: `git log -1 --format='%H %s' -- HANDOFF.md` |
 | Uncommitted work at checkpoint | none |
-| In progress | **Studioma evolution program** (decision S42): M1 done and live; **M2 Smart Card done** (decision S44, DB **v16**) — committed and pushed on the branch, **not merged, not deployed**. Stopped as the program requires; waiting for the owner's review (merging deploys it within 5 minutes) and the next module prompt (recommended order: M6 Templates) |
-| Last task changed application code? | **yes** — Studioma (server, card panel, migration v16, quick capture, MCP fields, tests, docs) |
+| In progress | **Studioma evolution program** (decision S42): M1 and M2 done and merged; **M6 Templates = owner's « Module 03 » done** (decision S45, DB **v17**) — committed and pushed on the branch, **not merged, not deployed**. Stopped as the program requires; waiting for the owner's review (merging deploys it within 5 minutes) and the next module prompt (recommended order: M8 Onboarding) |
+| Last task changed application code? | **yes** — Studioma (templates server + UI, migration v17, 7 MCP tools, journey/sample, tests, docs) |
 | Codex access | **not verified** — Codex has not been run on this repository from this session |
 
 **Start here (Codex or Claude)**
 
 1. `git fetch origin`, then `git switch claude/trusting-keller-rynk1j` (or `git switch -c codex/<topic> origin/claude/trusting-keller-rynk1j`).
-2. Read **`docs/studioma-evolution.md`** (§ 12 progress, § 13 acceptance, § 14 rules), DECISIONS **S43** (M1) and S42,
-   then `docs/studioma-security.md` (§ 7 bis) and `docs/studioma-mcp-tools.md`.
+2. Read **`docs/studioma-evolution.md`** (§ 12 progress, § 13 acceptance, § 14 rules), DECISIONS **S45** (templates),
+   S44, S43 and S42, then `docs/studioma-security.md` (§ 7 bis–quater) and `docs/studioma-mcp-tools.md`.
 3. Program protocol (one module per prompt, audit → plan → implement → tests → docs → **stop**): § 14 of
    `docs/studioma-evolution.md` and `CLAUDE.md` « Studioma evolution program ».
-4. Checks: `AGENTS.md` § 5 (lint, then `tests/studioma/run.sh`, ~35 min, **18 suites** + `billing-config.php`).
+4. Checks: `AGENTS.md` § 5 (lint, then `tests/studioma/run.sh`, ~40 min, **19 suites** + `billing-config.php`).
 
-**M2 — what was done (2026-12-02)**
-- Server: migration **v16** (`lib/core.php`, additive: `cards.script`, `cards.caption`, `cards.direction`, table `ideas`);
-  content types **Post** and **Task** (`STM_UNPUBLISHED_TYPES = ['task']`). `lib/cardflow.php` (new): `cardflow_ctx`
-  (one load per Studio), **`card_actions`** (advisory next actions — Develop idea, Start production, Request review,
-  Request client approval, Prepare publication, Mark as published / completed (confirmed), Add publication results,
-  Create / Open a portfolio draft, Send to <level>, Review and decide, Waiting, Set the publication date; stage labels
-  when the Studio is mapped, « Next: <column> » otherwise; only what the server would accept), `card_board_next`
-  (Simple board), **`studio_idea_col`** (one rule for quick add, idea inbox and MCP `create_card`), idea inbox API
-  (`ideas`, `idea_save`, `idea_delete`, `idea_file` → `api_card_create`). Threaded through `card_full` (fields,
-  `actions`, `portfolio`, `publishes`), `card_save` (script rich_clean, caption ≤ 5000, direction ≤ 4000, events),
-  `api_card_create` (optional `ctype`, `body` for filed ideas), `api_card_duplicate`, `board_data` (`next` per card for
-  members), Journey eligibility (four texts count together), Insights (no Task in « published by type »), Meta and
-  Journey hooks for `idea_file`, MCP (`script`, `caption`, `creative_direction`, `next_actions`, Post/Task, idea column),
-  `lib/views.php` (`simple.idea_col`). `cardflow.php` required by `api.php`, `mcp.php`, `cron.php`.
-- UI (see also the fixes in the Log): `assets/card.js` rewritten around six sections (Overview, Content, Planning `#cp-props`, Collaboration, Results,
-  History) with a section nav, collapsible parts (Simple: essentials; Advanced and guests: all open), next-action box,
-  caption counter per platform + copy, script added on demand, results/portfolio, history filters, **save state with
-  Retry that keeps typed text**, flush on close (Escape included), comment drafts kept, `beforeunload` warning.
-  `assets/simple.js` uses the server `next` (confirmation for completion and pending approvals) and `simple.idea_col`;
-  quick add with optional type (Simple and Advanced); `assets/studio.js` capture dialog + **Idea inbox** on My work;
-  `assets/app.js` Create › Idea; `assets/app.css` (logical properties, RTL arrows).
-- Tests: `tests/studioma/cards.js` (new, 88 checks, API + browser, 375 / 320 px, RTL), `run.sh`; schema 16 in
-  `admin.js` / `billing.js`; `modes.js` (schema `>= 15`; Simple board label now « Start production »); `quality-e2e.js`
-  (editor renamed « Description & brief »); `e2e.js` (pre-existing race fixed: wait for the revoked row to disappear
-  instead of a toast that may still be shown from the previous revocation).
-- Docs: README « Studioma › 17 » (+ cards item, organisation, tests), DECISIONS S44, evolution § 12, ROADMAP,
-  PROJECT_CONTEXT (v16, 71 tables), security § 7 ter, MCP doc (no new tool), tests README.
+**M3 (program M6) Smart Template System — what was done (2026-12-02)**
+- Server: `studioma/lib/templates.php` (new). Definition **schema 1** (name, description, category, use, Studio
+  name/description/view, params `{{key}}`, levels with handoff auto/manual/off and optional `handoff_to`, columns with
+  role principal/final/done/cancelled and Simple stage, example cards with brief, checklist, `due_in_days`,
+  `publish_in_days` + `publish_time`, priority, platforms, tags, `repeat {every_days, times}` and `{{n}}`).
+  `template_validate` (types before cleaning, caps, error paths, unknown fields → warnings, handoff warnings) is the only
+  way in; `template_build` calls **`studio_create` unchanged** (historical keys content/kanban/blank → exactly the old
+  path) then levels/columns/handoffs/stages/view and example cards through `api_card_create` / `api_card_save` /
+  `api_check_save`, flagged `cards.sample`; one transaction; `template_runs` (uid, request_id) makes retries return the
+  same Studio. `template_preview` writes nothing and reports plan limits without exiting. 3 historical + **8 official**
+  templates in code (final column = approved gate; review before it). Personal templates (`templates`): draft / ready
+  with `approved_version`; any change = new version; `studio_template_save` copies structure only (examples = titles,
+  types, checklists, project owner only). Routes: `templates`, `template_get`, `template_validate`, `template_preview`,
+  `template_save`, `template_approve`, `template_delete`, `template_apply`, `studio_template_save`. Migration **v17**
+  (additive). Journey: sample cards excluded until edited (`card_save`, `check_save`, attachment clear the flag;
+  duplicate keeps it); `template_apply` in `JOURNEY_ACTIONS` and `meta_after` (CreateStudio / CreateProject).
+  Account deletion removes templates and runs. `array_is_list` avoided (production PHP version *(unverified)*).
+- MCP (`lib/mcp.php`): `list_templates`, `get_template`, `validate_template`, `preview_template`, `save_template_draft`
+  (draft only; an approved template is never changed — new draft instead), `apply_template` (`request_id` required;
+  official or approved versions only), `save_studio_as_template` (draft). 51 tools in total; instructions mention the flow.
+- UI: `assets/templates.js` (new): `#/templates` (Official / My templates, category filters, cards with flow), preview
+  modal (levels, columns, role and stage chips, handoffs, example cards with dates, draft notice, Approve / Delete), Use
+  dialog (project or new project, Studio name, start date, browser timezone, params, examples, plan notice, `request_id`
+  generated once per dialog), « Save as template… » in the Studio menu (managers; examples checkbox for owners).
+  Templates tab on Studios / My work, « More templates » link in New Studio (picker and welcome unchanged). CSS with
+  logical properties; axe-core: 0 violations on library, preview and Use dialog (light and dark).
+- Tests: `tests/studioma/templates.js` (new, **179 checks**, API + MCP + browser), `run.sh` — **full run green on `cd540f1`: 2,084 checks, 0 failures**, billing-config 13/13; schema 17 in `admin.js` /
+  `billing.js`, `cards.js` schema `>= 16`, `mcp.js` 51 tools.
+- Docs: README « Studioma › 18 », DECISIONS S45, evolution § 12 (M2 merged, M6 done), ROADMAP, PROJECT_CONTEXT (v17,
+  73 tables), security § 7 quater, MCP inventory (regenerated, 51 tools, G6 done), tests README (19 suites).
 
-**M2 — points for the owner to confirm** (decided without asking; easy to change)
-1. **Three new card fields** (script, caption, creative direction): the audit preferred no new fields, but the module lists
-   them and each is read on its own (the template approves a *script*; the caption is the published text; MCP writes
-   them separately). Existing descriptions are never split: old cards show their text in « Description & brief ».
-2. **Merging deploys the new panel to everyone within 5 minutes** (no switch): Advanced users see all sections open, so
-   the same fields as before, rearranged; Simple users see the essentials first.
-3. **« Mark as published / completed » is confirmed in the app only**: the server adds no gate, so drag and drop, bulk
-   actions and MCP `move_card` still move cards to a done column without a confirmation (as before).
-4. Collaborators are still **auto-assigned to cards they create** (existing permission rule, not a new default).
-5. The idea inbox is private and **not exposed to MCP** (candidate for M5).
+**M3 — points for the owner to confirm** (decided without asking; easy to change)
+1. Owner's « Module 03 » is the program's **M6 Templates** (the program's M3 is the Network module).
+2. **Company-scoped and community templates are not built**: templates are personal (scope `community` reserved in the
+   table, nothing shared). Official templates are curated in code, so changing them is a code change.
+3. **Drafts must be approved in the app before use** — also for templates saved from a Studio by an assistant; templates
+   saved by the person in the app are ready at once.
+4. **Example cards count toward the Free plan's 30 cards a month** (they are real cards); the preview warns and the Use
+   dialog lets you skip them. They earn no XP until edited.
+5. Only the **project owner** may include example card titles/checklists when saving a Studio as a template.
+6. Official template contents (columns, example cards, defaults such as « the client ») are a first proposal.
+
+**M2 Smart Card (decision S44, DB v16)** — merged in `main` by the owner (PR #93, `907f91b`). Details: its Log entry
+and README « Studioma › 17 ». Owner points still open: three new card fields, « Mark as published » confirmed in the app
+only (drag and drop / MCP unchanged), idea inbox not exposed to MCP.
 
 **M1 — what was done (2026-12-02)**
 - Server: `studioma/lib/views.php` (new) — `view_resolve` (one rule: Studio choice › account default › switch off ›
@@ -145,6 +152,31 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   machine); that check passed in every other run, including this final one run alone.
 
 ## Log (newest first)
+
+### 2026-12-02 — Claude Code — Studioma M3 (program M6): Smart Template System (DB v17)
+- Owner's module prompt « MODULE 03 — SMART TEMPLATE SYSTEM »: reusable templates for people and external AI
+  assistants (official, personal, AI-generated; community designed for later, never public automatically), validated
+  versioned definitions, 8 official templates, library with filters and preview, Use Template with customization and
+  optional example cards, save a Studio as a template, safe instantiation (new ids, handoffs, permissions, plan limits,
+  relative dates and timezone, no duplicates on retry, transactions, no private data), MCP tools with the same services,
+  AI flow « prepare → validate & preview → user authorizes → instantiate », no built-in LLM.
+- Owner then asked again to merge the base into the branch without rewriting history and open a PR for the newer work: `main` had nothing new (merge « Already up to date »), PR **#95** opened.
+- Before branching: PR #93 (M2) merged by the owner; branch fast-forwarded to `907f91b`; later the owner's sync merge
+  `2d09ea3` (PR #94, `main` → branch, no content change) was merged in (`cd540f1`, no rewrite).
+- Work: see « Current state › M3 ». Commits `d169cad` (module), `8cefeea` (review fixes), then docs/handoff.
+- Review pass (stronger reviewer) found and fixed before the full run: official workflows whose final column was the
+  review column (an automatic handoff would skip the review) → final column = approved gate, review before it, client
+  approval « Changes requested » before « Waiting for client » (next step from waiting = Approved), validator warnings;
+  an assistant could overwrite an approved template → new draft instead; manager could copy project card titles into a
+  personal library → project owner only; `array_is_list` (PHP 8.1) replaced; single-column level principal kept
+  (`level_fix_principal`); duplicate keeps `sample`; account deletion cleans templates; stored definitions re-validated.
+  New test: a card walks every official template to « done ».
+- Bugs found by the tests and fixed: journey prefilter parenthesis (SQL error), validator not idempotent on its own
+  output (`publish_time` ''), legacy definitions not normalized, submit buttons without `type`, axe (heading order,
+  two contrasts).
+- Tests: `templates.js` alone 179/179; full `run.sh` on `cd540f1` (alone, 19 suites): **rc 0, 2,084 checks, 0 failures** (= M2's 1,905 unchanged + 179 templates) + billing-config 13/13.
+- Not done (owner's choice needed): company-scoped templates, community sharing/moderation, editing a definition in a
+  form (personal templates are created from a Studio or by an assistant, then approved/deleted).
 
 ### 2026-12-02 — Claude Code — Studioma M2: Smart Card (DB v16)
 - Owner's module prompt « MODULE 02 — SMART CARD EXPERIENCE »: quick creation with only a title and optional types,

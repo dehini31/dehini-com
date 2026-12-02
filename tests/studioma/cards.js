@@ -79,7 +79,7 @@ async function tool(token, name, args) {
   /* ======================================================================= API */
   step('1. Schéma v16 : migration additive');
   const amel = await signup('Amel Haddad', 'amel@test.example');
-  ok(one('PRAGMA user_version') === 16, 'schéma v16');
+  ok(one('PRAGMA user_version') >= 16, 'schéma v16 (ou plus récent)');
   ok(['script', 'caption', 'direction'].every((c) => one(`SELECT COUNT(*) FROM pragma_table_info('cards') WHERE name = '${c}'`) === 1), 'colonnes ajoutées : cards.script, caption, direction');
   ok(one("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'ideas'") === 1, 'table ideas (boîte à idées)');
   const me = await amel.get('me', { ref: 1 });
