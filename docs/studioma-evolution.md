@@ -205,7 +205,7 @@ Keep one home per topic (no duplicates); every module updates the files it touch
 | Module | Status | Date | Notes |
 |---|---|---|---|
 | Audit (this document) | done | 2026-12-01 | Documentation only |
-| M1 Modes | **done**, merged in `main` (PR #90, `69e2f4b`; deployment by the owner pending) | 2026-12-02 | DB v15 (`cols.stage`, `studios.view_mode`, `studio_views`, `meta.views_since`); `lib/views.php`, `assets/simple.js`; routes `studio_view_save`, `studio_simple_save`, `account_save` `settings.ui_mode`; Settings › Studio view; Simple hides levels/handoff/column configuration, drag and drop and bulk actions but keeps the card panel, calendar, My work, Insights and filters; no new MCP tool (board output unchanged); `tests/studioma/modes.js`; decision S43 |
+| M1 Modes | **done**, merged in `main` (PR #90, `69e2f4b`), **live** 2026-12-02 (server DB v15) | 2026-12-02 | DB v15 (`cols.stage`, `studios.view_mode`, `studio_views`, `meta.views_since`); `lib/views.php`, `assets/simple.js`; routes `studio_view_save`, `studio_simple_save`, `account_save` `settings.ui_mode`; Settings › Studio view; Simple hides levels/handoff/column configuration, drag and drop and bulk actions but keeps the card panel, calendar, My work, Insights and filters; no new MCP tool (board output unchanged); `tests/studioma/modes.js`; decision S43 |
 | M2 Smart Card | not started | | |
 | M6 Templates | not started | | |
 | M8 Onboarding | not started | | |
