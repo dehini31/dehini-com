@@ -9,11 +9,11 @@ secrets here. Mark anything you could not verify as *(unverified)*.
 | | |
 |---|---|
 | Last agent | Claude Code (cloud session) |
-| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`), fast-forwarded to `origin/main` `86930d5` (PR #89) before the module; **M1 commit on top**. No open pull request |
+| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`), fast-forwarded to `origin/main` `86930d5` (PR #89) before the module; **M1 commits on top** (`origin/main` merged in again 2026-12-02: already up to date). **Open pull request [dehini31/dehini-com#90](https://github.com/dehini31/dehini-com/pull/90)** (M1), opened at the owner's request; no CI on the repository |
 | Base code | `main` @ `86930d5` (Studioma DB **v14**, = live code of PR #86 + docs + Défi Impact mobile app). **`main` = production**, copied by hand by the owner |
 | Checkpoint | the commit that last changed this file: `git log -1 --format='%H %s' -- HANDOFF.md` |
 | Uncommitted work at checkpoint | none |
-| In progress | **Studioma evolution program** (decision S42): **M1 Simple Mode / Advanced Mode done** (decision S43, DB **v15**) — committed and pushed on the branch, **not merged, not deployed**. Stopped as the program requires; waiting for the owner's review/merge and the **M2** prompt |
+| In progress | **Studioma evolution program** (decision S42): **M1 Simple Mode / Advanced Mode done** (decision S43, DB **v15**) — committed and pushed on the branch, pull request #90 open, **not merged, not deployed**. Stopped as the program requires; waiting for the owner's review/merge of #90 and the **M2** prompt |
 | Last task changed application code? | **yes** — Studioma (server, UI, migration v15, tests, docs) |
 | Codex access | **not verified** — Codex has not been run on this repository from this session |
 
@@ -81,7 +81,7 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 
 **Next recommended action**
 
-1. **Owner**: review the branch (or ask for a pull request), merge when satisfied, back up `~/studioma-data/`, deploy
+1. **Owner**: review pull request #90, merge when satisfied, back up `~/studioma-data/`, deploy
    (DB upgrades itself to v15 on the first request); then send the **M2 Smart Card** prompt.
 2. **Agent**: implement only M2 following § 14 of `docs/studioma-evolution.md`, then stop.
 
@@ -99,7 +99,8 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   pre-existing (`label-content-name-mismatch` on the top avatar, members and « Mine » buttons).
 - `php -l` on every PHP file and `node --check` on every Studioma and test JS file: 0 errors. Database v15 = 70 tables;
   foreign keys on, so `studio_views` rows cascade with their Studio or account.
-- `tests/studioma/run.sh` itself (edited for `SIMPLE`): full run in progress at this commit (result in the next commit).
+- **`tests/studioma/run.sh` itself** (edited for `SIMPLE`), full official run on port 8097 at `2fd1bb9`: exit code 0,
+  **1,802 checks, 0 failures**, « Tout est vert », billing-config 13/13.
 
 ## Log (newest first)
 
@@ -111,7 +112,8 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 - Branch fast-forwarded to `origin/main` `86930d5` (PRs #88, #89 merged by the owner) before starting.
 - Design reviewed with the advisor (precedence order, stored stages, hints only for managers, view resolved after the
   `rev` short-circuit, restore paths keep a Studio mapped, filters kept in Simple).
-- Implementation, tests and docs: see « M1 — what was done » above. Committed and pushed; not merged; not deployed.
+- Implementation, tests and docs: see « M1 — what was done » above. Committed and pushed; pull request #90 opened at
+  the owner's request (after merging `main` into the branch: already up to date); not merged; not deployed.
 
 ### 2026-12-01 — Claude Code — Studioma evolution program: audit (documentation only)
 - Owner's master instructions: evolve Studioma (future brand OManagers, not applied) through eight approved modules
