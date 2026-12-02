@@ -251,7 +251,7 @@
     const catOpts = html`<option value="">All categories</option>${(SM.ref.pub_categories || []).map((c) => html`<option ${CF.category === c ? 'selected' : ''}>${c}</option>`)}`;
     SM.set(ctx.view, html`<div class="page">
       <header class="page-head"><div><h1>Community</h1><p class="muted">Finished work from Studioma members, and projects looking for professionals, proposals or help. Everything here is published from a Studio card.</p></div></header>
-      <nav class="tabs" role="tablist">${tabs.map(([k, l, ic]) => html`<a class="tab${CF.tab === k ? ' is-active' : ''}" href="#/community/${k}" role="tab" aria-selected="${CF.tab === k}">${icon(ic)}${l}</a>`)}</nav>
+      <nav class="tabs" role="tablist">${tabs.map(([k, l, ic]) => html`<a class="tab${CF.tab === k ? ' is-active' : ''}" href="#/community/${k}" role="tab" aria-selected="${CF.tab === k ? 'true' : 'false'}">${icon(ic)}${l}</a>`)}</nav>
       ${CF.tab === 'achievements' || CF.tab === 'opportunities' ? html`<div class="filters">
         <label class="search-in grow">${icon('search')}<input class="input" placeholder="${CF.tab === 'achievements' ? 'Title, skill, member…' : 'Title, skill, deliverable…'}" value="${CF.q}" data-input="cm-q" aria-label="Search"></label>
         <select class="input" data-change="cm-filter" data-name="category" aria-label="Category">${catOpts}</select>
@@ -345,12 +345,12 @@
           ${mediaList(p.media.slice(p.cover && p.cover.kind === 'image' ? 1 : 0))}
           ${p.team.length ? html`<div><h2 class="h-s">Made by</h2><div class="row row-wrap">${p.team.map((t) => html`<a class="row" href="#/u/${t.handle}">${SM.avatar(t, 'av-s')}<span>${t.name}</span></a>`)}</div></div>` : ''}
           ${p.post_id ? html`<footer class="post-actions">
-            <button class="post-act${p.liked ? ' is-on' : ''}" data-act="post-like" data-id="${p.post_id}" aria-pressed="${p.liked}">${icon('heart')}<span>${p.likes || ''}</span><em>Like</em></button>
+            <button class="post-act${p.liked ? ' is-on' : ''}" data-act="post-like" data-id="${p.post_id}" aria-pressed="${p.liked ? 'true' : 'false'}">${icon('heart')}<span>${p.likes || ''}</span><em>Like</em></button>
             <button class="post-act" data-act="post-comments" data-id="${p.post_id}">${icon('comment')}<span>${p.comments || ''}</span><em>Comment</em></button>
             <button class="post-act" data-act="post-share" data-id="${p.post_id}">${icon('share')}<em>Share</em></button>
             <button class="post-act" data-act="copy" data-text="${location.origin + location.pathname}#/pub/${p.id}">${icon('link')}<em>Copy link</em></button>
             <span class="grow"></span>
-            <button class="post-act${p.saved ? ' is-on' : ''}" data-act="post-save" data-id="${p.post_id}" aria-pressed="${p.saved}" title="Save">${icon('bookmark')}</button></footer>
+            <button class="post-act${p.saved ? ' is-on' : ''}" data-act="post-save" data-id="${p.post_id}" aria-pressed="${p.saved ? 'true' : 'false'}" title="Save">${icon('bookmark')}</button></footer>
           <div class="post-comments" hidden></div>` : ''}
         </article></div>`);
       return;

@@ -312,6 +312,10 @@ const cardIn = (page, col, title) => page.locator(`${colSel(col)} .kcard:has(h3:
   await ideas.nth(0).click({ modifiers: ['Control'] });
   await ideas.nth(1).click({ modifiers: ['Control'] });
   ok(/2 cards selected/.test(await ap.locator('.bulk').innerText()), 'deux cartes sélectionnées (Ctrl + clic)');
+  // État ARIA des cases de sélection : « true » / « false » en toutes lettres, jamais vide.
+  const unselected = await ap.locator('.kcard:not(.is-selected) .kcard-check').count();
+  ok(await ap.locator('.kcard.is-selected .kcard-check[aria-pressed="true"]').count() === 2 && unselected > 0
+    && await ap.locator('.kcard:not(.is-selected) .kcard-check[aria-pressed="false"]').count() === unselected, 'cases de sélection : aria-pressed « true » sur les cartes choisies, « false » ailleurs');
   await ap.click('[data-act="bulk-priority"]');
   await ap.click('.menu-item:has-text("Urgent")');
   await ap.waitForFunction(() => document.querySelectorAll('.kcard.kprio-4').length === 2);
@@ -320,10 +324,14 @@ const cardIn = (page, col, title) => page.locator(`${colSel(col)} .kcard:has(h3:
   await ap.waitForFunction(() => document.querySelectorAll('.kcard').length === 1);
   ok(await ap.locator('.kcard h3').innerText() === 'Carousel: bike maintenance', 'filtre par texte');
   await ap.fill('.board-tools input', '');
-  await ap.click('[data-act="filter-mine"]');
+  const mine = ap.locator('[data-act="filter-mine"]');
+  ok(await mine.getAttribute('aria-pressed') === 'false', 'bouton « Mine » : aria-pressed="false" avant le clic');
+  await mine.click();
   await ap.waitForFunction(() => document.querySelectorAll('.kcard').length === 1);
   ok(await ap.locator('.kcard').getAttribute('data-card') === firstId, 'filtre « Mine » : mes cartes seulement');
-  await ap.click('[data-act="filter-mine"]');
+  ok(await mine.getAttribute('aria-pressed') === 'true', 'bouton « Mine » : aria-pressed="true" après le clic');
+  await mine.click();
+  ok(await mine.getAttribute('aria-pressed') === 'false', 'bouton « Mine » : aria-pressed="false" une fois retiré');
 
   /* -------------------------------------- calendrier, mon travail, tableau de bord */
   step('Calendrier, Mon travail, tableau de bord');

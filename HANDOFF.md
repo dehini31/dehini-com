@@ -9,8 +9,8 @@ secrets here. Mark anything you could not verify as *(unverified)*.
 | | |
 |---|---|
 | Last agent | Claude Code (cloud session) |
-| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`), fast-forwarded to `origin/main` `86930d5` (PR #89) before the module; **M1 commits on top** (`origin/main` merged in again 2026-12-02: already up to date). **Open pull request [dehini31/dehini-com#90](https://github.com/dehini31/dehini-com/pull/90)** (M1), opened at the owner's request; no CI on the repository |
-| Base code | `main` @ `86930d5` (Studioma DB **v14**, = live code of PR #86 + docs + Défi Impact mobile app). **`main` = production**, copied by hand by the owner |
+| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`), fast-forwarded to `origin/main` `86930d5` (PR #89) before the module; **M1 commits on top**; `origin/main` `5e7182a` (PR #91, boolean ARIA fix) **merged into the branch** 2026-12-02 (conflict in this file only, resolved by hand; no rebase, no force-push). **Open pull request [dehini31/dehini-com#90](https://github.com/dehini31/dehini-com/pull/90)** (M1), opened at the owner's request; no CI on the repository |
+| Base code | `main` @ `5e7182a` = Merge PR #91 (Studioma boolean ARIA states; Studioma DB still **v14** in `main`). **`main` = production**, copied by hand by the owner |
 | Checkpoint | the commit that last changed this file: `git log -1 --format='%H %s' -- HANDOFF.md` |
 | Uncommitted work at checkpoint | none |
 | In progress | **Studioma evolution program** (decision S42): **M1 Simple Mode / Advanced Mode done** (decision S43, DB **v15**) — committed and pushed on the branch, pull request #90 open, **not merged, not deployed**. Stopped as the program requires; waiting for the owner's review/merge of #90 and the **M2** prompt |
@@ -51,8 +51,10 @@ secrets here. Mark anything you could not verify as *(unverified)*.
   get Simple in standard Studios, Advanced in a blank Studio.
 - Rollback: deploy the previous code; the v15 columns/table are ignored by it; nothing to drop. Backup before deploy:
   copy `~/studioma-data/` (README « Studioma › 14 »).
-- Found, not fixed (outside the module, suggested as a separate task): `html` template drops booleans, so the
-  existing `aria-pressed="${bool}"` on the board's « Mine » and card-select buttons render empty.
+- Found outside the module and suggested as a separate task: the `html` template drops booleans, so existing
+  `aria-pressed="${bool}"` bindings rendered empty. **Fixed by the owner's other session** (branch
+  `claude/fervent-dirac-yegtfo`, PR #91, merged into `main` and into this branch — see its Log entry): new UI writes
+  boolean `aria-*` values as `${on ? 'true' : 'false'}`, as `simple.js` and the mode switch already do.
 
 **M1 — points for the owner to confirm** (decided without asking, as the module prompt required; easy to change)
 1. **Existing accounts stay in Advanced**, even in Studios they create after the upgrade, until they pick Simple
@@ -99,8 +101,10 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   pre-existing (`label-content-name-mismatch` on the top avatar, members and « Mine » buttons).
 - `php -l` on every PHP file and `node --check` on every Studioma and test JS file: 0 errors. Database v15 = 70 tables;
   foreign keys on, so `studio_views` rows cascade with their Studio or account.
-- **`tests/studioma/run.sh` itself** (edited for `SIMPLE`), full official run on port 8097 at `2fd1bb9`: exit code 0,
-  **1,802 checks, 0 failures**, « Tout est vert », billing-config 13/13.
+- **`tests/studioma/run.sh` itself** (edited for `SIMPLE`), full official run on port 8097 at `2fd1bb9` (before
+  merging PR #91): exit code 0, **1,802 checks, 0 failures**, « Tout est vert », billing-config 13/13.
+- After merging `main` (PR #91: +4 ARIA checks in `e2e.js`): `node --check` and `php -l` clean; full `run.sh` re-run in
+  progress at the merge commit (result in the next commit).
 
 ## Log (newest first)
 
@@ -114,6 +118,23 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   `rev` short-circuit, restore paths keep a Studio mapped, filters kept in Simple).
 - Implementation, tests and docs: see « M1 — what was done » above. Committed and pushed; pull request #90 opened at
   the owner's request (after merging `main` into the branch: already up to date); not merged; not deployed.
+- Then `main` moved (PR #91, boolean ARIA states, from the owner's other session) and #90 showed a conflict in
+  `HANDOFF.md`: merged `origin/main` into the branch (merge commit, no rebase), kept both sessions' notes; the
+  `board.js` changes of #91 merged cleanly with M1's (same `'true'`/`'false'` rule).
+
+### 2026-12-02 — Claude Code — Studioma: boolean ARIA states written in full
+- Owner's request: `aria-pressed="${bool}"` rendered as `aria-pressed=""` (the `html` template's `piece()` prints
+  booleans as nothing); fix the two known cases in `board.js` and any other boolean `aria-*` binding in
+  `studioma/assets/*.js`, without changing the template; add a browser assertion on the « Mine » button.
+- Searched every `aria-*="${…}"` in `studioma/`: 11 bindings received booleans (API fields `liked` / `saved` are PHP
+  `bool`). Numbers (`aria-valuenow`…) and labels were already correct. Replaced with `${x ? 'true' : 'false'}`.
+- Found on the way: the Like, Save (posts and publication pages share the handlers in `social.js`) and « Save
+  professional » handlers toggled only the `is-on` class, so `aria-pressed` would have gone stale after a click: they
+  now set it too (same pattern as the existing « Show » button of guest links in `studio.js`).
+- `e2e.js` (« Sélection multiple et filtres »): « Mine » is `"false"` before the click, `"true"` after, `"false"`
+  again once removed; card select buttons are `"true"` on the two selected cards and `"false"` on the others.
+- Note: the « Simple/Advanced mode switch » mentioned in the request does not exist in this code yet (module M1).
+- Tests: see « Validation ». Commit `07269fe` pushed; no pull request; not merged.
 
 ### 2026-12-01 — Claude Code — Studioma evolution program: audit (documentation only)
 - Owner's master instructions: evolve Studioma (future brand OManagers, not applied) through eight approved modules
