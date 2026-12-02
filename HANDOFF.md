@@ -40,7 +40,7 @@ secrets here. Mark anything you could not verify as *(unverified)*.
   members), Journey eligibility (four texts count together), Insights (no Task in « published by type »), Meta and
   Journey hooks for `idea_file`, MCP (`script`, `caption`, `creative_direction`, `next_actions`, Post/Task, idea column),
   `lib/views.php` (`simple.idea_col`). `cardflow.php` required by `api.php`, `mcp.php`, `cron.php`.
-- UI: `assets/card.js` rewritten around six sections (Overview, Content, Planning `#cp-props`, Collaboration, Results,
+- UI (see also the fixes in the Log): `assets/card.js` rewritten around six sections (Overview, Content, Planning `#cp-props`, Collaboration, Results,
   History) with a section nav, collapsible parts (Simple: essentials; Advanced and guests: all open), next-action box,
   caption counter per platform + copy, script added on demand, results/portfolio, history filters, **save state with
   Retry that keeps typed text**, flush on close (Escape included), comment drafts kept, `beforeunload` warning.
@@ -129,12 +129,14 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 **Blockers**: none for the program. Live payments: PayPal country question (owner).
 
 **Validation at this checkpoint** (2026-12-02, branch code with M2, each suite on a fresh fake hosting):
-- New **`cards.js`: 88 checks, 0 failures**. First regression run on M2 code: 14 suites at their baseline counts; 3
+- New **`cards.js`: 99 checks, 0 failures** (incl. plan enforcement switched on: no approval offered on Free, an idea over
+  the monthly card limit stays in the inbox; every panel action clicked; a 4xx save shows its message without Retry). First regression run on M2 code: 14 suites at their baseline counts; 3
   failures, all explained: `quality-e2e` (editor label renamed on purpose), `modes` (Simple board label « Start
   production » on purpose) — both assertions updated — and `e2e` « jeton personnel supprimé » (pre-existing timing race
   in the test, AI page untouched; passed on re-run; test now waits for the revoked row). Re-runs: e2e 206, modes 87,
   quality-e2e 36, all green.
-- axe-core (WCAG A/AA) on the card panel (Simple, Advanced/done, phone), capture dialog and idea inbox, light and dark:
+- axe-core (WCAG A/AA) on the card panel (Simple, Simple done, phone, **Advanced**, Advanced done), capture dialog and idea
+  inbox, light and dark:
   **0 new violations** (only the pre-existing `label-content-name-mismatch` on avatar / members / « Mine » buttons).
 - `php -l` on every PHP file and `node --check` on every Studioma and test JS file: 0 errors. Database v16 = 71 tables.
 - Official full `tests/studioma/run.sh`: in progress at this commit (result in the next commit).
@@ -151,7 +153,11 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   « existing cards still work » test, failed save must keep text, one rule for where ideas land).
 - Implementation, tests and docs: see « M2 — what was done ». Bugs found while testing and fixed: section state named
   like the `open()` method (second card never opened), editor selectors (the `data-rich` attribute sits on the editor),
-  portfolio lookup compared a text id with a JSON integer, Simple « More details » used a class instead of hiding.
+  portfolio lookup compared a text id with a JSON integer, Simple « More details » used a class instead of hiding;
+  after the advisor's final review: « Address the requested changes » pointed to a section name the panel does not use
+  (`collaboration` vs `collab`), a server refusal (4xx, e.g. invalid link) left a useless « Retry » with the message
+  hidden — now the message shows and short fields revert —, and a quick-added card waited for the next poll to get its
+  next step (board reloaded).
 - Committed and pushed on the branch; not merged; not deployed.
 
 ### 2026-12-02 — Claude Code — Studioma M1: Simple Mode / Advanced Mode (DB v15)

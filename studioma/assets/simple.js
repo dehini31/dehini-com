@@ -185,6 +185,7 @@
     form.title.value = '';
     K().drawBody();
     form.title.focus();
+    B.reload();   // l'étape suivante de la nouvelle carte (calculée par le serveur)
     const col = B.col(r.card.col_id);
     SM.toast(`Added to ${col && mapped() ? stageLabel(col.stage) : col ? col.name : 'the board'}`);
   };

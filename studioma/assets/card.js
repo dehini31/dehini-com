@@ -116,11 +116,21 @@
     } catch (e) {
       P.saving--;
       if (P.id !== id) return;
+      // Refus du serveur (4xx : lien invalide, droits…) : « Retry » ne servirait à rien. Le message s'affiche ; un champ
+      // court (lien, date, type…) revient à sa valeur enregistrée ; un texte tapé reste à l'écran pour être corrigé.
+      if (e.status >= 400 && e.status < 500) {
+        setSave('');
+        SM.toast(e.message, 'error');
+        if (!Object.keys(fields).some((k) => TEXTS.includes(k))) refresh();
+        return;
+      }
+      // Réseau coupé ou erreur du serveur : le texte reste, « Retry » le renvoie.
       P.failed = Object.assign(P.failed || {}, fields);
       Object.assign(P.card, fields);   // les redessins gardent ce qui a été tapé
       setSave('error', e.message);
     }
   }
+  const TEXTS = ['title', 'body', 'script', 'caption', 'direction'];
   function setSave(state, msg) {
     const el = P.modal && SM.$('.cp-save', P.modal.el);
     if (!el) return;
@@ -513,7 +523,8 @@
     if (a.kind === 'edit') {
       if (a.field === 'body') return reveal('overview', '.ed-body[data-rich="card-body"]');
       if (a.field === 'publish_at') return reveal('planning', 'input[data-field="publish_at"]');
-      return reveal(a.section || 'collab', a.section === 'collab' ? '#cp-comment' : null);
+      // « Address the requested changes » : la conversation (la réponse du validateur y est, juste au-dessus).
+      return reveal('collab', '#cp-comment');
     }
   };
 

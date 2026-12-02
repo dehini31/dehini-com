@@ -22,6 +22,10 @@ const API = ORIGIN + '/studioma/api.php';
 const MCP = ORIGIN + '/studioma/mcp';
 const A = ORIGIN + '/studioma/app/';
 const DB = path.join(DIR, 'studioma-data', 'studioma.sqlite');
+const CFG = path.join(DIR, 'public_html', 'studioma', 'config.php');
+const fs = require('fs');
+/** OPcache du serveur de test : config.php n'est relu qu'après opcache.revalidate_freq ; on attend que le changement soit visible. */
+const until = async (fn, ms = 15000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 300)); } return false; };
 let failed = 0;
 const ok = (cond, label, extra) => { if (cond) console.log('  ✓ ' + label); else { failed++; console.log('  ✗ ' + label + (extra !== undefined ? ' → ' + JSON.stringify(extra).slice(0, 700) : '')); } };
 const step = (t) => console.log('\n' + t);
@@ -248,6 +252,22 @@ async function tool(token, name, args) {
   ok(r.status === 200 && c.col_id === IDEAS && c.ctype === 'carousel' && /Line 1<br\s*\/?>\s*Line &lt;b&gt;2&lt;\/b&gt;/.test(c.body) && one(`SELECT COUNT(*) FROM cards WHERE studio_id = ${S1}`) === before + 1, 'rangée : une carte dans la colonne Ideas, avec son type et sa note (texte échappé)', c.body);
   ok((await amel.get('ideas')).ideas.length === 0 && c.events.some((e) => /created this card/.test(e.text)), 'l\'idée quitte la boîte ; la carte a son historique habituel');
 
+  step('9 bis. Formules appliquées (production) : rien n\'est proposé hors formule, rien n\'est perdu');
+  const k8 = (await amel.post('card_create', { col_id: col('Production', 'Video'), title: 'Free plan card', ctype: 'video' })).card.id;
+  r = await amel.post('idea_save', { title: 'Idea over the limit' });
+  const cfg = fs.readFileSync(CFG, 'utf8');
+  fs.writeFileSync(CFG, cfg.replace("define('STM_PLANS_ENFORCED', false);", "define('STM_PLANS_ENFORCED', true);"));
+  ok(await until(async () => !keys((await amel.get('card_get', { id: k8 })).card).includes('request_approval') && (await amel.post('approval_request', { card_id: k8, approver: nadia.id })).status === 402),
+    'formule Free (sans validations) : « Request client approval » n\'est pas proposé — le serveur refuserait (402)');
+  ok(keys((await amel.get('card_get', { id: k8 })).card).includes('start_production') || keys((await amel.get('card_get', { id: k8 })).card).some((x) => ['next', 'prepare_publication', 'request_review'].includes(x)), 'les étapes du flux restent proposées');
+  sql(`INSERT OR REPLACE INTO usage_counters (uid, period, metric, n) VALUES (${amel.id}, '${new Date().toISOString().slice(0, 7)}', 'cards', 30)`);
+  const limited = await amel.post('idea_file', { id: r.idea.id, studio: S1 });
+  ok(limited.status === 402 && limited.error === 'plan_limit' && (await amel.get('ideas')).ideas.some((i) => i.id === r.idea.id), 'limite mensuelle de cartes atteinte : idée non rangée (402), elle reste dans la boîte');
+  await amel.post('idea_delete', { id: r.idea.id });
+  sql(`DELETE FROM usage_counters WHERE uid = ${amel.id}`);
+  fs.writeFileSync(CFG, cfg);
+  ok(await until(async () => keys((await amel.get('card_get', { id: k8 })).card).includes('request_approval')), 'formules rétablies comme pour les autres tests');
+
   /* ================================================================ navigateur */
   const browser = await chromium.launch();
   const desk = { viewport: { width: 1360, height: 900 } };
@@ -312,6 +332,11 @@ async function tool(token, name, args) {
   await ap.click('.cp-next .btn-primary');
   await ap.waitForFunction(() => document.activeElement && document.activeElement.matches('input[data-field="publish_url"]'));
   ok(true, '« Add publication results » mène au lien publié (Results)');
+  await ap.fill('#cp-results-in input[data-field="publish_url"]', 'not a link');
+  await ap.locator('#cp-results-in input[data-field="publish_url"]').blur();
+  ok(await toast(ap, /Enter a valid link/) && await ap.locator('.cp-save[data-state="error"]').count() === 0, 'refus du serveur (lien invalide) : le message s\'affiche, pas de « Retry » inutile');
+  await ap.waitForFunction(() => (document.querySelector('#cp-results-in input[data-field="publish_url"]') || {}).value === '');
+  ok((await amel.get('card_get', { id: k6 })).card.publish_url === '', 'le champ revient à sa valeur enregistrée'); 
   await ap.route('**/api.php?action=card_save', (route) => route.abort());
   await ap.click('.cp-nav-i[data-tab="content"]');
   await ap.fill('#cp-content-in textarea[data-field="caption"]', 'Caption typed while offline');
@@ -359,6 +384,34 @@ async function tool(token, name, args) {
   await ap2.click('[data-act="cp-hist"][data-k="approvals"]');
   ok(/Pending/.test(await ap2.locator('#cp-hist .cp-appr-log').innerText()) && /Please check/.test(await ap2.locator('#cp-hist').innerText()), 'History › Approvals : les demandes et leurs décisions');
   ok(/Review and decide/.test(await ap2.locator('.cp-next').innerText()), 'carte en attente, vue par la propriétaire : « Review and decide » en tête (elle peut décider à la place de la cliente)');
+  await ap2.click('.cp-next [data-key="decide"]');
+  await ap2.waitForFunction(() => document.activeElement && document.activeElement.matches('form[data-form="approval-decide"] textarea'));
+  ok(true, '« Review and decide » mène au formulaire de décision');
+  await ap2.fill('form[data-form="approval-decide"] textarea', 'Please shorten the intro');
+  await ap2.click('form[data-form="approval-decide"] button[data-decision="changes"]');
+  await ap2.waitForSelector('.cp-next [data-key="revise"]');
+  await ap2.click('.cp-next [data-key="revise"]');
+  await ap2.waitForFunction(() => document.activeElement && document.activeElement.id === 'cp-comment');
+  ok(true, 'modifications demandées : « Address the requested changes » mène à la conversation');
+  await ap2.click('.cp-next [data-key="request_approval"]');
+  await ap2.waitForFunction(() => document.activeElement && document.activeElement.matches('form[data-form="approval-request"] select'));
+  ok(true, '« Ask for approval again » mène au formulaire de demande');
+  const k9 = (await amel.post('card_create', { col_id: col('Publication', 'Ready to Publish'), title: 'No date yet', ctype: 'post' })).card.id;
+  await ap2.goto(cardPath(S1, k9), { waitUntil: 'load' });
+  await ap2.waitForSelector('.cp-next [data-key="plan_publication"]');
+  await ap2.click('.cp-next [data-key="plan_publication"]');
+  await ap2.waitForFunction(() => document.activeElement && document.activeElement.matches('input[data-field="publish_at"]'));
+  ok(true, '« Set the publication date » mène à la date de publication (Planning)');
+  const k10 = (await amel.post('card_create', { col_id: col('Publication', 'Published'), title: 'Portfolio piece', ctype: 'reel' })).card.id;
+  await amel.post('card_save', { id: k10, publish_url: 'https://instagram.com/p/portfolio' });
+  await ap2.goto(cardPath(S1, k10), { waitUntil: 'load' });
+  await ap2.waitForSelector('.cp-next [data-key="portfolio_draft"]');
+  await ap2.click('.cp-next [data-key="portfolio_draft"]');
+  await ap2.waitForFunction(() => /[?&]case=\d+/.test(location.hash));   // #/profile mène au profil public (#/u/<pseudo>?case=…), qui ouvre le brouillon
+  ok(one(`SELECT COUNT(*) FROM portfolio p, json_each(p.card_ids) j WHERE p.uid = ${amel.id} AND j.value = ${k10}`) === 1, '« Create a portfolio draft » : brouillon créé (portfolio_from_studio) et ouvert');
+  await ap2.waitForSelector('.modal');
+  await ap2.keyboard.press('Escape');   // fenêtre du brouillon ouverte par la page du profil
+  await ap2.waitForFunction(() => !document.querySelector('.overlay'));
 
   step('13. Cliente en lecture, invité');
   const nCtx = await context(desk);
