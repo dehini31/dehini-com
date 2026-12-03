@@ -8,7 +8,7 @@ secrets here. Mark anything you could not verify as *(unverified)*.
 
 | | |
 |---|---|
-| Parallel work (other branch) | **ELBAHI FERTI multi-page site** (2026-12-03) on `claude/nifty-bohr-lojw3d`, committed locally, **not pushed** (see the Log entry of 2026-12-03): independent of Studioma, touches only `elbahiferti/`, `tests/elbahiferti/`, docs |
+| Parallel work (other branch) | **ELBAHI FERTI multi-page site** (2026-12-03) on **`claude/el-bahi-com`** (new branch, pushed; no pull request yet; see the Log entry of 2026-12-03): independent of Studioma, touches only `elbahiferti/`, `tests/elbahiferti/`, docs |
 | Last agent | Claude Code (cloud session) |
 | Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): fast-forwarded to `main` `4aba1c1` (M3 merged, PR #95), then the **M4 Onboarding commits** on top. **No open pull request** for M4 (not asked yet) |
 | Base code | `main` @ `4aba1c1` (Studioma M1 + M2 + M3, DB **v17**). **`main` = production, deployed automatically**: the README « Installation › 4 » cron runs every 5 minutes on the server (verified 2026-12-02 in the owner's `crontab -l`; errors in `~/deploy-dehini.log`), so **a merge into `main` is live within 5 minutes, migrations included, for every user**. Nightly SQLite backup at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days). M2/M3 live state after PR #93/#95: *(unverified from this session)* |
@@ -169,12 +169,13 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 - Tests: `tests/elbahiferti/run.sh` (new) — **152 passed, 0 failed**; `php -l` and `node --check` clean; subfolder
   mirror (Host dehini.com, `/elbahiferti/`) checked by hand with curl. Not tested: real e-mail delivery (`mail()` on
   el-bahi.com) *(unverified)*, real WhatsApp app (only the `wa.me` URL is checked).
-- Git: committed on `claude/nifty-bohr-lojw3d` on top of `main` `774ac1a`; **not pushed** — `origin/claude/nifty-bohr-lojw3d`
-  still holds old pre-rewrite history (`8cc20bc`): owner to choose « overwrite it » (force push) or « new branch »
-  (`claude/el-bahi-com`). Not merged (merging only updates the dehini.com read-only copy; el-bahi.com is updated by
-  ZIP upload). ZIP for el-bahi.com built in the session scratchpad.
-- **Next step**: owner picks the push option → push → (optional) PR; owner uploads the ZIP to el-bahi.com, opens
-  `/admin/` with the setup code, checks Réglages; then answer the owner's feedback.
+- Git: committed on top of `main` `774ac1a` and **pushed to the new branch `claude/el-bahi-com`** (owner's choice,
+  2026-12-03). The old `origin/claude/nifty-bohr-lojw3d` (`8cc20bc`, 14 pre-rewrite commits, no common history with
+  `main`) was left untouched: a force push was refused by the session's safety check. No pull request (not asked).
+  Not merged (merging only updates the dehini.com read-only copy; el-bahi.com is updated by ZIP upload). ZIP for
+  el-bahi.com built in the session scratchpad and sent to the owner.
+- **Next step**: owner uploads the ZIP to el-bahi.com, opens `/admin/` with the setup code, checks Réglages; open a
+  pull request from `claude/el-bahi-com` if the owner asks; then answer the owner's feedback.
 
 
 ### 2026-12-02 — Claude Code — Studioma M4 (program M8): goal-based onboarding (DB v18)

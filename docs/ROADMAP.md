@@ -42,9 +42,8 @@ status changes; keep the history of finished items short.
   deployed with PR #86 (same `cp -rf studioma` copy); the root `robots.txt` copy is *(unverified)*.
 
 - **ELBAHI FERTI multi-page site** (2026-12-03, decisions E1–E6): pages, appointments by form or WhatsApp, doctors /
-  clinics space, admin, blog; `tests/elbahiferti/run.sh` green. Committed locally on `claude/nifty-bohr-lojw3d`,
-  **not pushed** (the remote branch holds old history: owner to choose force push or a new branch name), not
-  merged; el-bahi.com upload by the owner (ZIP, README « Mettre en ligne ou mettre à jour el-bahi.com »).
+  clinics space, admin, blog; `tests/elbahiferti/run.sh` green. Pushed on branch `claude/el-bahi-com` (no pull request
+  yet), not merged; el-bahi.com upload by the owner (ZIP, README « Mettre en ligne ou mettre à jour el-bahi.com »).
 
 ## Pending — owner actions (outside the code)
 
