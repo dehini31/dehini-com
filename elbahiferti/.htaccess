@@ -1,0 +1,51 @@
+# ELBAHI FERTI — DIAG PMA : site officiel https://el-bahi.com/ (copie de présentation sous https://dehini.com/elbahiferti/)
+Options -Indexes
+DirectoryIndex index.php
+AddDefaultCharset UTF-8
+
+# Fichiers internes : jamais servis.
+<FilesMatch "^(config\.php|config\.example\.php|\.user\.ini|.*\.sqlite.*|.*\.md|.*\.txt\.bak)$">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Pas de redirection HTTP → HTTPS ici (risque de boucle derrière le proxy de l'hébergeur) :
+  # activer « Force HTTPS Redirect » dans cPanel → Domaines. Les adresses canoniques sont en https://.
+
+  # Dossiers internes.
+  RewriteRule ^(lib|templates)(/|$) - [F,L]
+
+  # Ancienne page unique : index.html n'existe plus, ses liens arrivent sur l'accueil.
+  RewriteRule ^index\.html$ index.php [L,QSA]
+
+  # Toute adresse qui n'est pas un fichier réel est une page du site (index.php).
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.php [L,QSA]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  <FilesMatch "\.(css|js|webp|jpg|jpeg|png|svg|woff2|ico)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml application/xml text/plain
+</IfModule>
+
+<IfModule mod_mime.c>
+  AddType image/webp .webp
+</IfModule>

@@ -27,7 +27,7 @@ vanilla HTML/CSS/JS in the browser. Full context: `docs/PROJECT_CONTEXT.md`. Hum
 | Path | What | README section |
 |---|---|---|
 | `index.html`, `data.json`, `admin/`, `uploads/`, `img/` | personal site + its back-office | top, « Utiliser l'admin », « Vitrine… » |
-| `elbahiferti/` | static showcase page (fr/ar) | top |
+| `elbahiferti/` | ELBAHI FERTI lab site (fr/ar), official at el-bahi.com (separate hosting, ZIP upload): pages, appointment requests (form + WhatsApp), doctors/clinics space, admin `/admin/`, blog; read-only copy on dehini.com | « ELBAHI FERTI (el-bahi.com) » |
 | `impact/` | Défi Impact (ar/fr/en): questions, accounts, stories, payments, emails | « Défi Impact » |
 | `metakpis/` | Stats Meta KPIs site + Chrome extension (`metakpis/extension/`) | « Stats Meta KPIs » |
 | `swanbida/` | e-shop, cash on delivery, Meta Pixel + Conversions API | « SWANBIDA » |
@@ -35,7 +35,7 @@ vanilla HTML/CSS/JS in the browser. Full context: `docs/PROJECT_CONTEXT.md`. Hum
 | `maillage/` | points-of-sale / distribution platform, map, in-browser image search | « Maillage », `tools/vision/` |
 | `studioma/` | social network + collaborative studio for community managers (English UI), MCP server, guest sharing (Studio or single card), Community (cards published as achievements / opportunities, proposals), launch offer (30-day trial and referrals, no card), Creator Journey (XP, verified achievements, levels), server-rendered public pages `studioma/p.php` (passport, verification, opportunities, pricing, sitemap, Terms / Privacy / Refund), Meta Pixel/CAPI, platform admin (`studioma/admin/`), plans & PayPal billing (`docs/billing.md`) | « Studioma » |
 | `.well-known/` | OAuth discovery rewrites for Studioma's MCP server | « Studioma › 4 » |
-| `tests/<project>/` | fake-hosting test suites (Studioma, SWANBIDA, Maillage) | `tests/*/README.md` |
+| `tests/<project>/` | fake-hosting test suites (Studioma, SWANBIDA, Maillage, ELBAHI FERTI) | `tests/*/README.md` |
 | `tools/` | one-off scripts (data import, vision model build, showcase screenshots) | each tool's header |
 
 ## 3. Production and deployment — read this
@@ -94,6 +94,7 @@ for f in studioma/assets/*.js; do node --check "$f"; done
 tests/studioma/run.sh /tmp/stm-test      # API, sharing, Meta, MCP/OAuth, admin, billing, browser e2e (~7 min, port 8097)
 tests/swanbida/run.sh /tmp/swb-test      # ports 8090-8091
 tests/maillage/run.sh /tmp/mlg-test      # port 8096
+tests/elbahiferti/run.sh /tmp/ef-test    # port 8099
 ```
 
 Emails and Meta events are written to files in the test folder (`mail.jsonl`, `meta.jsonl`), never sent. If

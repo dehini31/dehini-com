@@ -77,6 +77,17 @@ not rewrite old ones — mark them *superseded* and link the replacement.
 | W1 | Cash-on-delivery tracking: browser + server events share `event_id`; `Lead` once at order creation; `Purchase` server-side only when the team confirms the order (or at delivery if chosen), once per order | `swanbida/lib/meta.php` (header comment) |
 | W2 | Notifications by email only (Telegram removed, 2026-11-06) | Git history |
 
+## ELBAHI FERTI
+
+| # | Decision | Why | Where |
+|---|---|---|---|
+| E1 | The single static page becomes a **multi-page PHP + SQLite site** (front controller `index.php`, French without prefix, Arabic under `/ar/`), with its own admin, appointment API and doctors/clinics accounts; same stack and rules as the other platforms (R1–R8) (owner's request, 2026-12-03) | The lab needs appointment management, accounts and a blog; separate pages rank and share better than one long page | `elbahiferti/`, README « ELBAHI FERTI (el-bahi.com) » |
+| E2 | **el-bahi.com is the only live instance**; the same code on dehini.com (`/elbahiferti/`) is a read-only copy (`is_mirror()`: noindex, canonical to el-bahi.com, every write refused with `mirror:true`, admin closed) | One database of patients' requests; the showcase copy is deployed by the dehini.com cron and must never collect data | `elbahiferti/lib/bootstrap.php`, `api.php`, `admin/api.php` |
+| E3 | The WhatsApp button **saves the request first** (reference `EF-XXXXXX`) and opens `wa.me` with a prefilled message (analyses, contact, reference); if saving fails, WhatsApp still opens without a reference. The window is opened synchronously so the popup is not blocked | Patients prefer WhatsApp, the lab still needs every request in its list | `elbahiferti/assets/rdv.js`, `shared.js` (`waRequest`) |
+| E4 | Doctor and clinic accounts are **validated by the lab** before they can log in; a doctor only sees the requests they sent, without internal notes or staff names. Staff roles: admin (all) and reception (appointments only); nobody can demote, disable or delete their own account | Medical data: least privilege, enforced on the server | `elbahiferti/lib/auth.php`, `api.php`, `admin/api.php` |
+| E5 | The first admin is created with a **setup code** written to `~/elbahiferti-data/setup-code.txt` (deleted once used), not a default password | The site is public as soon as it is uploaded; only someone with cPanel access can claim the admin | `elbahiferti/lib/auth.php`, `admin/index.php` |
+| E6 | The story/video section and the 9-visual campaign gallery are removed from the site (owner's request, 2026-12-03) | Owner crossed them out on the page | README « ELBAHI FERTI › Pages » |
+
 ## Repository history
 
 - Around 2026-11-06 a branch was "resynced after rebuild from main" (`claude/nifty-newton-3sgph0`); several

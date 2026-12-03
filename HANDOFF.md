@@ -8,6 +8,7 @@ secrets here. Mark anything you could not verify as *(unverified)*.
 
 | | |
 |---|---|
+| Parallel work (other branch) | **ELBAHI FERTI multi-page site** (2026-12-03) on **`claude/el-bahi-com`** (new branch, pushed; no pull request yet; see the Log entry of 2026-12-03): independent of Studioma, touches only `elbahiferti/`, `tests/elbahiferti/`, docs |
 | Last agent | Claude Code (cloud session) |
 | Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): fast-forwarded to `main` `4aba1c1` (M3 merged, PR #95), then the **M4 Onboarding commits** on top. **No open pull request** for M4 (not asked yet) |
 | Base code | `main` @ `4aba1c1` (Studioma M1 + M2 + M3, DB **v17**). **`main` = production, deployed automatically**: the README « Installation › 4 » cron runs every 5 minutes on the server (verified 2026-12-02 in the owner's `crontab -l`; errors in `~/deploy-dehini.log`), so **a merge into `main` is live within 5 minutes, migrations included, for every user**. Nightly SQLite backup at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days). M2/M3 live state after PR #93/#95: *(unverified from this session)* |
@@ -155,6 +156,28 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 
 ## Log (newest first)
 
+### 2026-12-03 — Claude Code — ELBAHI FERTI: multi-page site, appointments + WhatsApp, doctors space, admin
+- Owner's request (screenshot): remove « L'émotion avant l'acte médical » (video) and « Notre campagne, en 9 visuels »;
+  1) admin to manage appointments and accounts; 2) professional space for doctors / clinics (register, log in);
+  3) appointment request with a phone number and sending by WhatsApp with a prepared message (analyses + request);
+  4) pages instead of one page: home / analyses / « page didier au marier » (read as **page dédiée aux mariés** →
+  `/couples`) / blog / others as needed (contact, privacy, appointment, pro space).
+- Done (decisions E1–E6): `elbahiferti/` is now PHP 8 + SQLite (`index.php`, `api.php`, `admin/`, `lib/`,
+  `templates/`, `media.php`, `.htaccess`), fr + `/ar/`; old `index.html`, `assets/campagne/`, logo video removed.
+  Data in `~/elbahiferti-data/` (setup code for the first admin there). WhatsApp number defaults to 0655 28 48 68,
+  editable in Admin → Réglages. dehini.com copy = read-only mirror.
+- Tests: `tests/elbahiferti/run.sh` (new) — **152 passed, 0 failed**; `php -l` and `node --check` clean; subfolder
+  mirror (Host dehini.com, `/elbahiferti/`) checked by hand with curl. Not tested: real e-mail delivery (`mail()` on
+  el-bahi.com) *(unverified)*, real WhatsApp app (only the `wa.me` URL is checked).
+- Git: committed on top of `main` `774ac1a` and **pushed to the new branch `claude/el-bahi-com`** (owner's choice,
+  2026-12-03). The old `origin/claude/nifty-bohr-lojw3d` (`8cc20bc`, 14 pre-rewrite commits, no common history with
+  `main`) was left untouched: a force push was refused by the session's safety check. No pull request (not asked).
+  Not merged (merging only updates the dehini.com read-only copy; el-bahi.com is updated by ZIP upload). ZIP for
+  el-bahi.com built in the session scratchpad and sent to the owner.
+- **Next step**: owner uploads the ZIP to el-bahi.com, opens `/admin/` with the setup code, checks Réglages; open a
+  pull request from `claude/el-bahi-com` if the owner asks; then answer the owner's feedback.
+
+
 ### 2026-12-02 — Claude Code — Studioma M4 (program M8): goal-based onboarding (DB v18)
 - Owner's module prompt « MODULE 04 — GOAL-BASED USER ONBOARDING »: goal question with skip; first workspace with only
   name, optional category and a recommended template with preview; creation through the existing project and template
@@ -267,6 +290,16 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 - Baseline run on unmodified code: 16 suites green (see Validation). Wrote the three new docs and updated the shared
   docs. No application code, schema or data changed.
 
+### 2026-11-26 — Claude Code — ELBAHI FERTI: official address el-bahi.com
+- Owner: « i need it in el-bahi.com … easy solution ». el-bahi.com is a separate dzSecurity service (own cPanel),
+  currently serving the dzSecurity default page; not reached by dehini.com's deployment.
+- `elbahiferti/index.html`: canonical, Open Graph and JSON-LD URLs → `https://el-bahi.com/` (the dehini.com copy
+  stays for the projects showcase and now points search engines to el-bahi.com); `sitemap.xml`: dehini.com copy
+  removed. README: new section « Mettre en ligne ELBAHI FERTI sur el-bahi.com » (ZIP upload through cPanel).
+- Tested: ZIP extracted at a site root and served locally → no 404, no JS error. Branch `claude/nifty-bohr-lojw3d`
+  restarted from `origin/main` `ed3341d` (PR #4 already merged). The remote branch still holds pre-rewrite history,
+  so publishing it needs a force push or a new branch name: **waiting for the owner's choice; not pushed**.
+  Upload to el-bahi.com: owner, **not done / unverified**.
 
 ### 2026-11-23 — Claude Code — Studioma: PayPal replaces Paddle
 - Owner: « change Paddle to PayPal payment » (developer.paypal.com/checkout) and pasted sandbox and live API

@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /api.php
+Disallow: /espace-pro?
+Allow: /
+
+Sitemap: https://el-bahi.com/sitemap.xml

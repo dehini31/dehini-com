@@ -11,6 +11,7 @@
 /swanbida/config.php
 /maillage/config.php
 /studioma/config.php
+/elbahiferti/config.php
 
 # Images envoyées depuis /admin.
 /uploads/*

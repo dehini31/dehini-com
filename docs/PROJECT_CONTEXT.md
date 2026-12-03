@@ -15,7 +15,7 @@ each published under its own path on the same domain:
 | Path | Platform | Audience / language |
 |---|---|---|
 | `/` (`index.html`, `data.json`, `admin/`) | personal site, editable from `/admin`; « Projets » showcase of the platforms | fr |
-| `/elbahiferti/` | static showcase of the ELBAHI FERTI — DIAG PMA laboratory | fr / ar |
+| `https://el-bahi.com/` (code `elbahiferti/`, separate cPanel account, updated by ZIP upload) | **ELBAHI FERTI — DIAG PMA** fertility lab: pages (home, analyses, couples, blog, appointment, contact), appointment requests by form or prefilled WhatsApp message, doctors/clinics accounts (validated by the lab), admin (appointments, accounts, team roles, blog, settings); PHP + SQLite in `~/elbahiferti-data/`. `/elbahiferti/` on dehini.com = read-only copy for the showcase | fr / ar (RTL) |
 | `/impact/` | **Défi Impact**: 1000 questions, accounts (incl. Google), shared stories, private conversations, support payments, reminder emails | ar / fr / en |
 | `/metakpis/` | **Stats Meta KPIs**: site + Chrome extension colouring Meta Ads KPIs, Excel export, campaign suggestions | fr / en |
 | `/swanbida/` | **SWANBIDA**: bath-linen shop, cash on delivery, admin, Meta Pixel + Conversions API, SEO | fr / ar (RTL) |
