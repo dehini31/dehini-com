@@ -10,11 +10,12 @@ Site personnel de Mohammed Dehini.
 - `admin/` — back-office protégé par mot de passe pour modifier textes, images et liens sans
   toucher au code.
 - `uploads/` — images et PDF envoyés depuis l'admin (ignoré par Git).
-- `elbahiferti/` — page vitrine du laboratoire ELBAHI FERTI — DIAG PMA. Adresse officielle :
-  **`https://el-bahi.com/`** (compte d'hébergement séparé, voir « Mettre en ligne ELBAHI FERTI sur
-  el-bahi.com ») ; la copie `https://dehini.com/elbahiferti/` reste pour la vitrine des projets et renvoie
-  les moteurs de recherche vers el-bahi.com (balise canonical). Page statique autonome (français / arabe),
-  ses images et la vidéo du logo sont dans `elbahiferti/assets/`. Elle ne dépend ni de `data.json` ni de l'admin.
+- `elbahiferti/` — site du laboratoire ELBAHI FERTI — DIAG PMA (français / arabe), adresse officielle
+  **`https://el-bahi.com/`** (compte d'hébergement séparé) : pages (accueil, analyses, couples, blog, rendez-vous,
+  contact), demandes de rendez-vous par formulaire ou WhatsApp, espace des médecins et cliniques, administration
+  `/admin/`. PHP 8 + SQLite, données dans `~/elbahiferti-data/`. La copie `https://dehini.com/elbahiferti/` reste
+  pour la vitrine des projets, en **lecture seule** (aucune demande, aucun compte) avec des liens vers el-bahi.com.
+  Voir « ELBAHI FERTI (el-bahi.com) ».
 - `impact/` — le **Défi Impact** (`https://dehini.com/impact/`), arabe / français / anglais :
   1000 questions sur la vie personnelle, sociale et professionnelle (modifiables depuis l'admin),
   impact mondial, comptes (dont « Continuer avec Google »), récits partagés avec « j'aime / je
@@ -109,23 +110,99 @@ les bases du défi Impact, de Stats Meta KPIs, de SWANBIDA, du Marketing Dashboa
 `maillage/media/` : seul le code (`index.html`, `admin/*.php`, `elbahiferti/`, `impact/`, `metakpis/`, `swanbida/`,
 `marketing/`, `maillage/`, `studioma/`) est mis à jour.
 
-## Mettre en ligne ELBAHI FERTI sur el-bahi.com
+## ELBAHI FERTI (el-bahi.com)
+
+Site du laboratoire d'exploration de la fertilité ELBAHI FERTI — DIAG PMA (Sidi Bel Abbès), en français (adresses
+sans préfixe) et en arabe (adresses sous `/ar/`, de droite à gauche). Code : `elbahiferti/` — `index.php` (pages),
+`api.php` (rendez-vous et espace pro), `admin/` (administration), `lib/` (logique, base SQLite), `templates/`
+(gabarits), `assets/` (CSS, JS, images). Aucun script externe ni inline (Content-Security-Policy stricte), icônes
+SVG intégrées (`lib/icons.php`, généré par `tools/elbahiferti-icons.py`).
+
+### Pages
+
+| Adresse | Contenu |
+|---|---|
+| `/` | accueil : présentation, les trois « H », analyses en bref, parcours, rendez-vous, couples, médecins, blog, FAQ, contact |
+| `/analyses` | analyses de l'homme, de la femme et du couple, préparation de chacune, cycle hormonal (jour de prélèvement) |
+| `/couples` | page dédiée aux mariés / couples qui souhaitent un enfant : quand consulter, parcours, conseils |
+| `/blog`, `/blog/<adresse>` | articles (écrits dans l'administration), filtre par catégorie |
+| `/rendez-vous` | demande de rendez-vous (`?a=sg` coche une analyse) |
+| `/espace-pro` | espace des médecins et cliniques |
+| `/contact`, `/confidentialite` | contact, carte ; politique de confidentialité |
+
+Les sections « L'émotion avant l'acte médical » (vidéo) et « Notre campagne, en 9 visuels » de l'ancienne page
+unique ont été retirées (2026-12-03). L'ancienne adresse `index.html` et les liens `?lang=ar` renvoient vers les
+nouvelles pages.
+
+### Rendez-vous et WhatsApp
+
+Le patient coche ses analyses (avec les hormones du bilan hormonal), indique son nom et son **numéro de
+téléphone**, puis choisit :
+- **« Envoyer ma demande »** : la demande est enregistrée (référence `EF-XXXXXX`) et le laboratoire rappelle ;
+- **« Envoyer par WhatsApp »** : la demande est enregistrée *et* WhatsApp s'ouvre vers le numéro du laboratoire avec
+  un **message déjà rédigé** (analyses, nom, téléphone, date souhaitée, référence) : il suffit d'appuyer sur
+  « Envoyer ». Si l'enregistrement échoue, WhatsApp s'ouvre quand même avec le message.
+
+Les consignes de préparation (abstinence, jeûne, jour du cycle…) s'affichent selon les analyses cochées. Le numéro
+WhatsApp (par défaut 0655 28 48 68), les téléphones, l'e-mail affiché et l'e-mail qui reçoit les notifications se
+changent dans **Administration → Réglages**. Protections : accord du patient obligatoire, champ piège contre les
+robots, 8 demandes par heure et 20 par jour par appareil, doublons ignorés (même téléphone et mêmes analyses en
+10 minutes).
+
+### Espace professionnel (`/espace-pro`)
+
+Un médecin ou une clinique **crée son compte** (type, nom, spécialité, établissement, ville, téléphone, e-mail, mot de
+passe) ; le compte est **validé par le laboratoire** (Administration → Médecins & cliniques), et un e-mail le
+prévient. Une fois connecté, il **adresse un patient** (analyses, coordonnées, urgence), obtient un lien WhatsApp
+pour envoyer au patient ses consignes de préparation, et **suit ses demandes** (statut, date fixée) — uniquement les
+siennes, sans les notes internes du laboratoire. Mot de passe oublié : lien par e-mail (valable 1 heure).
+L'administration peut aussi créer un compte directement (mot de passe provisoire à transmettre).
+
+### Administration (`/admin/`)
+
+- **Premier accès** : `https://el-bahi.com/admin/` demande un **code d'installation**. Il se trouve dans le fichier
+  `elbahiferti-data/setup-code.txt` (cPanel → Gestionnaire de fichiers, dossier à côté de `public_html`). On crée
+  alors le compte administrateur ; le fichier est supprimé.
+- **Tableau de bord** : nouvelles demandes, rendez-vous des 7 prochains jours, origine des demandes.
+- **Rendez-vous** : liste filtrable (statut, origine, jour, recherche), fiche de chaque demande (analyses, consignes,
+  boutons WhatsApp « Écrire au patient » et « Envoyer la confirmation » dans la langue du patient, appel), date et
+  heure fixées, statut (nouvelle, confirmé, réalisé, annulé, absent), note interne, historique, saisie d'une
+  demande reçue par téléphone, export CSV (Excel).
+- **Médecins & cliniques** : valider, refuser, suspendre, réactiver, modifier, nouveau mot de passe, supprimer.
+- **Équipe** : rôles « Administrateur » (tout) et « Accueil / secrétariat » (rendez-vous seulement).
+- **Blog** : articles en français ou en arabe (même adresse = versions reliées), catégorie, image de couverture,
+  brouillon ou publication (date future = programmée). Mise en forme simple (`## titre`, `**gras**`, listes).
+- **Réglages** : WhatsApp, téléphones, e-mails, horaires.
+
+### Mettre en ligne ou mettre à jour el-bahi.com
 
 el-bahi.com est un **autre service** chez dzSecurity (son propre cPanel) : le cron de dehini.com ne le met pas
 à jour. On y copie le contenu du dossier `elbahiferti/` à la racine du site.
 
-1. Préparer le fichier ZIP (depuis la racine du dépôt) — `index.html` et `assets/` doivent être à la racine du
-   ZIP, sans dossier `elbahiferti/` autour :
+1. Préparer le ZIP (depuis la racine du dépôt) ; le contenu de `elbahiferti/` doit être à la racine du ZIP, **avec
+   le fichier caché `.htaccess`** :
    ```bash
-   cd elbahiferti && zip -r ../el-bahi.zip index.html assets && cd ..
+   cd elbahiferti && zip -r ../el-bahi.zip . -x config.php && cd ..
    ```
-2. Ouvrir le **cPanel d'el-bahi.com** (espace client dzSecurity → service el-bahi.com → cPanel) →
-   **Gestionnaire de fichiers** → dossier `public_html`.
-3. Supprimer la page par défaut de dzSecurity (`index.html` ou `index.php` déjà présent dans `public_html`).
-4. **Charger** `el-bahi.zip` dans `public_html`, puis clic droit sur le fichier → **Extraire** → supprimer le ZIP.
-5. Ouvrir `https://el-bahi.com/` (vider le cache du navigateur si l'ancienne page s'affiche encore).
+2. **cPanel d'el-bahi.com → « Sélectionner la version de PHP »** : PHP **8.0 ou plus**, extensions **pdo_sqlite**
+   et **gd** cochées (les images du blog sont converties en WebP quand gd le permet).
+3. **Gestionnaire de fichiers** → `public_html` → *Paramètres* → cocher « Afficher les fichiers cachés ».
+   Première mise à jour depuis l'ancienne page unique : supprimer `index.html`, `assets/campagne/`,
+   `assets/logo-animation.mp4` et `assets/logo-animation-poster.jpg`.
+4. **Charger** `el-bahi.zip` dans `public_html`, clic droit → **Extraire** (remplacer les fichiers), supprimer le ZIP.
+5. Ouvrir `https://el-bahi.com/` puis `https://el-bahi.com/admin/` (premier accès : code d'installation, voir
+   plus haut), et vérifier **Réglages** (numéro WhatsApp, e-mail de notification).
 
-Pour une mise à jour de la page : refaire les mêmes étapes, en acceptant de remplacer les fichiers existants.
+Les données (rendez-vous, comptes, articles, images) sont dans `~/elbahiferti-data/`, hors de `public_html` : une
+mise à jour du code ne les touche jamais. Sauvegarde : télécharger ce dossier (cPanel → Gestionnaire de fichiers →
+Compresser). Réglages serveur facultatifs : `config.example.php` → `config.php` (jamais dans Git).
+
+### Tests
+
+`tests/elbahiferti/run.sh` (port 8099, moins d'une minute) : pages fr/ar sur ordinateur et téléphone, demande par
+formulaire et par WhatsApp (message vérifié), copie en lecture seule, installation et administration, rôles,
+inscription / validation / connexion d'un médecin, blog, envoi d'image, CSV, sécurité (CSRF, origine, fichiers
+internes). Voir `tests/elbahiferti/README.md`.
 
 ## Défi Impact (`/impact/`)
 

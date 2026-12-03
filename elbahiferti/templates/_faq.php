@@ -1,0 +1,23 @@
+<?php /** Questions fréquentes (accueil). */ ?>
+<section class="sec faq" id="faq">
+  <div class="wrap faq-grid">
+    <div class="faq-aside head" data-reveal>
+      <p class="kicker"><span class="sig"></span><span><?= t('Questions fréquentes', 'أسئلة شائعة') ?></span></p>
+      <h2><?= t('Vos questions, <em>nos réponses</em>.', 'أسئلتكم، <em>وأجوبتنا</em>.') ?></h2>
+      <p class="sub"><?= t('Vous ne trouvez pas votre réponse ? Notre équipe est à votre écoute.', 'لم تجدوا الإجابة؟ فريقنا في خدمتكم.') ?></p>
+      <div class="faq-ctas">
+        <a class="btn btn-navy" href="<?= e(url('contact')) ?>"><?= icon('phone') ?><span><?= t('Nous contacter', 'اتصلوا بنا') ?></span></a>
+        <a class="btn btn-wa" href="<?= e(wa_url(wa_hello())) ?>" target="_blank" rel="noopener"><?= icon('whatsapp') ?><span>WhatsApp</span></a>
+      </div>
+    </div>
+    <div class="faq-list" data-reveal style="--d:.1s">
+      <details class="q" open><summary><span><?= t('Combien de jours d\'abstinence avant un spermogramme ?', 'كم يومًا من الامتناع قبل تحليل السائل المنوي؟') ?></span><span class="pm" aria-hidden="true"></span></summary><div class="a"><?= t('Une abstinence sexuelle de <strong>2 à 7 jours</strong> est recommandée avant le prélèvement. Une durée plus courte ou plus longue peut fausser les résultats.', 'يُنصح بالامتناع الجنسي من <strong>2 إلى 7 أيام</strong> قبل أخذ العينة، لأن المدة الأقصر أو الأطول قد تؤثر على النتائج.') ?></div></details>
+      <details class="q"><summary><span><?= t('À quel moment du cycle faire le bilan hormonal ?', 'متى تُجرى التحاليل الهرمونية خلال الدورة؟') ?></span><span class="pm" aria-hidden="true"></span></summary><div class="a"><?= t('La FSH, la LH et l\'œstradiol se dosent en début de cycle (entre le 2<sup>e</sup> et le 5<sup>e</sup> jour), la progestérone en phase lutéale (vers le 21<sup>e</sup> jour). L\'AMH et la TSH peuvent être dosées à tout moment. Votre médecin précise le calendrier adapté.', 'تُقاس FSH وLH والإستراديول في بداية الدورة (بين اليوم 2 واليوم 5)، والبروجسترون في المرحلة الأصفرية (حوالي اليوم 21). أما AMH وTSH فيمكن قياسهما في أي وقت. ويحدد طبيبكم الجدول المناسب.') ?></div></details>
+      <details class="q"><summary><span><?= t('Comment prendre rendez-vous ?', 'كيف أحجز موعدًا؟') ?></span><span class="pm" aria-hidden="true"></span></summary><div class="a"><?= t('Trois possibilités : le <a href="' . e(url('rendez-vous')) . '">formulaire en ligne</a> (vos consignes de préparation s\'affichent aussitôt), WhatsApp avec un message déjà rédigé, ou un simple appel. Nous vous recontactons pour confirmer le créneau.', 'ثلاث طرق: <a href="' . e(url('rendez-vous')) . '">الاستمارة عبر الموقع</a> (تظهر لكم تعليمات التحضير فورًا)، أو واتساب برسالة جاهزة، أو مكالمة هاتفية. نتصل بكم لتأكيد الموعد.') ?></div></details>
+      <details class="q"><summary><span><?= t('Mes résultats restent-ils confidentiels ?', 'هل تبقى نتائجي سرية؟') ?></span><span class="pm" aria-hidden="true"></span></summary><div class="a"><?= t('Oui. Du prélèvement à la remise des résultats, tout le processus est sécurisé et confidentiel.', 'نعم. من أخذ العينة حتى تسليم النتائج، العملية كلها آمنة وسرية.') ?></div></details>
+      <details class="q"><summary><span><?= t('Pourquoi explorer la fertilité des deux partenaires ?', 'لماذا يجب فحص خصوبة الطرفين؟') ?></span><span class="pm" aria-hidden="true"></span></summary><div class="a"><?= t('La fertilité est l\'affaire du couple. C\'est pourquoi nous proposons des analyses pour l\'homme et pour la femme, ainsi qu\'une consultation spécialisée pour faire le point ensemble. <a href="' . e(url('couples')) . '">Tout savoir sur le bilan du couple</a>.', 'الخصوبة شأن الزوجين معًا. لذلك نقترح تحاليل للرجل وللمرأة، إضافة إلى استشارة متخصصة لتقييم الوضع معًا. <a href="' . e(url('couples')) . '">كل شيء عن فحص الزوجين</a>.') ?></div></details>
+      <details class="q"><summary><span><?= t('Je suis médecin : comment vous adresser un patient ?', 'أنا طبيب: كيف أوجّه إليكم مريضًا؟') ?></span><span class="pm" aria-hidden="true"></span></summary><div class="a"><?= t('Créez votre compte dans l\'<a href="' . e(url('espace-pro')) . '">espace professionnel</a>. Une fois validé par le laboratoire, vous envoyez les demandes de vos patients en ligne et suivez leur rendez-vous.', 'أنشئوا حسابكم في <a href="' . e(url('espace-pro')) . '">فضاء المهنيين</a>. بعد تفعيله من طرف المختبر، ترسلون طلبات مرضاكم عبر الإنترنت وتتابعون مواعيدهم.') ?></div></details>
+      <details class="q"><summary><span><?= t('Où se trouve le laboratoire ?', 'أين يقع المختبر؟') ?></span><span class="pm" aria-hidden="true"></span></summary><div class="a"><?= e(lab_address()) ?>.</div></details>
+    </div>
+  </div>
+</section>

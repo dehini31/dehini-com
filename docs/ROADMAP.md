@@ -8,7 +8,7 @@ status changes; keep the history of finished items short.
 
 - **Personal site**: data-driven page, `/admin` back-office (texts, images, PDFs, links), SEO (robots, sitemap),
   « Projets » showcase of the platforms with live preview (PR #69, 2026-11-20).
-- **ELBAHI FERTI**: static showcase page fr/ar.
+- **ELBAHI FERTI**: static showcase page fr/ar (superseded by the multi-page site below once merged and uploaded).
 - **Défi Impact**: 1000 questions (editable), accounts + Google, stories with likes and private conversations,
   moderation, support payments page, reminder emails (Brevo key editable in admin, 2026-11-07).
 - **Stats Meta KPIs**: site, accounts, Chrome extension 2.1.0 (KPI colours, Excel export, « Que faire ? »).
@@ -40,6 +40,11 @@ status changes; keep the history of finished items short.
   « Pending — owner actions » and `HANDOFF.md`.
 - Studioma Creator Journey (PR #83), quality pass (PR #84, DB v13) and legal pages (PR #85) are in `main` and were
   deployed with PR #86 (same `cp -rf studioma` copy); the root `robots.txt` copy is *(unverified)*.
+
+- **ELBAHI FERTI multi-page site** (2026-12-03, decisions E1–E6): pages, appointments by form or WhatsApp, doctors /
+  clinics space, admin, blog; `tests/elbahiferti/run.sh` green. Committed locally on `claude/nifty-bohr-lojw3d`,
+  **not pushed** (the remote branch holds old history: owner to choose force push or a new branch name), not
+  merged; el-bahi.com upload by the owner (ZIP, README « Mettre en ligne ou mettre à jour el-bahi.com »).
 
 ## Pending — owner actions (outside the code)
 
