@@ -9,6 +9,7 @@ secrets here. Mark anything you could not verify as *(unverified)*.
 | | |
 |---|---|
 | Parallel work (other branch) | **ELBAHI FERTI multi-page site** (2026-12-03) on **`claude/el-bahi-com`** (new branch, pushed; no pull request yet; see the Log entry of 2026-12-03): independent of Studioma, touches only `elbahiferti/`, `tests/elbahiferti/`, docs |
+| Parallel work (Impact) | **Impact « Do You Know Me? », circles, social profiles, shared-link page `impact/defi.php`** (2026-12-08) on local branch **`claude/impact-do-you-know-me`** from `main` `31083fa`: **not pushed** (no push permission from that session; the owner gets a git bundle), touches only `impact/`, `tests/impact/`, docs. See the Log entry of 2026-12-08 |
 | Last agent | Claude Code (cloud session) |
 | Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): fast-forwarded to `main` `4aba1c1` (M3 merged, PR #95), then the **M4 Onboarding commits** on top. **No open pull request** for M4 (not asked yet) |
 | Base code | `main` @ `4aba1c1` (Studioma M1 + M2 + M3, DB **v17**). **`main` = production, deployed automatically**: the README « Installation › 4 » cron runs every 5 minutes on the server (verified 2026-12-02 in the owner's `crontab -l`; errors in `~/deploy-dehini.log`), so **a merge into `main` is live within 5 minutes, migrations included, for every user**. Nightly SQLite backup at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days). M2/M3 live state after PR #93/#95: *(unverified from this session)* |
@@ -155,6 +156,28 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   machine); that check passed in every other run, including this final one run alone.
 
 ## Log (newest first)
+
+### 2026-12-08 — Claude Code — Impact: « Do You Know Me? », circles, social profiles, shared-link page
+- Branch `claude/impact-do-you-know-me` (base `main` `31083fa`), two commits: engine + circles + profiles (migration
+  **v8**, additive), then `impact/defi.php` (shared links, browser play) with the sign-in return in `index.html`.
+  **Not pushed**: this session was refused push access to the repository; the work was handed over as a git bundle.
+  Not merged, not deployed.
+- For the native Android app **Impact Challenge** (separate Kotlin project, not in this repository), which uses the
+  same accounts and `api.php` (header `X-Impact-Token`).
+- What exists: live challenges (5 rounds, 6/5/4/3/2 choices, tie-breakers, spectators, chat per phase, host mute /
+  hide, reports), personal circles (invite codes, follower tiers, archive/restore, moderation), Impact Circles matched
+  with consent within an age band, profiles (consent, birth year fixed once), follows, blocks, `mod_social` queue.
+  `defi.php?c=CODE|cercle=CODE`: non-indexed public card (never a question or answer), `intent://` to the app,
+  play in the browser with the site account (consent, join, live game, chat, results; circle join).
+- Decisions I1–I6 (`docs/DECISIONS.md`); README « Défi Impact › 14 »; ROADMAP « Blocked » entry.
+- Tests: `tests/impact/run.sh` **129/129** (engine, circles, profiles, `defi.php`); browser run of `defi.php` with
+  Playwright against a throw-away copy (consent → join → lobby chat → 5 rounds → victory; circle invitation; Arabic
+  RTL); the Android app's end-to-end test (`LiveGameE2ETest`, 4 phones) against the same local copy: green.
+  `php -l` clean on every changed PHP file.
+- Owner to decide: the provisional rules (I5); `/.well-known/assetlinks.json` with the Play app-signing SHA-256
+  (verified App Links); a voice service (I3, none connected: the UI says « voice soon »).
+- **Next step**: owner reviews the bundle, pushes the branch and opens a pull request; merging deploys migration v8
+  within 5 minutes.
 
 ### 2026-12-03 — Claude Code — ELBAHI FERTI: multi-page site, appointments + WhatsApp, doctors space, admin
 - Owner's request (screenshot): remove « L'émotion avant l'acte médical » (video) and « Notre campagne, en 9 visuels »;

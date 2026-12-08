@@ -441,6 +441,28 @@ check($r['code'] === 403, 'accord retiré : la personne quitte les cercles Impac
 $r = get($P[2], 'circle_get', ['id' => $circle['id']]);
 check(!empty($r['circle']), '… mais garde ses cercles personnels');
 
+// ------------------------------------------------------------------ page des liens partagés (defi.php)
+$page = function (string $q): array {
+    global $API;
+    $ch = curl_init(str_replace('api.php', 'defi.php', $API) . '?' . $q);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    $html = (string) curl_exec($ch);
+    return [(int) curl_getinfo($ch, CURLINFO_HTTP_CODE), $html];
+};
+[$st, $html] = $page('c=' . $code);
+check($st === 200 && strpos($html, 'Qui me connaît ?') !== false && strpos($html, 'noindex') !== false, 'defi.php : carte publique du défi, non indexée');
+check(strpos($html, 'Question secrète') === false && strpos($html, 'Choix R1') === false && strpos($html, 'Départage secret') === false,
+    'defi.php : ni question, ni choix, ni réponse dans l\'aperçu public');
+check(strpos($html, 'intent://') !== false && strpos($html, 'package=com.dehini.defiimpact') !== false, 'defi.php : ouverture dans l\'application sur Android');
+[$st, $html] = $page('c=' . $code . '&lang=ar');
+check(strpos($html, 'dir="rtl"') !== false, 'defi.php : arabe de droite à gauche');
+[$st] = $page('c=ZZZZZZZZ');
+check($st === 404, 'defi.php : code inconnu → 404');
+[$st, $html] = $page('c=' . rawurlencode('<script>'));
+check($st === 404 && strpos($html, '<script>alert') === false, 'defi.php : code invalide refusé');
+[$st, $html] = $page('cercle=' . $circle['invite'] . '&lang=en');
+check($st === 200 && strpos($html, 'Circle invitation') !== false, 'defi.php : invitation à un cercle personnel');
+
 // ------------------------------------------------------------------ signalement et modération
 $r = post($P[3], 'social_report', ['kind' => 'game_msg', 'ref' => 1, 'reason' => 'propos déplacés']);
 check(!empty($r['reported']), 'signalement enregistré');

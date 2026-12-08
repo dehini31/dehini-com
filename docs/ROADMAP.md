@@ -104,6 +104,13 @@ status changes; keep the history of finished items short.
 
 ## Blocked / needs an owner decision
 
+- **Impact « Do You Know Me? », circles, social profiles, shared-link page** (2026-12-08, decisions I1–I6) on local
+  branch `claude/impact-do-you-know-me`: **not pushed** (the session had no push permission on this repository), not
+  merged. The native Android app Impact Challenge (separate project, not in this repository) depends on these
+  actions; until they are live it shows « unavailable » for them. Owner: review, push/merge (deploys migration v8 within
+  5 minutes), confirm the provisional rules (I5), publish `/.well-known/assetlinks.json` with the Play signing
+  SHA-256 for verified App Links, and decide on a voice service (I3).
+
 - **Unmerged branches** (commits not in `main`; do not merge or delete without the owner):
   - `claude/funny-fermi-v7vhfr` — 1 commit (2026-11-08): clearer Impact error when Brevo blocks the server IP
     (`impact/api.php`, `impact/lib/mailer.php`). **Confirmed not in `main`.** Small; needs review and a PR.

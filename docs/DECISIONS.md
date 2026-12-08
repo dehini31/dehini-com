@@ -88,6 +88,17 @@ not rewrite old ones — mark them *superseded* and link the replacement.
 | E5 | The first admin is created with a **setup code** written to `~/elbahiferti-data/setup-code.txt` (deleted once used), not a default password | The site is public as soon as it is uploaded; only someone with cPanel access can claim the admin | `elbahiferti/lib/auth.php`, `admin/index.php` |
 | E6 | The story/video section and the 9-visual campaign gallery are removed from the site (owner's request, 2026-12-03) | Owner crossed them out on the page | README « ELBAHI FERTI › Pages » |
 
+## Défi Impact (`impact/`) and the Impact Challenge app
+
+| # | Decision | Why | Where |
+|---|---|---|---|
+| I1 | « Do You Know Me? » live challenges are **server-authoritative**: a lazy state machine advanced by `play_state` polling inside `BEGIN IMMEDIATE`, phases at fixed times from the previous phase's end, answers idempotent with a 400 ms grace (2026-12-08) | No WebSocket or worker on shared cPanel hosting; a game must run identically whoever is connected | `impact/lib/play.php` (`game_tick`, `game_advance`) |
+| I2 | The correct answer is never sent before the round is judged (only to the host), never in a public card or the shared-link page; options stay hidden while the question is read (2026-12-08) | Fair play; links are shared publicly | `game_view`, `game_card`, `impact/defi.php` |
+| I3 | Chat permissions per phase and role are decided by the server (`game_perm`); voice is a permission model only, `voice_available` is always false until an approved audio service exists (2026-12-08) | Spec rule; no paid infrastructure without approval; never simulate a working feature | `impact/lib/play.php` |
+| I4 | Social features need explicit consent and a birth year fixed once and never shown; under 13 refused; matching only within the same age band (minors never with adults); names shown as « First I. » only (2026-12-08) | Protection of minors and privacy | `social_user`, `age_band`, `circle_match` |
+| I5 | Rules still **provisional**, to be confirmed by the owner: a wrong or missing answer eliminates; if nobody is right, those who answered stay; 5 rounds always, then tie-breakers or ranking by right answers and total time; circle tiers `0:1,1000:2,10000:3,100000:5` verified followers (2026-12-08) | Spec left them open; values are settings or constants that are easy to change | `impact/lib/play.php` header, setting `circle_tiers` |
+| I6 | Shared links are `impact/defi.php?c=CODE` / `?cercle=CODE`: a non-indexed server-rendered card, `intent://` to the Android app with a Google Play fallback, and **play in the browser** with the site account through the same API and rules; `index.html` returns to the link after sign-in (`?retour=`) (2026-12-08) | People without the app can still join; one account system for the site and the app | `impact/defi.php`, `impact/index.html` (`goBack`) |
+
 ## Repository history
 
 - Around 2026-11-06 a branch was "resynced after rebuild from main" (`claude/nifty-newton-3sgph0`); several

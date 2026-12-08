@@ -268,6 +268,9 @@ déduit du fuseau horaire du navigateur (jamais de l'adresse IP).
 - `impact/page.php`, `impact/sitemap.php`, `impact/index.php` — pages des questions et page de toutes les
   questions lisibles par Google, plan du site, et en-tête de chaque langue du défi (voir « 10. Pages des
   questions »).
+- `impact/lib/play.php` — défis « Do You Know Me? » en direct, cercles, profils sociaux (actions `play_*`,
+  `circle_*`, `social_*` de l'API) ; `impact/defi.php` — page des liens partagés (défi ou invitation à un
+  cercle), jouable dans le navigateur. Voir « 14 ».
 - La base de données (SQLite) est créée toute seule au premier passage, **hors de
   `public_html`** : `~/impact-data/impact.sqlite`. Elle n'est jamais dans Git ni écrasée par le
   déploiement, et se met à jour toute seule quand le code évolue. Pour la sauvegarder, il suffit
@@ -650,6 +653,41 @@ de session (`token`) qu'elle garde dans le stockage chiffré du téléphone et r
 `X-Impact-Token` à la place du cookie (le site, lui, ne reçoit jamais ce jeton). Les ouvertures de
 l'application apparaissent dans **Statistiques → Pages les plus vues → « Application mobile
 (ouvertures) »**, et les personnes dans l'application dans « en ligne en ce moment ».
+
+### 14. Défis « Do You Know Me? », cercles et liens partagés
+
+Fonctions sociales de l'application **Impact Challenge** (Android), servies par ce même `api.php`
+(`impact/lib/play.php`, migration **v8**, purement additive) :
+
+- **Défi « Do You Know Me? »** : une personne prépare 5 questions sur elle (6, 5, 4, 3 puis 2 choix) et
+  d'éventuels départages, choisit l'heure et le nombre de places, puis partage un lien. Le serveur seul fait
+  avancer la partie (salle d'attente → lecture → réponses → révélation → pause, 5 manches) : pas de
+  WebSocket sur l'hébergement mutualisé, chaque client interroge `play_state` environ une fois par seconde
+  et la partie se déroule à heure fixe même si personne n'est connecté. Une erreur (ou l'absence de
+  réponse) fait passer en spectateur. **La bonne réponse n'est jamais envoyée avant la fin de la manche.**
+- **Discussion** : texte ouvert, en lecture seule ou fermé selon la phase et le rôle (règle appliquée par
+  le serveur). La voix n'est pas disponible (aucun service audio payant n'est branché) : l'interface
+  l'annonce « bientôt ».
+- **Cercles** : cercles personnels sur invitation (nombre de cercles actifs selon les abonnés vérifiés,
+  réglage `circle_tiers`, par défaut `0:1,1000:2,10000:3,100000:5`), archivage et restauration, modération
+  par la personne qui a créé le cercle ; « Cercles Impact » formés avec l'accord de chacun, uniquement entre
+  personnes de la même tranche d'âge (moins de 13 ans : refusé ; mineurs et majeurs jamais mélangés).
+- **Profil social** : consentement explicite, année de naissance (fixée une fois, jamais affichée), prénom et
+  initiale seulement ; abonnements, blocage, signalements (file `mod_social`, réservée à l'admin).
+
+**Liens partagés** : `https://dehini.com/impact/defi.php?c=CODE` (un défi) et `…/defi.php?cercle=CODE`
+(une invitation). La page, non indexée, montre la carte publique (titre, hôte « Prénom I. », horaire,
+nombre de joueurs), jamais une question ni une réponse. Sur Android, « Ouvrir dans l'application » ouvre le
+défi dans Impact Challenge s'il est installé (sinon Google Play). Sans l'application, on **joue dans le
+navigateur** avec son compte du site : connexion (la page d'accueil ramène au défi après la connexion, paramètre
+`?retour=`), accord social, inscription, partie en direct, discussion selon les mêmes règles ; une invitation à
+un cercle se rejoint de la même façon (la suite se passe dans l'application).
+
+Pour que les liens s'ouvrent directement dans l'application (« App Links » vérifiés), il faudra publier
+`https://dehini.com/.well-known/assetlinks.json` avec l'empreinte SHA-256 du certificat de signature de
+Google Play (Play Console → Intégrité de l'application) ; tant qu'il n'existe pas, Android ouvre cette page.
+
+Tests : `tests/impact/run.sh` (moteur, cercles, profils, page des liens : 129 vérifications, base jetable).
 
 ## Stats Meta KPIs (`/metakpis/`)
 
