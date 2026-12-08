@@ -39,6 +39,8 @@
  *   GET  pro_stats ?days=7|30|90   statistiques de la page pro du compte connecté
  *   GET  sub_confirm ?token= | sub_unsub ?token=   pages (confirmation, désabonnement)
  *   GET|POST unsub ?type=daily|digest|msg|all&token=   page de désabonnement
+ *   play_* (défis « Do You Know Me? »), circle_* (cercles), social_* (profil, abonnements, blocage, signalement) :
+ *        voir lib/play.php ; mod_social | mod_social_set : signalements de ces espaces (admin)
  *   mod_* : administration (statistiques, inscrits, récits, questions, soutiens, réglages), réservée
  *           à la session de /admin
  */
@@ -259,6 +261,8 @@ function delete_user(int $uid): void
     $pdo->prepare('DELETE FROM people WHERE pid = ?')->execute([$pid]);
     $pdo->prepare('DELETE FROM presence WHERE pid = ?')->execute([$pid]);
     $pdo->prepare('UPDATE donations SET uid = NULL WHERE uid = ?')->execute([$uid]);
+    // Cercles personnels de la personne : archivés (les autres membres gardent l'historique en lecture).
+    $pdo->prepare("UPDATE circles SET status = 'archived', archived = ? WHERE owner = ? AND kind = 'personal'")->execute([time(), $uid]);
     $pdo->prepare('DELETE FROM subscribers WHERE pid = ?')->execute([$pid]);
     $pdo->prepare('DELETE FROM auto_log WHERE uid = ?')->execute([$uid]);
     $s = $pdo->prepare('SELECT logo FROM pros WHERE uid = ?');
@@ -805,6 +809,12 @@ function require_admin(): void
 
 $b = $isPost ? input_json() : [];
 $pdo = db();
+
+/* « Do You Know Me? », cercles et profils sociaux : lib/play.php (mêmes sessions, CSRF et limites). */
+if (preg_match('/^(play|circle|social)_[a-z_]+$/', $action) || $action === 'mod_social' || $action === 'mod_social_set') {
+    require __DIR__ . '/lib/play.php';
+    play_route($action, $isPost, $b);
+}
 
 switch ($action) {
 

@@ -91,6 +91,7 @@ function migrate(PDO $pdo): void
     if ($v < 5) migrate_v5($pdo);
     if ($v < 6) migrate_v6($pdo);
     if ($v < 7) migrate_v7($pdo);
+    if ($v < 8) migrate_v8($pdo);
 }
 
 function migrate_v1(PDO $pdo): void
@@ -660,5 +661,170 @@ function migrate_v7(PDO $pdo): void
         source TEXT NOT NULL DEFAULT ''
     );
     PRAGMA user_version = 7;
+    SQL);
+}
+
+/**
+ * v8 : « Do You Know Me? » (défis en direct), cercles et profils sociaux (lib/play.php).
+ * Tout est additif : aucune table existante n'est modifiée. Heures des jeux en millisecondes
+ * (les phases durent quelques secondes), le reste en secondes comme ailleurs.
+ * - profiles : pseudo, avatar (motif peint prédéfini, pas d'envoi de fichier), année de naissance
+ *   (seulement pour séparer mineurs et majeurs), consentements social_ok / match_ok (0 par défaut) ;
+ * - follows / blocks / user_goals / social_reports ;
+ * - circles (+ membres, messages) : cercles personnels et cercles Impact (parcours partagé,
+ *   regards différents, nouveaux départs, connexions inattendues) ;
+ * - games (+ questions, joueurs, réponses, discussion) : machine à états tenue par le serveur.
+ */
+function migrate_v8(PDO $pdo): void
+{
+    $pdo->exec(<<<SQL
+    CREATE TABLE IF NOT EXISTS profiles (
+        uid INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        handle TEXT UNIQUE,
+        bio TEXT NOT NULL DEFAULT '',
+        avatar TEXT NOT NULL DEFAULT '',
+        birth_year INTEGER NOT NULL DEFAULT 0,
+        social_ok INTEGER NOT NULL DEFAULT 0,
+        match_ok INTEGER NOT NULL DEFAULT 0,
+        updated INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS follows (
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        target INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created INTEGER NOT NULL,
+        PRIMARY KEY (uid, target)
+    );
+    CREATE INDEX IF NOT EXISTS follows_target ON follows(target);
+    CREATE TABLE IF NOT EXISTS blocks (
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        target INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created INTEGER NOT NULL,
+        PRIMARY KEY (uid, target)
+    );
+    CREATE TABLE IF NOT EXISTS user_goals (
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        goal TEXT NOT NULL,
+        created INTEGER NOT NULL,
+        PRIMARY KEY (uid, goal)
+    );
+    CREATE TABLE IF NOT EXISTS social_reports (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        ref INTEGER NOT NULL,
+        reason TEXT NOT NULL DEFAULT '',
+        created INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'open'
+    );
+    CREATE TABLE IF NOT EXISTS circles (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind TEXT NOT NULL,
+        owner INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        name TEXT NOT NULL DEFAULT '',
+        about TEXT NOT NULL DEFAULT '',
+        qid INTEGER NOT NULL DEFAULT 0,
+        v INTEGER NOT NULL DEFAULT 0,
+        goal TEXT NOT NULL DEFAULT '',
+        band TEXT NOT NULL DEFAULT '',
+        cap INTEGER NOT NULL DEFAULT 0,
+        invite TEXT UNIQUE,
+        chat INTEGER NOT NULL DEFAULT 1,
+        voice INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'active',
+        created INTEGER NOT NULL,
+        archived INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS circles_match ON circles(kind, qid, goal, band, status);
+    CREATE INDEX IF NOT EXISTS circles_owner ON circles(owner, kind, status);
+    CREATE TABLE IF NOT EXISTS circle_members (
+        circle_id INTEGER NOT NULL REFERENCES circles(id) ON DELETE CASCADE,
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        role TEXT NOT NULL DEFAULT 'member',
+        v INTEGER NOT NULL DEFAULT 0,
+        joined INTEGER NOT NULL,
+        muted INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (circle_id, uid)
+    );
+    CREATE INDEX IF NOT EXISTS circle_members_uid ON circle_members(uid);
+    CREATE TABLE IF NOT EXISTS circle_msgs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        circle_id INTEGER NOT NULL REFERENCES circles(id) ON DELETE CASCADE,
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        body TEXT NOT NULL,
+        at INTEGER NOT NULL,
+        hidden INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS circle_msgs_c ON circle_msgs(circle_id, id);
+    CREATE TABLE IF NOT EXISTS games (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        code TEXT NOT NULL UNIQUE,
+        host INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        circle_id INTEGER REFERENCES circles(id) ON DELETE SET NULL,
+        title TEXT NOT NULL DEFAULT '',
+        lang TEXT NOT NULL DEFAULT 'fr',
+        visibility TEXT NOT NULL DEFAULT 'link',
+        status TEXT NOT NULL DEFAULT 'DRAFT',
+        draft TEXT NOT NULL DEFAULT '',
+        starts_at INTEGER NOT NULL DEFAULT 0,
+        lobby_ms INTEGER NOT NULL DEFAULT 600000,
+        max_players INTEGER NOT NULL DEFAULT 50,
+        places INTEGER NOT NULL DEFAULT 1,
+        read_ms INTEGER NOT NULL DEFAULT 5000,
+        answer_ms INTEGER NOT NULL DEFAULT 10000,
+        reveal_ms INTEGER NOT NULL DEFAULT 5000,
+        pause_ms INTEGER NOT NULL DEFAULT 8000,
+        chat_text INTEGER NOT NULL DEFAULT 1,
+        chat_voice INTEGER NOT NULL DEFAULT 0,
+        ord INTEGER NOT NULL DEFAULT 0,
+        phase_start INTEGER NOT NULL DEFAULT 0,
+        phase_end INTEGER NOT NULL DEFAULT 0,
+        outcome TEXT NOT NULL DEFAULT '',
+        host_seen INTEGER NOT NULL DEFAULT 0,
+        created INTEGER NOT NULL,
+        updated INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS games_host ON games(host, status);
+    CREATE INDEX IF NOT EXISTS games_status ON games(status, starts_at);
+    CREATE TABLE IF NOT EXISTS game_questions (
+        game_id INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+        ord INTEGER NOT NULL,
+        tie INTEGER NOT NULL DEFAULT 0,
+        prompt TEXT NOT NULL,
+        options TEXT NOT NULL,
+        correct INTEGER NOT NULL,
+        PRIMARY KEY (game_id, ord)
+    );
+    CREATE TABLE IF NOT EXISTS game_players (
+        game_id INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        status TEXT NOT NULL DEFAULT 'registered',
+        out_ord INTEGER NOT NULL DEFAULT 0,
+        good INTEGER NOT NULL DEFAULT 0,
+        total_ms INTEGER NOT NULL DEFAULT 0,
+        muted INTEGER NOT NULL DEFAULT 0,
+        joined INTEGER NOT NULL,
+        seen INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (game_id, uid)
+    );
+    CREATE INDEX IF NOT EXISTS game_players_uid ON game_players(uid);
+    CREATE TABLE IF NOT EXISTS game_answers (
+        game_id INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+        ord INTEGER NOT NULL,
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        choice INTEGER NOT NULL,
+        ms INTEGER NOT NULL,
+        at INTEGER NOT NULL,
+        PRIMARY KEY (game_id, ord, uid)
+    );
+    CREATE TABLE IF NOT EXISTS game_chat (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        game_id INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        body TEXT NOT NULL,
+        at INTEGER NOT NULL,
+        hidden INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS game_chat_g ON game_chat(game_id, id);
+    PRAGMA user_version = 8;
     SQL);
 }
