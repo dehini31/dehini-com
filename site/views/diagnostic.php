@@ -22,7 +22,7 @@ foreach ($dims as [, , $qs]) $nQ += count($qs);
 <section class="sec diag-sec" aria-label="Questionnaire">
   <div class="wrap diag-wrap">
     <?= f_notice($notice) ?>
-    <form class="diag-form" method="post" action="<?= e(url('diagnostic')) ?>" data-diag novalidate>
+    <form class="diag-form" method="post" action="<?= e(url('diagnostic')) ?>#resultat" data-diag novalidate>
       <?= form_hidden() ?>
       <input type="hidden" name="step" value="answers">
       <div class="diag-progress" aria-hidden="true" hidden><span class="dp-bar"><span></span></span><span class="dp-txt"></span></div>

@@ -26,6 +26,20 @@ $front = function () use ($root) {
 if ($uri === '/' || preg_match('~^/(index\.html?|sitemap\.xml)$~', $uri)) return $front();
 if ($uri === '/favicon.ico' && !is_file($file)) { header('Content-Type: image/x-icon'); readfile($root . '/site/assets/img/favicon.ico'); return true; }
 
+// site/assets/.htaccess : fichiers texte compressés (mod_deflate) et mis en cache longtemps.
+if (preg_match('~^/site/assets/.+\.(css|js|svg)$~', $uri) && is_file($file)) {
+    $types = ['css' => 'text/css', 'js' => 'application/javascript', 'svg' => 'image/svg+xml'];
+    header('Content-Type: ' . $types[pathinfo($file, PATHINFO_EXTENSION)] . '; charset=utf-8');
+    header('Cache-Control: public, max-age=31536000, immutable');
+    header('X-Content-Type-Options: nosniff');
+    header('Vary: Accept-Encoding');
+    $body = (string) file_get_contents($file);
+    if (strpos((string) ($_SERVER['HTTP_ACCEPT_ENCODING'] ?? ''), 'gzip') !== false) { header('Content-Encoding: gzip'); $body = gzencode($body, 6); }
+    header('Content-Length: ' . strlen($body));
+    echo $body;
+    return true;
+}
+
 $other = preg_match('~^/(impact|impact-app|metakpis|swanbida|marketing|maillage|studioma|elbahiferti|admin|uploads|img|site|\.well-known|cgi-bin)(/|$)~i', $uri);
 if ($other) {
     if (is_dir($file)) {

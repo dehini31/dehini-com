@@ -43,7 +43,7 @@
   .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:700;background:var(--paper-100)}
   .pill.new{background:#ffe7dc;color:#a93a0d}.pill.contacted{background:#e7efff;color:#1f44d6}.pill.qualified{background:#eef7e9;color:#2f6b12}
   .pill.proposal{background:#f3e8ff;color:#6b21a8}.pill.won{background:#dcfce7;color:#166534}.pill.lost{background:#f1f1f1;color:#555}.pill.spam{background:#fee2e2;color:#991b1b}
-  .crm-drawer{position:fixed;inset:0 0 0 auto;width:min(620px,100%);background:#fff;box-shadow:-20px 0 60px -20px rgba(11,16,32,.35);z-index:60;overflow:auto;padding:24px 26px 40px}
+  .crm-drawer{color:var(--ink-900);position:fixed;inset:0 0 0 auto;width:min(620px,100%);background:#fff;box-shadow:-20px 0 60px -20px rgba(11,16,32,.35);z-index:60;overflow:auto;padding:24px 26px 40px}
   .crm-drawer h2{margin:0 0 4px;font-size:1.3rem}
   .crm-close{position:absolute;right:16px;top:16px;border:0;background:var(--paper-100);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:1.1rem}
   .crm-dl{display:grid;grid-template-columns:150px 1fr;gap:8px 14px;font-size:.88rem;margin:16px 0}
@@ -135,7 +135,7 @@
   }
   async function openLead(id, onChange) {
     document.querySelector(".crm-drawer")?.remove();
-    const dr = el("aside", "crm-drawer");
+    const dr = el("div", "crm-drawer");
     dr.setAttribute("role", "dialog"); dr.setAttribute("aria-label", "Demande");
     dr.innerHTML = `<button class="crm-close" type="button" aria-label="Fermer">×</button><p class="crm-note">Chargement…</p>`;
     document.body.appendChild(dr);

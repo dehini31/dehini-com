@@ -4,11 +4,12 @@ Shared memory between **Claude Code** and **OpenAI Codex** (protocol: `AGENTS.md
 state » block short and true; add a log entry at the top of « Log » after every meaningful task. Never write
 secrets here. Mark anything you could not verify as *(unverified)*.
 
-## Current state — 2026-12-02
+## Current state — 2026-12-08
 
 | | |
 |---|---|
-| Parallel work (other branch) | **ELBAHI FERTI multi-page site** (2026-12-03) on **`claude/el-bahi-com`** (new branch, pushed; no pull request yet; see the Log entry of 2026-12-03): independent of Studioma, touches only `elbahiferti/`, `tests/elbahiferti/`, docs |
+| Latest work (other branch) | **dehini.com 2027 redesign** (2026-12-08) on **`claude/confident-hamilton-t99rbn`** (from `main` `31083fa`; pushed; no pull request — not asked): new server-rendered personal/consulting site `index.php` + `site/`, admin tabs (leads, diagnostics, articles, settings), `deploy.sh`, `tests/site/`. **Not merged, not live**; the owner must validate (`docs/refonte-2027/RAPPORT.md`), then merge **and** switch the cron line to `deploy.sh` — merging alone keeps the old page (see the Log entry of 2026-12-08). Touches no other platform |
+| Parallel work (other branch) | **ELBAHI FERTI multi-page site** (2026-12-03) on **`claude/el-bahi-com`** — since merged into `main` (PR #97, `740cb15`, seen in `git log` on 2026-12-08; see the Log entry of 2026-12-03): independent of Studioma, touches only `elbahiferti/`, `tests/elbahiferti/`, docs |
 | Last agent | Claude Code (cloud session) |
 | Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): fast-forwarded to `main` `4aba1c1` (M3 merged, PR #95), then the **M4 Onboarding commits** on top. **No open pull request** for M4 (not asked yet) |
 | Base code | `main` @ `4aba1c1` (Studioma M1 + M2 + M3, DB **v17**). **`main` = production, deployed automatically**: the README « Installation › 4 » cron runs every 5 minutes on the server (verified 2026-12-02 in the owner's `crontab -l`; errors in `~/deploy-dehini.log`), so **a merge into `main` is live within 5 minutes, migrations included, for every user**. Nightly SQLite backup at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days). M2/M3 live state after PR #93/#95: *(unverified from this session)* |
@@ -155,6 +156,38 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   machine); that check passed in every other run, including this final one run alone.
 
 ## Log (newest first)
+
+### 2026-12-08 — Claude Code — dehini.com: 2027 redesign (consulting site, diagnostic, leads, admin)
+
+- **Branch** `claude/confident-hamilton-t99rbn`, base `main` @ `31083fa`; commits `4b29818` (site) + the finishing
+  commit of this entry (fixes, report, docs). Pushed; **no pull request** (not asked); **not merged, not deployed**.
+- **Request** (owner, French, « Refonte stratégique de DEHINI.COM — 2027 »): turn the portfolio into a client-acquisition
+  site (« Révéler votre valeur. Construire votre place sur le marché. »), audit first, keep every platform and URL,
+  real photos only, no invented figures, interactive 8-dimension diagnostic, conversion + UTM, SEO, performance,
+  consent-respecting analytics, security; dedicated branch; **wait for validation before production**. The « maquette
+  jointe » was **not received** (said in the report).
+- **Done**: `index.php` + `site/` (server-rendered, 33 sitemap URLs: home, approach, 4 expertises, 4 sectors,
+  réalisations + 10 case studies labelled experience / own product / client, about, Insights, diagnostic, contact,
+  thanks, privacy, 404); SQLite `~/dehini-data/site.sqlite` (v1: leads, lead_log, diagnostics, posts, settings,
+  rate); admin `admin/site.php` + `admin/crm.js` (leads with status/notes/history/CSV, diagnostics stats, articles,
+  settings), `admin/api.php` hardened (cookie flags, login rate limit, POST logout) with fallback when `site/` is
+  absent; root `.htaccess` block merged by `deploy.sh`; `robots.txt` (+ `/api/`, `/merci`); decisions **D1–D6**.
+- **Finishing pass (this commit)**: lead drawer was white-on-white in the admin (it inherited the sidebar `aside`
+  style) → `div` + explicit colour, covered by a new e2e check; expertise lists always in 01→04 order; diagnostic
+  form posts to `#resultat`; brand link accessible name; WhatsApp button inside a landmark; method-step contrast;
+  `tools/site-captures.js` (desktop + mobile captures).
+- **Tests**: `tests/site/run.sh` → **54/54 unit, 96/96 e2e** (2026-12-08). axe-core 0 violations (34 page × viewport
+  combinations + result page). Lighthouse 12.8 local (PHP server, gzip mirrored): mobile 99–100 perf, 100 a11y / BP /
+  SEO on 7 pages, LCP 1.7–2.2 s, CLS 0; old home same conditions: mobile 70 (CLS 0.539), desktop 76. Live old site:
+  mobile 81, desktop 61 (CLS 0.644). Transition simulated: with the **old** cron line the admin still works
+  (`site:false`, placeholders), only `admin/*` and `robots.txt` change. **Not verified**: real Apache `.htaccess`
+  behaviour (apache install refused here), mod_deflate/mod_expires on the host, `mail()` deliverability, INP.
+- **Owner to decide / do** (report § 11): validate texts and look; ELBAHI FERTI as client work?; retention durations;
+  real photos for case studies; booking link; GA4/GTM/Pixel/GSC ids; CAPI token file; 2 draft articles; add
+  `~/dehini-data/` to the nightly backup.
+- **Exact next step**: wait for the owner's feedback. If approved: owner merges, then replaces the cron line with
+  `cd ~/dehini-com && bash deploy.sh 2>> ~/deploy-dehini.log` and checks the pages listed in README « Site dehini.com
+  (version 2027) › Activer ». Agents must not touch the server.
 
 ### 2026-12-03 — Claude Code — ELBAHI FERTI: multi-page site, appointments + WhatsApp, doctors space, admin
 - Owner's request (screenshot): remove « L'émotion avant l'acte médical » (video) and « Notre campagne, en 9 visuels »;

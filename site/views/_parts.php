@@ -49,9 +49,9 @@ function diag_band(string $title = 'Où en est votre *présence digitale* ?', st
 /** Liste de liens vers les expertises liées. */
 function service_links(array $keys): string
 {
-    $all = services();
+    // Toujours dans l'ordre des expertises (01 → 04), quel que soit l'ordre de $keys.
     $h = '<ul class="link-list">';
-    foreach ($keys as $k) if (isset($all[$k])) $h .= '<li><a href="' . e(url('services/' . $k)) . '"><span class="ll-n">' . e($all[$k]['n']) . '</span>' . e($all[$k]['name']) . icon('arrow-right') . '</a></li>';
+    foreach (services() as $k => $sv) if (in_array($k, $keys, true)) $h .= '<li><a href="' . e(url('services/' . $k)) . '"><span class="ll-n">' . e($sv['n']) . '</span>' . e($sv['name']) . icon('arrow-right') . '</a></li>';
     return $h . '</ul>';
 }
 

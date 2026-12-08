@@ -41,9 +41,16 @@ status changes; keep the history of finished items short.
 - Studioma Creator Journey (PR #83), quality pass (PR #84, DB v13) and legal pages (PR #85) are in `main` and were
   deployed with PR #86 (same `cp -rf studioma` copy); the root `robots.txt` copy is *(unverified)*.
 
+- **dehini.com 2027 redesign** (2026-12-08, decisions D1–D6): server-rendered consulting site (home, approach, 4
+  expertises, 4 sectors, 10 case studies, about, Insights, digital-maturity diagnostic, contact), leads / diagnostics /
+  articles / settings in the admin, consent-gated GA4 / GTM / Pixel + CAPI without PII, `deploy.sh`. `tests/site/run.sh`
+  green (54 unit + 96 e2e), Lighthouse 99–100 locally. Pushed on branch `claude/confident-hamilton-t99rbn`, **not
+  merged, not live**; waiting for the owner's validation (`docs/refonte-2027/RAPPORT.md`), then merge **and** the cron
+  line switch to `deploy.sh` (merging alone keeps the old page).
+
 - **ELBAHI FERTI multi-page site** (2026-12-03, decisions E1–E6): pages, appointments by form or WhatsApp, doctors /
-  clinics space, admin, blog; `tests/elbahiferti/run.sh` green. Pushed on branch `claude/el-bahi-com` (no pull request
-  yet), not merged; el-bahi.com upload by the owner (ZIP, README « Mettre en ligne ou mettre à jour el-bahi.com »).
+  clinics space, admin, blog; `tests/elbahiferti/run.sh` green. Merged into `main` (PR #97, `740cb15`, seen 2026-12-08);
+  el-bahi.com upload by the owner (ZIP, README « Mettre en ligne ou mettre à jour el-bahi.com »).
 
 ## Pending — owner actions (outside the code)
 
@@ -77,6 +84,11 @@ status changes; keep the history of finished items short.
   submit `https://dehini.com/studioma/sitemap.xml` once the quality branch is live. Not done by an agent.
 - [ ] When deploying the quality branch, also copy the root `robots.txt` (it declares the Studioma sitemap): the usual
   command copies only the `studioma/` folder.
+- [ ] **dehini.com 2027** (after validation): merge, replace the cron line with
+  `cd ~/dehini-com && bash deploy.sh 2>> ~/deploy-dehini.log`, check the pages and platforms, set GA4 / GTM / Pixel /
+  Search Console / alert email in admin › Réglages du site, optional CAPI token in `~/dehini-data/meta-token.txt`,
+  add `~/dehini-data/site.sqlite` to the nightly backup, publish or delete the two draft articles, PageSpeed Insights
+  on production (open points: `docs/refonte-2027/RAPPORT.md` § 11).
 - [ ] **Cookie consent** for Meta tracking if EU visitors are targeted (Studioma and SWANBIDA have no banner).
 - [ ] **Marketing Dashboard**: switch to the new Meta app « chatgptapp » following
   `docs/meta-real-test-checklist.md` — *(status unverified)*.
@@ -99,8 +111,9 @@ status changes; keep the history of finished items short.
   blocking, no email open/click statistics, a single admin session (no separate admin accounts).
 - **Maillage**: no online payment or delivery fees; one product per order (no cart); one account per company
   (no multi-user team yet); radar matches stores by commune then wilaya (no road distance).
-- Impact, Stats Meta KPIs, SWANBIDA, Marketing, personal site: no gap list in the README *(open items unknown —
-  ask the owner)*.
+- **Personal site 2027**: French only (ar / en ready, not translated); leads deleted by hand (no automatic purge);
+  no booking tool (link setting only). See `docs/refonte-2027/RAPPORT.md` § 11.
+- Impact, Stats Meta KPIs, SWANBIDA, Marketing: no gap list in the README *(open items unknown — ask the owner)*.
 
 ## Blocked / needs an owner decision
 

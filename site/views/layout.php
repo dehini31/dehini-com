@@ -34,6 +34,7 @@ $booking = setting('booking_url');
 <link rel="icon" href="/site/assets/img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/site/assets/img/apple-touch-icon.png">
 <link rel="preload" href="/site/assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/site/assets/fonts/fraunces-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/site/assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="<?= e(asset('site.css')) ?>">
 <script type="application/ld+json"><?= json_encode(['@context' => 'https://schema.org', '@graph' => $graph], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
@@ -46,8 +47,8 @@ $booking = setting('booking_url');
 <a class="skip" href="#main">Aller au contenu</a>
 <header class="site-head" id="top">
   <div class="wrap head-row">
-    <a class="brand" href="/" aria-label="Mohammed Dehini — accueil">
-      <span class="brand-dot" aria-hidden="true"></span><span class="brand-name">dehini</span><span class="brand-tag">Stratégie &amp; digital</span>
+    <a class="brand" href="/">
+      <span class="brand-dot" aria-hidden="true"></span><span class="brand-name">dehini</span><span class="brand-tag">Stratégie &amp; digital</span><span class="sr-only"> — Mohammed Dehini, accueil</span>
     </a>
     <nav class="main-nav" id="main-nav" aria-label="Navigation principale">
       <ul>
@@ -120,7 +121,7 @@ $booking = setting('booking_url');
   </div>
 </footer>
 
-<a class="wa-float" href="<?= e(wa_url(wa_hello())) ?>" target="_blank" rel="noopener" data-track="whatsapp" aria-label="Écrire sur WhatsApp"><?= icon('message-circle') ?></a>
+<aside class="wa-dock" aria-label="Contact rapide"><a class="wa-float" href="<?= e(wa_url(wa_hello())) ?>" target="_blank" rel="noopener" data-track="whatsapp" aria-label="Écrire sur WhatsApp"><?= icon('message-circle') ?></a></aside>
 
 <?php if ($trackers): ?>
 <div class="consent" id="consent" role="dialog" aria-modal="false" aria-labelledby="consent-title" hidden>

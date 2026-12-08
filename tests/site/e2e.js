@@ -316,6 +316,29 @@ const answersAll = v => { const a = {}; ["p1", "p2", "n1", "n2", "s1", "s2", "r1
   }
   ok(!consoleErr.length, "aucune erreur JavaScript pendant le parcours", consoleErr);
 
+  section("Navigateur : écrans de l'admin");
+  const admCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const pa = await admCtx.newPage();
+  const admErr = [];
+  pa.on("pageerror", e => admErr.push(e.message));
+  await pa.goto(BASE + "/admin/", { waitUntil: "load" });
+  await pa.fill("#pw", "mot-de-passe-test");
+  await pa.click("#loginForm button");
+  await pa.waitForSelector(".tab.on .crm-table tr[data-id]");
+  ok(await pa.isHidden("#saveBtn") && /\d/.test(await pa.textContent("#leadsBadge")), "admin : onglet Demandes par défaut, badge des nouvelles demandes");
+  await pa.click(".tab.on .crm-table tr[data-id]");
+  await pa.waitForSelector(".crm-drawer h2");
+  const drawer = await pa.evaluate(() => {
+    const h = document.querySelector(".crm-drawer h2"), dd = document.querySelector(".crm-drawer dd");
+    return { text: h.textContent.trim(), color: getComputedStyle(h).color, bg: getComputedStyle(h.closest(".crm-drawer")).backgroundColor, dd: dd ? getComputedStyle(dd).color : "" };
+  });
+  ok(drawer.text.length > 2 && drawer.color !== drawer.bg && drawer.dd !== drawer.bg, "admin : fiche d'une demande lisible (texte sombre sur fond clair)", drawer);
+  await pa.keyboard.press("Escape");
+  await pa.click('#tabsNav a[data-tab="hero"]');
+  ok(await pa.isVisible("#saveBtn"), "admin : le bouton Enregistrer revient sur les onglets data.json");
+  ok(!admErr.length, "admin : aucune erreur JavaScript", admErr);
+  await admCtx.close();
+
   section("Navigateur : sans JavaScript et sur mobile");
   const noJsCtx = await browser.newContext({ javaScriptEnabled: false });
   const pj = await noJsCtx.newPage();
