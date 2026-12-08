@@ -61,3 +61,6 @@ Thumbs.db
 
 # Claude Code personal settings (the shared .claude/settings.json and hooks stay tracked).
 .claude/settings.local.json
+
+# Réglages locaux du site dehini.com (chemins, URL) : propres à chaque installation.
+/site/config.php

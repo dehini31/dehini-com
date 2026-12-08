@@ -14,7 +14,7 @@ each published under its own path on the same domain:
 
 | Path | Platform | Audience / language |
 |---|---|---|
-| `/` (`index.html`, `data.json`, `admin/`) | personal site, editable from `/admin`; « Projets » showcase of the platforms | fr |
+| `/` (`index.html`, `data.json`, `admin/`) | personal site, editable from `/admin`; « Projets » showcase of the platforms. **2027 redesign** on branch `claude/confident-hamilton-t99rbn` (not live): server-rendered consulting site `index.php` + `site/` (PHP + SQLite in `~/dehini-data/`), diagnostic, leads and articles in `/admin`, activated by `deploy.sh` (README « Site dehini.com (version 2027) ») | fr |
 | `https://el-bahi.com/` (code `elbahiferti/`, separate cPanel account, updated by ZIP upload) | **ELBAHI FERTI — DIAG PMA** fertility lab: pages (home, analyses, couples, blog, appointment, contact), appointment requests by form or prefilled WhatsApp message, doctors/clinics accounts (validated by the lab), admin (appointments, accounts, team roles, blog, settings); PHP + SQLite in `~/elbahiferti-data/`. `/elbahiferti/` on dehini.com = read-only copy for the showcase | fr / ar (RTL) |
 | `/impact/` | **Défi Impact**: 1000 questions, accounts (incl. Google), shared stories, private conversations, support payments, reminder emails | ar / fr / en |
 | `/metakpis/` | **Stats Meta KPIs**: site + Chrome extension colouring Meta Ads KPIs, Excel export, campaign suggestions | fr / en |
@@ -34,8 +34,8 @@ each published under its own path on the same domain:
   until then, when the owner copied by hand). Errors: `~/deploy-dehini.log`; nightly backup of Studioma's database:
   `~/backups/studioma-<day>.sqlite` (7 days).*
 - Live data is never in Git: SQLite databases and uploads live **outside `public_html`** in `~/impact-data/`,
-  `~/metakpis-data/`, `~/swanbida-data/`, `~/marketing-data/`, `~/maillage-data/`, `~/studioma-data/`
-  (plus `~/public_html/uploads/`, `swanbida/media/`, `maillage/media/`, `impact/uploads/pros/`). The served
+  `~/metakpis-data/`, `~/swanbida-data/`, `~/marketing-data/`, `~/maillage-data/`, `~/studioma-data/`,
+  `~/dehini-data/` (personal site 2027, once activated) (plus `~/public_html/uploads/`, `swanbida/media/`, `maillage/media/`, `impact/uploads/pros/`). The served
   `data.json` is edited through `/admin`; the repository copy only seeds a new install.
 - Configuration and secrets: git-ignored `admin/config.php` and `<project>/config.php` (each project ships a
   `config.example.php` listing the keys). Studioma's Meta Conversions API token is read from
