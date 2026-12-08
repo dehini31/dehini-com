@@ -9,9 +9,12 @@
  *   GET  data                                 -> contenu de data.json (auth requise)
  *   POST save     {data, csrf}                -> écrit data.json (auth requise)
  *   POST upload   multipart: file, csrf       -> {ok, url} (auth requise) — image ou PDF
+ *   … et les actions du site 2027 (demandes, diagnostics, articles, réglages) : admin/site.php.
  */
 declare(strict_types=1);
 
+$https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['SERVER_PORT'] ?? '') === '443';
+session_set_cookie_params(['lifetime' => 0, 'path' => '/admin/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Strict']);
 session_name('dehini_admin');
 session_start();
 
@@ -25,6 +28,7 @@ $UPLOADS_DIR = $ROOT . '/uploads';
 $CONFIG_FILE = __DIR__ . '/config.php';
 
 header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
 
 if (!is_file($CONFIG_FILE)) {
     http_response_code(500);
@@ -33,7 +37,15 @@ if (!is_file($CONFIG_FILE)) {
 }
 require $CONFIG_FILE; // définit ADMIN_PASSWORD_HASH
 
-function input_json(): array
+// Code du site 2027 (base des demandes, articles, réglages) : présent une fois deploy.sh en place.
+// Sans lui, l'admin continue d'éditer data.json comme avant.
+$SITE_ADMIN = is_file($ROOT . '/site/lib/app.php') && is_file(__DIR__ . '/site.php');
+if ($SITE_ADMIN) {
+    require_once $ROOT . '/site/lib/app.php';
+    require_once __DIR__ . '/site.php';
+}
+
+function adm_input(): array
 {
     $raw = file_get_contents('php://input');
     $d = json_decode($raw !== false && $raw !== '' ? $raw : '[]', true);
@@ -72,13 +84,21 @@ $action = $_GET['action'] ?? '';
 switch ($action) {
 
     case 'login': {
-        $body = input_json();
+        $body = adm_input();
         $pass = (string) ($body['password'] ?? '');
 
-        // Anti-force-brute simple : compteur d'essais en session + délai croissant.
+        // Anti-force-brute : compteur d'essais en session + délai croissant, et limite par adresse IP
+        // (10 essais par quart d'heure) quand la base du site est disponible.
         $fails = (int) ($_SESSION['fails'] ?? 0);
         if ($fails >= 5) {
             usleep(1500000);
+        }
+        if ($SITE_ADMIN) {
+            try {
+                if (!rate_ok('admin-login:' . ip_hash(), 10, 900)) fail('Trop d\'essais. Réessaie dans un quart d\'heure.', 429);
+            } catch (Throwable $e) {
+                error_log('[dehini admin] limite de connexion : ' . $e->getMessage());
+            }
         }
         if ($pass === '' || !password_verify($pass, ADMIN_PASSWORD_HASH)) {
             $_SESSION['fails'] = $fails + 1;
@@ -86,15 +106,17 @@ switch ($action) {
             fail('Mot de passe incorrect.', 401);
         }
         session_regenerate_id(true);
+        if ($SITE_ADMIN) { try { rate_clear('admin-login:' . ip_hash()); } catch (Throwable $e) {} }
         $_SESSION['admin']    = true;
         $_SESSION['login_at'] = time();
         $_SESSION['fails']    = 0;
         $_SESSION['csrf']     = bin2hex(random_bytes(24));
-        ok(['csrf' => $_SESSION['csrf']]);
+        ok(['csrf' => $_SESSION['csrf'], 'site' => $SITE_ADMIN]);
         break;
     }
 
     case 'logout': {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail('Méthode non autorisée.', 405);
         $_SESSION = [];
         session_destroy();
         ok();
@@ -104,7 +126,7 @@ switch ($action) {
     case 'session': {
         if (!is_logged_in()) fail('Non connecté.', 401);
         if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(24));
-        ok(['csrf' => $_SESSION['csrf']]);
+        ok(['csrf' => $_SESSION['csrf'], 'site' => $SITE_ADMIN]);
         break;
     }
 
@@ -117,7 +139,7 @@ switch ($action) {
 
     case 'save': {
         require_auth();
-        $body = input_json();
+        $body = adm_input();
         require_csrf_token((string) ($body['csrf'] ?? ''));
 
         $data = $body['data'] ?? null;
@@ -181,5 +203,6 @@ switch ($action) {
     }
 
     default:
+        if ($SITE_ADMIN && site_admin_action((string) $action)) exit;
         fail('Action inconnue.', 404);
 }

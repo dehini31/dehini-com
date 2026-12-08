@@ -101,6 +101,10 @@
     aside nav{display:flex;flex-wrap:wrap;gap:4px}
     main{padding:20px}
   }
+  /* ---- Site 2027 : demandes, diagnostics, articles, réglages (admin/crm.js) ---- */
+  aside .nav-h{margin:14px 12px 6px;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:#7f88a6}
+  .nav-badge{margin-left:auto;min-width:22px;padding:1px 7px;border-radius:999px;background:#ff5a1f;color:#111;font-size:.74rem;font-weight:800;text-align:center}
+  .site-off{color:var(--paper-600)}
 </style>
 </head>
 <body>
@@ -119,6 +123,12 @@
   <aside>
     <h2>dehini<b>.com</b></h2>
     <nav id="tabsNav">
+      <p class="nav-h">Site 2027 — demandes et contenus</p>
+      <a data-tab="site-leads" data-site>Demandes <span class="nav-badge" id="leadsBadge" hidden></span></a>
+      <a data-tab="site-diag" data-site>Diagnostics</a>
+      <a data-tab="site-posts" data-site>Insights (articles)</a>
+      <a data-tab="site-settings" data-site>Réglages du site</a>
+      <p class="nav-h">Profil (data.json)</p>
       <a data-tab="hero">Accueil (hero)</a>
       <a data-tab="parcours">Parcours</a>
       <a data-tab="lancer">Lancer ton e-com</a>
@@ -148,6 +158,11 @@
         <button id="saveBtn" type="button">Enregistrer</button>
       </div>
     </div>
+
+    <div class="tab" data-tab="site-leads"><p class="site-off">Disponible une fois le nouveau site déployé (deploy.sh, voir README « Site dehini.com »).</p></div>
+    <div class="tab" data-tab="site-diag"><p class="site-off">Disponible une fois le nouveau site déployé.</p></div>
+    <div class="tab" data-tab="site-posts"><p class="site-off">Disponible une fois le nouveau site déployé.</p></div>
+    <div class="tab" data-tab="site-settings"><p class="site-off">Disponible une fois le nouveau site déployé.</p></div>
 
     <div class="tab" data-tab="hero">
       <div class="section-intro">
@@ -260,6 +275,7 @@
 
 <div id="toast"></div>
 
+<script src="crm.js" defer></script>
 <script>
 const API = 'api.php';
 let STATE = null, CSRF = null, DIRTY = false;
@@ -303,7 +319,7 @@ $('#loginForm').addEventListener('submit', async e => {
     const r = await fetch(API + '?action=login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#pw').value }) });
     const d = await r.json();
     if (!r.ok) { $('#loginErr').textContent = d.error || 'Erreur de connexion.'; return; }
-    CSRF = d.csrf;
+    CSRF = d.csrf; window.SITE_ON = !!d.site;
     await boot();
   } catch (err) { $('#loginErr').textContent = 'Serveur injoignable.'; }
 });
@@ -320,13 +336,14 @@ async function boot() {
   $('#loginView').classList.add('hidden');
   $('#appView').classList.remove('hidden');
   renderAll();
+  document.dispatchEvent(new Event('admin:ready'));
 }
 
 // Session déjà valide (cookie encore actif) ?
 (async function tryAutoLogin() {
   try {
     const r = await fetch(API + '?action=session');
-    if (r.ok) { const d = await r.json(); CSRF = d.csrf; await boot(); }
+    if (r.ok) { const d = await r.json(); CSRF = d.csrf; window.SITE_ON = !!d.site; await boot(); }
   } catch (e) {}
 })();
 
@@ -334,9 +351,13 @@ async function boot() {
 document.querySelectorAll('#tabsNav a').forEach(a => a.addEventListener('click', () => {
   document.querySelectorAll('#tabsNav a').forEach(x => x.classList.toggle('on', x === a));
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === a.dataset.tab));
-  $('#tabTitle').textContent = a.textContent;
+  $('#tabTitle').textContent = a.firstChild.textContent.trim();
+  // Le bouton « Enregistrer » concerne data.json : les onglets du site ont leurs propres boutons.
+  $('#saveBtn').classList.toggle('hidden', 'site' in a.dataset);
+  $('#status').classList.toggle('hidden', 'site' in a.dataset);
+  document.dispatchEvent(new CustomEvent('admin:tab', { detail: a.dataset.tab }));
 }));
-document.querySelector('#tabsNav a').classList.add('on');
+document.querySelector('#tabsNav a[data-tab="hero"]').click();
 
 /* ---------------- champs liés directement (data-b) ---------------- */
 document.body.addEventListener('input', e => {
