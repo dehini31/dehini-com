@@ -10,7 +10,7 @@ secrets here. Mark anything you could not verify as *(unverified)*.
 |---|---|
 | Latest work (other branch) | **dehini.com 2027 redesign** (2026-12-08) on **`claude/confident-hamilton-t99rbn`** (from `main` `31083fa`; pushed; no pull request — not asked): new server-rendered personal/consulting site `index.php` + `site/`, admin tabs (leads, diagnostics, articles, settings), `deploy.sh`, `tests/site/`. **Merged into `main`** (PR #98, `06668a4`, 2026-12-08, seen in `git log` on 2026-12-09); whether the cron line was switched to `deploy.sh` is *(unverified)* (see the Log entry of 2026-12-08). Touches no other platform |
 | Parallel work (other branch) | **ELBAHI FERTI multi-page site** (2026-12-03) on **`claude/el-bahi-com`** — since merged into `main` (PR #97, `740cb15`, seen in `git log` on 2026-12-08; see the Log entry of 2026-12-03): independent of Studioma, touches only `elbahiferti/`, `tests/elbahiferti/`, docs |
-| Parallel work (Impact) | **Impact « Do You Know Me? », circles, social profiles, shared-link page `impact/defi.php`** (2026-12-08), then **minimum age 16 from the full date of birth + legal pages** (2026-12-09), then **release 2.1.0 finalisation: `.well-known/assetlinks.json`, social-report moderation queue in the admin, terms (moderation, protection of minors), v7 → v8 migration test, backup and migration-check tools** (2026-12-09), on local branch **`claude/impact-do-you-know-me`** from `main` `31083fa`: **not pushed** (no push permission from that session; the owner gets a git bundle), touches only `impact/`, `tests/impact/`, `.well-known/`, `tools/impact/`, docs. See the Log entries of 2026-12-08 and 2026-12-09 |
+| Parallel work (Impact) | **Impact « Do You Know Me? », circles, social profiles, shared-link page `impact/defi.php`** (2026-12-08), then **minimum age 16 from the full date of birth + legal pages** (2026-12-09), then **release 2.1.0 finalisation: `.well-known/assetlinks.json`, social-report moderation queue in the admin, terms (moderation, protection of minors), v7 → v8 migration test, backup and migration-check tools**, then **`main` merged in and the `/admin` cookie path fixed for every platform (D7)** (2026-12-09), on local branch **`claude/impact-do-you-know-me`** (from `main` `31083fa`, now includes `main` `06668a4`): **not pushed** (no push permission from that session; the owner gets a git bundle), touches only `impact/`, `tests/impact/`, `.well-known/`, `tools/impact/`, `admin/api.php` (cookie path), docs. See the Log entries of 2026-12-08 and 2026-12-09 |
 | Last agent | Claude Code (cloud session) |
 | Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): fast-forwarded to `main` `4aba1c1` (M3 merged, PR #95), then the **M4 Onboarding commits** on top. **No open pull request** for M4 (not asked yet) |
 | Base code | `main` @ `4aba1c1` (Studioma M1 + M2 + M3, DB **v17**). **`main` = production, deployed automatically**: the README « Installation › 4 » cron runs every 5 minutes on the server (verified 2026-12-02 in the owner's `crontab -l`; errors in `~/deploy-dehini.log`), so **a merge into `main` is live within 5 minutes, migrations included, for every user**. Nightly SQLite backup at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days). M2/M3 live state after PR #93/#95: *(unverified from this session)* |
@@ -157,6 +157,32 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   machine); that check passed in every other run, including this final one run alone.
 
 ## Log (newest first)
+
+### 2026-12-09 — Claude Code — Impact 2.1.0: main merged in, `/admin` session cookie fixed for every platform
+- Branch `claude/impact-do-you-know-me` (local, **not pushed, not merged, not deployed**): merge of `origin/main`
+  `06668a4` (2027 redesign, PR #98) — conflicts only in `HANDOFF.md` and `docs/DECISIONS.md`, both sides kept — so
+  the branch merges into `main` without conflict. `deploy.sh` still copies `impact/` and `.well-known/`; the root
+  `.htaccess` rewrites neither.
+- **Production regression found (from PR #98, already in `main`)**: `admin/api.php` set the `dehini_admin` cookie with
+  `path=/admin/`, so browsers stopped sending it to `/impact/api.php`, `/studioma/…`, `/maillage/…`, `/marketing/…`,
+  `/metakpis/…`, which read the same session (S13): their admins answer 401 right after a successful login.
+  Reproduced locally with `main`'s code (login 200 on `/admin/`, then `impact/api.php?action=mod_list` 401; same
+  session id sent by hand: 200). **Live: confirmed** on 2026-12-09 that `https://dehini.com/admin/api.php?action=session`
+  (no login) answers `Set-Cookie: dehini_admin=…; path=/admin/` — so the live platform admins are affected now
+  (the effect after a real login was not observed: it needs the owner's password).
+- **Fix (D7)**: cookie path `/` (HttpOnly, Secure, SameSite=Strict kept); at `login` and `session` the old
+  `/admin/`-scoped cookie is erased and the session re-set on `/`, so an already logged-in browser recovers on its
+  next admin page load without a new login (checked with a cookie jar holding only the old cookie). Regression
+  check added at the end of `tests/impact/run.sh` (real login through `/admin/api.php`, then `mod_social` with a
+  path-aware cookie jar): fails on `main`'s code, passes now. Same evidence for Maillage: `tests/maillage/run.sh`
+  on `main`'s code stops at « Validation par le propriétaire du site » (its admin stays closed after the `/admin`
+  login, real Chromium); with the fix the whole suite is green.
+- **Tests (2026-12-09)**: `tests/impact/run.sh` 151/151 + admin-cookie check; `tests/impact/migration.sh` 100/100;
+  `tests/site/run.sh` 54/54 unit, 96/96 e2e; `tests/maillage/run.sh` all green; `tests/studioma/run.sh` all green;
+  `php -l` clean.
+- **Next step**: owner pushes the branch from the bundle and merges it (deploy plan in the Android project's
+  `docs/DEPLOIEMENT_SERVEUR_2.1.0.md`); the cookie fix alone could also be merged first, since every platform
+  admin is affected now.
 
 ### 2026-12-09 — Claude Code — Impact: release 2.1.0 finalisation (App Links, moderation, migration safety)
 - Fourth commit on local branch `claude/impact-do-you-know-me` (base `main` `31083fa`), **not pushed, not merged,

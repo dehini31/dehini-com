@@ -219,7 +219,9 @@ site affichent « Disponible une fois le nouveau site déployé ».
   adresse IP** (6 demandes et 30 diagnostics par heure), 10 essais de connexion admin par quart d'heure.
 - En-têtes : Content-Security-Policy stricte (aucun script en ligne), HSTS, `X-Frame-Options`, `Referrer-Policy`,
   `Permissions-Policy`, `nosniff`. Redirection HTTPS. Cookie admin `HttpOnly`, `Secure`, `SameSite=Strict`,
-  limité à `/admin/` ; jeton CSRF sur toute écriture.
+  valable sur tout le domaine (`/`) ; jeton CSRF sur toute écriture. *(Correction du 9 décembre 2026 :
+  limité d'abord à `/admin/`, il n'atteignait plus les administrations d'Impact, Studioma, Maillage,
+  Marketing et Stats Meta KPIs, qui lisent la même session — décision S13 ; voir `HANDOFF.md`.)*
 - Code, bibliothèques et vues inaccessibles depuis le web (`site/lib`, `site/views`, `config.php`, `deploy.sh`,
   documents du dépôt) ; base de données hors `public_html`.
 - **Aucun secret dans le code ni dans le navigateur** : le jeton de l'API Conversions Meta se dépose dans

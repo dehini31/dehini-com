@@ -121,7 +121,9 @@ status changes; keep the history of finished items short.
   **minimum age 16 from the full date of birth** and the updated legal pages (2026-12-09, I4) on local
   branch `claude/impact-do-you-know-me`: **not pushed** (the session had no push permission on this repository), not
   merged; plus the 2.1.0 finalisation (2026-12-09, I7–I9): `assetlinks.json` with the two Google Play SHA-256,
-  moderation queue in the admin, terms (moderation, protection of minors), migration test and backup tools. The
+  moderation queue in the admin, terms (moderation, protection of minors), migration test and backup tools; main
+  (2027 redesign, PR #98) merged into the branch, and the `/admin` cookie path fixed (D7: since PR #98 the
+  platforms' admins answered 401 after login). The
   native Android app Impact Challenge (separate project, not in this repository) depends on these actions; until they
   are live it shows « unavailable » for them. Owner: back up the database (`tools/impact/sauvegarde.php`), review,
   push/merge (deploys migration v8, the legal pages and `assetlinks.json` within 5 minutes), confirm the provisional
