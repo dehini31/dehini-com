@@ -9,7 +9,7 @@ secrets here. Mark anything you could not verify as *(unverified)*.
 | | |
 |---|---|
 | Parallel work (other branch) | **ELBAHI FERTI multi-page site** (2026-12-03) on **`claude/el-bahi-com`** (new branch, pushed; no pull request yet; see the Log entry of 2026-12-03): independent of Studioma, touches only `elbahiferti/`, `tests/elbahiferti/`, docs |
-| Parallel work (Impact) | **Impact « Do You Know Me? », circles, social profiles, shared-link page `impact/defi.php`** (2026-12-08), then **minimum age 16 from the full date of birth + legal pages** (2026-12-09), on local branch **`claude/impact-do-you-know-me`** from `main` `31083fa`: **not pushed** (no push permission from that session; the owner gets a git bundle), touches only `impact/`, `tests/impact/`, docs. See the Log entries of 2026-12-08 and 2026-12-09 |
+| Parallel work (Impact) | **Impact « Do You Know Me? », circles, social profiles, shared-link page `impact/defi.php`** (2026-12-08), then **minimum age 16 from the full date of birth + legal pages** (2026-12-09), then **release 2.1.0 finalisation: `.well-known/assetlinks.json`, social-report moderation queue in the admin, terms (moderation, protection of minors), v7 → v8 migration test, backup and migration-check tools** (2026-12-09), on local branch **`claude/impact-do-you-know-me`** from `main` `31083fa`: **not pushed** (no push permission from that session; the owner gets a git bundle), touches only `impact/`, `tests/impact/`, `.well-known/`, `tools/impact/`, docs. See the Log entries of 2026-12-08 and 2026-12-09 |
 | Last agent | Claude Code (cloud session) |
 | Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): fast-forwarded to `main` `4aba1c1` (M3 merged, PR #95), then the **M4 Onboarding commits** on top. **No open pull request** for M4 (not asked yet) |
 | Base code | `main` @ `4aba1c1` (Studioma M1 + M2 + M3, DB **v17**). **`main` = production, deployed automatically**: the README « Installation › 4 » cron runs every 5 minutes on the server (verified 2026-12-02 in the owner's `crontab -l`; errors in `~/deploy-dehini.log`), so **a merge into `main` is live within 5 minutes, migrations included, for every user**. Nightly SQLite backup at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days). M2/M3 live state after PR #93/#95: *(unverified from this session)* |
@@ -156,6 +156,44 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   machine); that check passed in every other run, including this final one run alone.
 
 ## Log (newest first)
+
+### 2026-12-09 — Claude Code — Impact: release 2.1.0 finalisation (App Links, moderation, migration safety)
+- Fourth commit on local branch `claude/impact-do-you-know-me` (base `main` `31083fa`), **not pushed, not merged,
+  not deployed**. Owner's request: finalise Impact Challenge 2.1.0 for the existing closed test track, no new
+  feature, no deployment or Play publication without approval, no key change (no PEPK).
+- **App Links**: `.well-known/assetlinks.json` (new) declares `com.dehini.defiimpact` with the **two Google Play
+  SHA-256** given by the owner (Play app-signing key `9B:01:…:00:A4` and the extra fingerprint of the Play Console
+  file `B3:51:…:0B:C6`). The upload key (the Android project's « DEV » key) is **not** included (owner: not on the
+  production domain without explicit validation). `.well-known/.htaccess`: `AddType application/json .json`. The live
+  URL answered **404** on 2026-12-09 (no other app's association to preserve); the cron copies `.well-known/`.
+- **Moderation** (Google Play UGC policy): reports from challenges and circles were stored (`social_reports`) but no
+  page showed them. `impact/admin.html`, tab Récits: new section « Signalements des défis et des cercles » using the
+  existing `mod_social` / `mod_social_set` actions (hide and close, close, delete the author's account through the
+  existing `mod_user_delete`). `impact/lib/play.php`: `notify_social_report()` emails `IMPACT_NOTIFY_EMAIL` (at most
+  one email per 15 minutes, `meta` key `social_report_mail`).
+- **Terms** (`impact/conditions.html`, fr/ar/en, § 5): reports reviewed by the publisher, content hidden or removed,
+  author's account may be deleted; **protection of minors** clause (child sexual abuse and exploitation prohibited,
+  content removed, account deleted, facts reported to the authorities as the law requires). The Android app now
+  shows « you accept the terms of use » with a link before account creation, before publishing a public story and
+  in the social consent card.
+- **Migration safety**: `tests/impact/migration.sh` (new): the `31083fa` code fills a v7 database (accounts,
+  answers, public/private stories, reaction, report, account deletion), `tools/impact/sauvegarde.php` backs it up,
+  the current code migrates it (v8, `integrity_check`, `foreign_key_check`, every v7 table byte-identical, v7
+  sessions still valid, social consent and circle on v7 accounts), the old code still works on the v8 database
+  (rollback of code only, account deletion cascades the social data), the restored backup equals the v7 snapshot.
+  `tools/impact/verifier-migration.php` (new): the same check on a **copy** of the production database, outside
+  `public_html`, before merging. `tools/` is not deployed by the cron.
+- Tests: `tests/impact/run.sh` **151/151** (10 new moderation checks; `run.sh` writes a test-only admin session
+  file in the fake hosting); `tests/impact/migration.sh` **100/100**; `php -l` clean; admin JS `node --check`;
+  admin queue checked in Chromium (list, « Masquer et clore » hides the message).
+- Legal note for the owner (not legal advice): Algerian Law 18-07, art. 8, requires the legal representative's
+  consent to process a child's data; the age of majority in Algeria is 18. The app accepts 16–17-year-olds. The
+  minimum age is one server constant (`SOCIAL_MIN_AGE`), so it can be raised without an app update. Owner's decision.
+- **Next step (owner)**: review the four commits; back up the production database (`tools/impact/sauvegarde.php`,
+  or the copy shipped in the delivery bundle before the merge); optionally rehearse with
+  `tools/impact/verifier-migration.php` on a copy; then push/merge (deploys v8, the legal pages and
+  `assetlinks.json` within 5 minutes); check `https://dehini.com/.well-known/assetlinks.json` (200,
+  `application/json`); set `IMPACT_NOTIFY_EMAIL` in `impact/config.php` if not set.
 
 ### 2026-12-09 — Claude Code — Impact: minimum age 16 from the full date of birth, legal pages
 - Owner's decision: **minimum age 16** for Impact Challenge, as declared in Google Play Console, with the **full date

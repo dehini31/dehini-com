@@ -668,6 +668,29 @@ function own_game(int $gid, int $uid): array
     return $g;
 }
 
+/**
+ * Prévient la personne qui modère (IMPACT_NOTIFY_EMAIL) qu'un signalement attend dans l'administration
+ * (onglet Récits). Au plus un email toutes les 15 minutes : la file regroupe les signalements suivants.
+ */
+function notify_social_report(): void
+{
+    if (IMPACT_NOTIFY_EMAIL === '') return;
+    $last = (int) (meta_get('social_report_mail') ?? 0);
+    if (time() - $last < 900) return;
+    meta_set('social_report_mail', (string) time());
+    $open = (int) val("SELECT COUNT(*) FROM social_reports WHERE status = 'open'");
+    $url = site_url() . 'admin.html#recits';
+    $text = "Signalement(s) à traiter dans les défis et les cercles du défi Impact : $open en attente.\n\nModérer : $url";
+    $html = mail_layout('fr', 'Signalement à traiter', 'Un signalement attend une décision',
+        '<p style="margin:0 0 12px">Signalement(s) en attente dans les défis et les cercles : <b>' . $open . '</b>.</p>'
+        . mail_button($url, 'Ouvrir la modération'));
+    try {
+        send_mail(IMPACT_NOTIFY_EMAIL, 'Impact Challenge — signalement à traiter', $html, $text);
+    } catch (Throwable $e) {
+        error_log('impact social report notify: ' . $e->getMessage());
+    }
+}
+
 /* =============================================================== routes */
 
 function play_route(string $action, bool $isPost, array $b): void
@@ -821,6 +844,7 @@ function play_route(string $action, bool $isPost, array $b): void
             rate('sreport.' . $u['id'], 30, 3600);
             run('INSERT INTO social_reports (uid, kind, ref, reason, created) VALUES (?, ?, ?, ?, ?)',
                 [(int) $u['id'], $kind, $ref, str_clean((string) ($b['reason'] ?? ''), 300), time()]);
+            notify_social_report();
             ok(['reported' => true]);
         }
 

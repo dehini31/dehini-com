@@ -494,6 +494,48 @@ $r = post($P[3], 'social_report', ['kind' => 'game_msg', 'ref' => 1, 'reason' =>
 check(!empty($r['reported']), 'signalement enregistré');
 $r = get($P[3], 'mod_social');
 check($r['code'] === 401, 'file de modération réservée à l\'admin');
+// Session d'administration de test : écrite par run.sh dans le faux hébergement seulement (test-admin.php).
+$admin = function (string $action, ?array $body = null, bool $csrf = true) use ($API): array {
+    static $sid = null;
+    $base = str_replace('impact/api.php', '', $API);
+    if ($sid === null) $sid = trim((string) file_get_contents($base . 'test-admin.php'));
+    $ch = curl_init($API . '?action=' . $action);
+    $h = ['Cookie: dehini_admin=' . $sid, 'X-Requested-With: impact'];
+    if ($csrf) $h[] = 'X-CSRF: test-admin-csrf';
+    if ($body !== null) {
+        $h[] = 'Content-Type: application/json';
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body));
+    }
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 20]);
+    $raw = (string) curl_exec($ch);
+    $j = json_decode($raw, true);
+    return ['code' => (int) curl_getinfo($ch, CURLINFO_HTTP_CODE)] + (is_array($j) ? $j : ['error' => 'not_json']);
+};
+$msg1 = $db->query('SELECT id, uid, body FROM game_chat WHERE id = 1')->fetch();
+$r = $admin('mod_social');
+$rep = null;
+foreach ($r['items'] ?? [] as $it) if ($it['kind'] === 'game_msg' && $it['ref'] === 1) $rep = $it;
+check($r['code'] === 200 && $rep !== null, 'admin : le signalement apparaît dans la file');
+check($rep && $msg1 && ($rep['context']['body'] ?? null) === $msg1['body'] && (int) ($rep['context']['uid'] ?? 0) === (int) $msg1['uid'], 'admin : le message signalé et son auteur sont affichés');
+check($rep && ($rep['reason'] ?? '') === 'propos déplacés' && (int) ($rep['by']['id'] ?? 0) === (int) $P[3]['id'], 'admin : motif et auteur du signalement');
+$r = $admin('mod_social_set', ['id' => $rep['id'] ?? 0, 'hide' => true], false);
+check($r['code'] === 403, 'admin : action refusée sans jeton CSRF');
+$r = $admin('mod_social_set', ['id' => $rep['id'] ?? 0, 'hide' => true]);
+check(!empty($r['closed']), 'admin : « Masquer et clore »');
+check((int) $db->query('SELECT hidden FROM game_chat WHERE id = 1')->fetchColumn() === 1, '… le message est masqué pour tous');
+$r = $admin('mod_social');
+check(!array_filter($r['items'] ?? [], fn($it) => $it['id'] === ($rep['id'] ?? 0)), '… et sort de la file');
+$troll = account('Troll', 'troll@example.test');
+$r = post($P[3], 'social_report', ['kind' => 'user', 'ref' => $troll['id'], 'reason' => 'harcèlement']);
+$r = $admin('mod_social');
+$rep = null;
+foreach ($r['items'] ?? [] as $it) if ($it['kind'] === 'user' && $it['ref'] === $troll['id']) $rep = $it;
+check($rep !== null, 'admin : une personne signalée apparaît dans la file');
+$r = $admin('mod_user_delete', ['id' => $troll['id']]);
+check(!empty($r['ok']) && (int) $db->query('SELECT COUNT(*) FROM users WHERE id = ' . (int) $troll['id'])->fetchColumn() === 0, 'admin : suppression du compte signalé');
+$r = $admin('mod_social_set', ['id' => $rep['id'] ?? 0, 'hide' => true]);
+check(!empty($r['closed']), '… puis signalement clos');
 
 // ------------------------------------------------------------------ suppression de compte
 $db->exec('PRAGMA foreign_keys = ON');

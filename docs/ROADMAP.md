@@ -107,10 +107,13 @@ status changes; keep the history of finished items short.
 - **Impact « Do You Know Me? », circles, social profiles, shared-link page** (2026-12-08, decisions I1–I6), with the
   **minimum age 16 from the full date of birth** and the updated legal pages (2026-12-09, I4) on local
   branch `claude/impact-do-you-know-me`: **not pushed** (the session had no push permission on this repository), not
-  merged. The native Android app Impact Challenge (separate project, not in this repository) depends on these
-  actions; until they are live it shows « unavailable » for them. Owner: review, push/merge (deploys migration v8 within
-  5 minutes), confirm the provisional rules (I5), publish `/.well-known/assetlinks.json` with the Play signing
-  SHA-256 for verified App Links, and decide on a voice service (I3).
+  merged; plus the 2.1.0 finalisation (2026-12-09, I7–I9): `assetlinks.json` with the two Google Play SHA-256,
+  moderation queue in the admin, terms (moderation, protection of minors), migration test and backup tools. The
+  native Android app Impact Challenge (separate project, not in this repository) depends on these actions; until they
+  are live it shows « unavailable » for them. Owner: back up the database (`tools/impact/sauvegarde.php`), review,
+  push/merge (deploys migration v8, the legal pages and `assetlinks.json` within 5 minutes), confirm the provisional
+  rules (I5), decide on the minimum age under Algerian law 18-07 art. 8 (see HANDOFF 2026-12-09), and decide on a
+  voice service (I3).
 
 - **Unmerged branches** (commits not in `main`; do not merge or delete without the owner):
   - `claude/funny-fermi-v7vhfr` — 1 commit (2026-11-08): clearer Impact error when Brevo blocks the server IP

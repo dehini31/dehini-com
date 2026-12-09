@@ -678,8 +678,15 @@ Fonctions sociales de l'application **Impact Challenge** (Android), servies par 
   renvoie la valeur `min_age` dans `social_me`, que le site (`defi.php`) et l'application affichent sans la
   recopier. La date est demandée une fois, ne peut plus être changée (elle reste enregistrée même en cas de
   refus, pour empêcher un nouvel essai avec une autre date), n'est jamais affichée et disparaît avec le compte.
-- **Profil social** : consentement explicite, date de naissance (voir ci-dessus), prénom et initiale
-  seulement ; abonnements, blocage, signalements (file `mod_social`, réservée à l'admin).
+- **Profil social** : consentement explicite (avec acceptation des conditions d'utilisation, dont la section 5
+  « Défis et cercles » et la protection des mineurs), date de naissance (voir ci-dessus), prénom et initiale
+  seulement ; abonnements, blocage, signalements.
+- **Modération** : chaque message, défi, cercle ou personne peut être signalé dans l'application. Les signalements
+  apparaissent dans `/impact/admin.html`, onglet **Récits**, section « Signalements des défis et des cercles »
+  (actions `mod_social` / `mod_social_set`, réservées à l'admin) : « Masquer et clore » (masque le message,
+  annule le défi ou archive le cercle), « Clore sans suite », ou « Supprimer le compte de l'auteur » (avec toutes
+  ses données). Si `IMPACT_NOTIFY_EMAIL` est réglé, un email prévient la personne qui modère (au plus un toutes
+  les 15 minutes).
 
 **Liens partagés** : `https://dehini.com/impact/defi.php?c=CODE` (un défi) et `…/defi.php?cercle=CODE`
 (une invitation). La page, non indexée, montre la carte publique (titre, hôte « Prénom I. », horaire,
@@ -689,11 +696,32 @@ navigateur** avec son compte du site : connexion (la page d'accueil ramène au d
 `?retour=`), accord social, inscription, partie en direct, discussion selon les mêmes règles ; une invitation à
 un cercle se rejoint de la même façon (la suite se passe dans l'application).
 
-Pour que les liens s'ouvrent directement dans l'application (« App Links » vérifiés), il faudra publier
-`https://dehini.com/.well-known/assetlinks.json` avec l'empreinte SHA-256 du certificat de signature de
-Google Play (Play Console → Intégrité de l'application) ; tant qu'il n'existe pas, Android ouvre cette page.
+Pour que les liens s'ouvrent directement dans l'application (« App Links » vérifiés), le dépôt contient
+`.well-known/assetlinks.json` (déployé avec le reste de `.well-known/`) : il déclare `com.dehini.defiimpact` avec
+les **deux empreintes SHA-256 de Google Play** (clé de signature de l'application gérée par Google, et l'empreinte
+supplémentaire que la Play Console met dans son propre fichier). La clé d'importation (clé « DEV » du projet
+Android) n'y figure pas : elle n'a pas sa place sur le domaine de production sans validation explicite. Le fichier
+se régénère avec `tools/store/assetlinks.py` du dépôt Android (option `--fusionner` pour garder les déclarations
+d'autres applications si le fichier en ligne en contient un jour). Tant qu'il n'est pas en ligne, Android ouvre
+cette page, qui fonctionne seule.
 
-Tests : `tests/impact/run.sh` (moteur, cercles, profils, âge minimal, page des liens : 141 vérifications, base jetable).
+Tests : `tests/impact/run.sh` (moteur, cercles, profils, âge minimal, page des liens, modération : 151
+vérifications, base jetable) et `tests/impact/migration.sh` (migration v7 → v8 d'une base remplie par l'ancien
+code, puis retour arrière : 100 vérifications).
+
+**Mise en production de la v8 (sauvegarde d'abord).** La base passe en v8 toute seule au premier appel après le
+déploiement (ajouts seulement : 13 tables et aucune modification des données existantes). Avant la fusion dans
+`main`, dans le terminal cPanel :
+
+```bash
+php ~/dehini-com/tools/impact/sauvegarde.php            # copie cohérente dans ~/backups/impact/, vérifiée
+```
+
+(`tools/impact/` n'arrive sur le serveur qu'avec la fusion : avant, utiliser la copie fournie avec le paquet de
+livraison, ou `cp ~/impact-data/impact.sqlite ~/backups/impact-avant-v8.sqlite` pendant une période calme.)
+Répétition sans risque sur une copie : `php tools/impact/verifier-migration.php <dossier impact> <copie>`
+(hors de `public_html`). Retour arrière : l'ancien code fonctionne sur une base v8 (testé) ; pour revenir
+exactement à l'état d'avant, remettre la sauvegarde à la place de `~/impact-data/impact.sqlite`.
 
 ## Stats Meta KPIs (`/metakpis/`)
 

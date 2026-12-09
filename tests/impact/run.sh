@@ -15,6 +15,16 @@ cat > "$DIR/public_html/impact/config.php" <<PHP
 define('IMPACT_DB_PATH', '$DIR/impact-data/impact.sqlite');
 define('IMPACT_SITE_URL', 'http://127.0.0.1:$PORT/impact/');
 PHP
+# Session d'administration de test (faux hébergement seulement) : renvoie l'identifiant de session à utiliser.
+cat > "$DIR/public_html/test-admin.php" <<'PHP'
+<?php
+session_name('dehini_admin');
+session_start();
+$_SESSION['admin'] = true;
+$_SESSION['login_at'] = time();
+$_SESSION['csrf'] = 'test-admin-csrf';
+echo session_id();
+PHP
 if curl -s -o /dev/null "http://127.0.0.1:$PORT/"; then echo "Le port $PORT est déjà utilisé : choisir un autre port (2e argument)."; exit 1; fi
 cleanup() { pkill -P "${P1:-0}" 2>/dev/null || true; kill "${P1:-0}" 2>/dev/null || true; wait "${P1:-0}" 2>/dev/null || true; }
 trap cleanup EXIT
