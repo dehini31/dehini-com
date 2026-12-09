@@ -2,8 +2,16 @@
 
 Site personnel de Mohammed Dehini.
 
-- `index.html` — la page (statique, sans build). Elle charge son contenu depuis `data.json`.
-- `data.json` — tout le contenu éditable : textes, expériences, projets, compétences, liens.
+- `index.php` + `site/` — **site 2027** (refonte, rendu côté serveur en PHP 8 + SQLite) : accueil, approche,
+  expertises, secteurs, réalisations et études de cas, à propos, Insights, diagnostic de maturité digitale,
+  contact, demandes suivies dans l'admin. Activé seulement par `deploy.sh` (voir « Site dehini.com (version
+  2027) ») ; rapport de livraison : `docs/refonte-2027/RAPPORT.md`.
+- `deploy.sh` — déploiement par le cron (remplace la longue commande de « Installation › 4 » une fois le site
+  2027 validé).
+- `index.html` — l'ancienne page unique (statique, sans build), qui charge son contenu depuis `data.json`. Elle
+  reste servie tant que `deploy.sh` n'est pas activé, puis sert de retour arrière.
+- `data.json` — tout le contenu éditable : textes, expériences, projets, compétences, liens (lu aussi par le site
+  2027 pour le parcours, les compétences, la photo et les projets avec PDF).
   **Ne pas l'éditer à la main une fois le site installé** — passer par `/admin` (voir plus bas) ;
   après l'installation, le fichier `data.json` réellement affiché vit sur le serveur et n'est
   plus synchronisé avec Git (voir « Comment ça se met à jour »).
@@ -109,6 +117,17 @@ les bases du défi Impact, de Stats Meta KPIs, de SWANBIDA, du Marketing Dashboa
 (`~/studioma-data/`, fichiers envoyés compris), ni les images envoyées dans `uploads/`, `swanbida/media/` et
 `maillage/media/` : seul le code (`index.html`, `admin/*.php`, `elbahiferti/`, `impact/`, `metakpis/`, `swanbida/`,
 `marketing/`, `maillage/`, `studioma/`) est mis à jour.
+
+**Site 2027 (après validation par le propriétaire)** : la commande ci-dessus ne copie ni `index.php`, ni `site/`,
+ni les nouveaux fichiers de l'admin. Pour mettre en ligne le site 2027, la remplacer par :
+
+```bash
+cd ~/dehini-com && bash deploy.sh 2>> ~/deploy-dehini.log
+```
+
+`deploy.sh` fait le `git pull`, copie le site 2027, l'admin, `robots.txt`, `img/` et **toutes les plateformes**
+comme l'ancienne commande (chaque copie est indépendante : une erreur n'empêche pas les autres), et ne touche
+jamais aux données. Détails, vérifications et retour arrière : « Site dehini.com (version 2027) ».
 
 ## ELBAHI FERTI (el-bahi.com)
 
@@ -2509,6 +2528,96 @@ Rien à configurer : la base passe d'elle-même à la version 18 (migration addi
 - Les pages publiques sont rendues par JavaScript : elles se partagent par lien mais ne sont pas optimisées pour
   les moteurs de recherche (seules la landing, les opportunités, les prix, les pages de vérification et les passeports publics le sont).
 
+## Site dehini.com (version 2027)
+
+Refonte du site personnel en site de conseil (« Révéler votre valeur. Construire votre place sur le marché. »),
+préparée sur la branche `claude/confident-hamilton-t99rbn` le 8 décembre 2026. Rapport complet (pages, mesures
+Lighthouse avant / après, SEO, tests, points ouverts) : **`docs/refonte-2027/RAPPORT.md`**.
+
+### Organisation
+
+- `index.php` — routeur (une adresse par page, redirections 301, `sitemap.xml` généré, API des formulaires).
+- `site/lib/` — `bootstrap.php` (réglages, base SQLite et migrations, sécurité, anti-spam), `content.php`
+  (expertises, secteurs, études de cas, plateformes — **textes dans le code**, relus comme du code),
+  `profile.php` (lecture de `data.json` côté serveur, avec valeurs de secours), `diagnostic.php` (questions et
+  calcul du score), `leads.php` (demandes), `posts.php` (Insights), `meta.php` (API Conversions), `mail.php`,
+  `markdown.php`, `seo.php`, `view.php`, `icons.php`.
+- `site/views/` — gabarits des pages ; `site/assets/` — CSS, JS (amélioration progressive, aucun script en
+  ligne), polices Fraunces et Manrope (OFL), images WebP.
+- `.htaccess` (racine du dépôt) — **bloc** `# BEGIN dehini.com … # END dehini.com` que `deploy.sh` fusionne dans
+  `~/public_html/.htaccess` : `/`, `/index.html` et `/sitemap.xml` vont vers `index.php`, ainsi que toute adresse
+  qui n'est ni un fichier ni un dossier ; `site/lib`, `site/views`, les `config.php`, `deploy.sh`, `docs/`,
+  `tests/`… sont refusés. Les dossiers des plateformes (`impact`, `metakpis`, `swanbida`, `marketing`, `maillage`,
+  `studioma`, `elbahiferti`, `admin`, `uploads`, `img`, `.well-known`) sont exclus du routage.
+- Données : **`~/dehini-data/site.sqlite`** (hors `public_html`, créé tout seul) — demandes, diagnostics,
+  articles, réglages, limites d'envoi. Réglages facultatifs du serveur : `site/config.php` (modèle
+  `site/config.example.php`, jamais dans Git).
+
+### Activer le site 2027 (après validation)
+
+1. Fusionner la branche dans `main`. Avec l'ancienne commande cron, seuls `admin/index.html`, `admin/api.php` et
+   `robots.txt` changent : le site public reste l'ancien, l'admin affiche « Disponible une fois le nouveau site
+   déployé » dans ses nouveaux onglets.
+2. cPanel → Tâches Cron : remplacer la commande par `cd ~/dehini-com && bash deploy.sh 2>> ~/deploy-dehini.log`
+   (« Installation › 4 »). Au passage suivant, le site 2027 est en ligne ; `~/public_html/.htaccess` reçoit le bloc
+   `dehini.com` (copie de sécurité `~/public_html/.htaccess.avant-dehini`, faite une seule fois).
+3. Vérifier `/`, `/diagnostic`, `/contact` (envoyer une demande de test, la retrouver dans l'admin, recevoir
+   l'alerte), puis `/impact/`, `/studioma/`, `/swanbida/`, `/maillage/`, `/admin/`. `~/deploy-dehini.log` vide =
+   tout va bien.
+4. Admin → **Réglages du site** : email des alertes, GA4 ou GTM, Pixel Meta, code Search Console, lien de prise
+   de rendez-vous (facultatif, sinon le bouton reste masqué).
+5. API Conversions de Meta (facultatif) : déposer le jeton dans `~/dehini-data/meta-token.txt` puis
+   `chmod 600 ~/dehini-data/meta-token.txt`. Il n'est jamais saisi dans l'admin ni envoyé au navigateur.
+6. Search Console : soumettre `https://dehini.com/sitemap.xml` (33 adresses + articles publiés).
+
+**Retour arrière** (aucune donnée perdue) : `cp ~/public_html/.htaccess.avant-dehini ~/public_html/.htaccess`
+(ou supprimer le bloc `# BEGIN dehini.com … # END dehini.com`) : l'ancienne `index.html`, que `deploy.sh` ne
+supprime jamais, redevient la page d'accueil. Remettre l'ancienne commande cron si l'on veut aussi arrêter
+`deploy.sh`.
+
+### Admin (`/admin/`, même mot de passe)
+
+- **Demandes** : formulaire de collaboration et demandes d'analyse après un diagnostic, avec provenance (UTM,
+  page d'arrivée, site d'origine), statut (nouvelle, contactée, qualifiée, proposition, gagnée, perdue, spam),
+  notes privées, historique, email / WhatsApp / appel en un clic, suppression définitive, export CSV (protégé
+  contre les formules Excel). Pastille : nombre de demandes nouvelles.
+- **Diagnostics** : nombre, score moyen, moyenne par dimension, niveaux, secteurs, provenance, derniers
+  diagnostics. Anonymes sauf demande d'analyse ; supprimés automatiquement après deux ans.
+- **Insights (articles)** : titre (H1), adresse `/insights/<slug>`, catégorie, résumé (description Google),
+  texte en Markdown (le HTML n'est jamais exécuté), image de couverture, brouillon ou publié. Deux articles sont
+  livrés en brouillon.
+- **Réglages du site** : WhatsApp, email des alertes (vide = email de contact de `data.json`), prise de
+  rendez-vous, GTM, GA4, Pixel, code de test CAPI, Search Console.
+- Les onglets du profil (`data.json`) sont inchangés ; le site 2027 y lit le parcours, les compétences, la
+  formation, la photo, les liens et les projets avec PDF (lecteur PDF sur `/realisations`).
+
+### Formulaires, diagnostic, mesure
+
+- Formulaires HTML ordinaires (fonctionnent sans JavaScript), validés **côté serveur** ; anti-spam : champ
+  piège, jeton horodaté signé (envoi trop rapide ou trop ancien refusé), limites par IP (6 demandes et 30
+  diagnostics par heure ; 10 essais de connexion admin par quart d'heure). `DH_TRUST_PROXY` seulement derrière
+  un proxy (Cloudflare) : l'IP est sinon `REMOTE_ADDR`.
+- Diagnostic : 8 dimensions, 16 questions, score indicatif calculé côté serveur, 3 axes prioritaires ; résultat
+  sans coordonnées, contact volontaire ensuite.
+- Alertes email par `mail()` (expéditeur `DH_MAIL_FROM`, par défaut `no-reply@dehini.com`), réponse directe au
+  prospect.
+- Mesure : rien n'est chargé avant l'accord du visiteur (bandeau affiché seulement si un identifiant est
+  réglé) ; événements `collaboration_request` / `contact_request` (+ `generate_lead`, Meta `Lead`),
+  `diagnostic_start`, `diagnostic_complete`, `service_view`, `whatsapp_click`, `booking_click`, `email_click`. API
+  Conversions côté serveur seulement avec l'accord publicité, même identifiant d'événement que le Pixel, **sans
+  nom, email ni téléphone**.
+
+### Tests
+
+```bash
+tests/site/run.sh /tmp/site-test      # 54 tests unitaires + 96 de bout en bout (port 8095)
+node tools/site-captures.js http://127.0.0.1:8095 /tmp/captures   # captures bureau et mobile (faux hébergement)
+```
+
+`run.sh` déploie un faux hébergement avec `deploy.sh` (fusion du `.htaccess` comprise) et le sert avec
+`tests/site/router.php`, qui reproduit les règles des `.htaccess` (le comportement sur un vrai Apache reste à
+vérifier à la mise en ligne). Emails et événements Meta sont écrits dans des fichiers du dossier de test.
+
 ## Référencement (SEO)
 
 Ce que fait le code :
@@ -2516,6 +2625,9 @@ Ce que fait le code :
 - **dehini.com** : titre, description, adresse canonique, aperçu de partage (Open Graph, X), et données
   structurées « Person » + « WebSite » (nom, poste, entreprise, profils LinkedIn et GitHub repris de
   `data.json`), texte alternatif du portrait, liens vers le défi Impact et Stats Meta KPIs en pied de page.
+  **Site 2027** (une fois activé) : pages rendues côté serveur, un H1 et une description par page, canonical,
+  JSON-LD Person, ProfessionalService, Service, BreadcrumbList, Article, `sitemap.xml` généré (articles publiés
+  compris), `/merci` en `noindex` — voir « Site dehini.com (version 2027) » et `docs/refonte-2027/RAPPORT.md` § 5.
 - **Défi Impact** : une page par question et une page de toutes les questions (voir « 10. Pages des
   questions »), versions arabe et anglaise signalées à Google (hreflang), données structurées.
 - **Maillage** : titre, description, adresse canonique et aperçu de partage sur la landing et la plateforme

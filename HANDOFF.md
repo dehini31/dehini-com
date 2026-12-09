@@ -4,11 +4,12 @@ Shared memory between **Claude Code** and **OpenAI Codex** (protocol: `AGENTS.md
 state » block short and true; add a log entry at the top of « Log » after every meaningful task. Never write
 secrets here. Mark anything you could not verify as *(unverified)*.
 
-## Current state — 2026-12-02
+## Current state — 2026-12-08
 
 | | |
 |---|---|
-| Parallel work (other branch) | **ELBAHI FERTI multi-page site** (2026-12-03) on **`claude/el-bahi-com`** (new branch, pushed; no pull request yet; see the Log entry of 2026-12-03): independent of Studioma, touches only `elbahiferti/`, `tests/elbahiferti/`, docs |
+| Latest work (other branch) | **dehini.com 2027 redesign** (2026-12-08) on **`claude/confident-hamilton-t99rbn`** (from `main` `31083fa`; pushed; no pull request — not asked): new server-rendered personal/consulting site `index.php` + `site/`, admin tabs (leads, diagnostics, articles, settings), `deploy.sh`, `tests/site/`. **Merged into `main`** (PR #98, `06668a4`, 2026-12-08, seen in `git log` on 2026-12-09); whether the cron line was switched to `deploy.sh` is *(unverified)* (see the Log entry of 2026-12-08). Touches no other platform |
+| Parallel work (other branch) | **ELBAHI FERTI multi-page site** (2026-12-03) on **`claude/el-bahi-com`** — since merged into `main` (PR #97, `740cb15`, seen in `git log` on 2026-12-08; see the Log entry of 2026-12-03): independent of Studioma, touches only `elbahiferti/`, `tests/elbahiferti/`, docs |
 | Parallel work (Impact) | **Impact « Do You Know Me? », circles, social profiles, shared-link page `impact/defi.php`** (2026-12-08), then **minimum age 16 from the full date of birth + legal pages** (2026-12-09), then **release 2.1.0 finalisation: `.well-known/assetlinks.json`, social-report moderation queue in the admin, terms (moderation, protection of minors), v7 → v8 migration test, backup and migration-check tools** (2026-12-09), on local branch **`claude/impact-do-you-know-me`** from `main` `31083fa`: **not pushed** (no push permission from that session; the owner gets a git bundle), touches only `impact/`, `tests/impact/`, `.well-known/`, `tools/impact/`, docs. See the Log entries of 2026-12-08 and 2026-12-09 |
 | Last agent | Claude Code (cloud session) |
 | Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): fast-forwarded to `main` `4aba1c1` (M3 merged, PR #95), then the **M4 Onboarding commits** on top. **No open pull request** for M4 (not asked yet) |
@@ -246,6 +247,38 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   (verified App Links); a voice service (I3, none connected: the UI says « voice soon »).
 - **Next step**: owner reviews the bundle, pushes the branch and opens a pull request; merging deploys migration v8
   within 5 minutes.
+
+### 2026-12-08 — Claude Code — dehini.com: 2027 redesign (consulting site, diagnostic, leads, admin)
+
+- **Branch** `claude/confident-hamilton-t99rbn`, base `main` @ `31083fa`; commits `4b29818` (site) + the finishing
+  commit of this entry (fixes, report, docs). Pushed; **no pull request** (not asked); **not merged, not deployed**.
+- **Request** (owner, French, « Refonte stratégique de DEHINI.COM — 2027 »): turn the portfolio into a client-acquisition
+  site (« Révéler votre valeur. Construire votre place sur le marché. »), audit first, keep every platform and URL,
+  real photos only, no invented figures, interactive 8-dimension diagnostic, conversion + UTM, SEO, performance,
+  consent-respecting analytics, security; dedicated branch; **wait for validation before production**. The « maquette
+  jointe » was **not received** (said in the report).
+- **Done**: `index.php` + `site/` (server-rendered, 33 sitemap URLs: home, approach, 4 expertises, 4 sectors,
+  réalisations + 10 case studies labelled experience / own product / client, about, Insights, diagnostic, contact,
+  thanks, privacy, 404); SQLite `~/dehini-data/site.sqlite` (v1: leads, lead_log, diagnostics, posts, settings,
+  rate); admin `admin/site.php` + `admin/crm.js` (leads with status/notes/history/CSV, diagnostics stats, articles,
+  settings), `admin/api.php` hardened (cookie flags, login rate limit, POST logout) with fallback when `site/` is
+  absent; root `.htaccess` block merged by `deploy.sh`; `robots.txt` (+ `/api/`, `/merci`); decisions **D1–D6**.
+- **Finishing pass (this commit)**: lead drawer was white-on-white in the admin (it inherited the sidebar `aside`
+  style) → `div` + explicit colour, covered by a new e2e check; expertise lists always in 01→04 order; diagnostic
+  form posts to `#resultat`; brand link accessible name; WhatsApp button inside a landmark; method-step contrast;
+  `tools/site-captures.js` (desktop + mobile captures).
+- **Tests**: `tests/site/run.sh` → **54/54 unit, 96/96 e2e** (2026-12-08). axe-core 0 violations (34 page × viewport
+  combinations + result page). Lighthouse 12.8 local (PHP server, gzip mirrored): mobile 99–100 perf, 100 a11y / BP /
+  SEO on 7 pages, LCP 1.7–2.2 s, CLS 0; old home same conditions: mobile 70 (CLS 0.539), desktop 76. Live old site:
+  mobile 81, desktop 61 (CLS 0.644). Transition simulated: with the **old** cron line the admin still works
+  (`site:false`, placeholders), only `admin/*` and `robots.txt` change. **Not verified**: real Apache `.htaccess`
+  behaviour (apache install refused here), mod_deflate/mod_expires on the host, `mail()` deliverability, INP.
+- **Owner to decide / do** (report § 11): validate texts and look; ELBAHI FERTI as client work?; retention durations;
+  real photos for case studies; booking link; GA4/GTM/Pixel/GSC ids; CAPI token file; 2 draft articles; add
+  `~/dehini-data/` to the nightly backup.
+- **Exact next step**: wait for the owner's feedback. If approved: owner merges, then replaces the cron line with
+  `cd ~/dehini-com && bash deploy.sh 2>> ~/deploy-dehini.log` and checks the pages listed in README « Site dehini.com
+  (version 2027) › Activer ». Agents must not touch the server.
 
 ### 2026-12-03 — Claude Code — ELBAHI FERTI: multi-page site, appointments + WhatsApp, doctors space, admin
 - Owner's request (screenshot): remove « L'émotion avant l'acte médical » (video) and « Notre campagne, en 9 visuels »;
