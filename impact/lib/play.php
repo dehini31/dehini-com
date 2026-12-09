@@ -28,6 +28,10 @@ const PLAY_GRACE_MS = 400;          // réponses acceptées jusqu'à 0,4 s aprè
 const PLAY_LIVE = ['LOBBY', 'QUESTION_READING', 'ANSWERING', 'ANSWER_REVEAL', 'INTERMISSION', 'TIE_BREAKER'];
 const PLAY_RUNNING = ['QUESTION_READING', 'ANSWERING', 'ANSWER_REVEAL', 'INTERMISSION', 'TIE_BREAKER'];
 const PLAY_OUT = ['eliminated', 'spectator', 'left'];
+// Âge minimal des fonctions sociales (défis, cercles, profils), aligné sur Google Play : la seule source de
+// cette règle. Le site (defi.php) et l'application lisent la valeur renvoyée par social_me, jamais une copie.
+const SOCIAL_MIN_AGE = 16;
+const SOCIAL_ADULT_AGE = 18;        // mineurs et majeurs ne sont jamais appariés
 const CIRCLE_MATCH_KINDS = ['journey', 'perspectives', 'beginnings', 'unexpected'];
 const SOCIAL_GOALS = ['health', 'studies', 'work', 'family', 'move', 'create', 'language', 'sport', 'money', 'friends', 'volunteer', 'calm'];
 const SOCIAL_AVATARS = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'a9', 'a10', 'a11', 'a12'];
@@ -83,20 +87,35 @@ function fail_fields(array $fields): void
 function profile_of(int $uid): array
 {
     return row1('SELECT * FROM profiles WHERE uid = ?', [$uid])
-        ?? ['uid' => $uid, 'handle' => null, 'bio' => '', 'avatar' => '', 'birth_year' => 0, 'social_ok' => 0, 'match_ok' => 0];
+        ?? ['uid' => $uid, 'handle' => null, 'bio' => '', 'avatar' => '', 'birth_date' => '', 'social_ok' => 0, 'match_ok' => 0];
+}
+
+/** Date de naissance « AAAA-MM-JJ » réelle, depuis 1900 et pas dans le futur ; sinon null. */
+function birth_date_parse(string $s): ?DateTimeImmutable
+{
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $s, $m) || (int) $m[1] < 1900 || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) return null;
+    $d = DateTimeImmutable::createFromFormat('!Y-m-d', $s);
+    return $d && $d <= new DateTimeImmutable('today') ? $d : null;
+}
+
+/** Âge en années révolues, à la date du jour du serveur (IMPACT_TIMEZONE) : 16 ans le jour des 16 ans. */
+function age_years(DateTimeImmutable $birth, ?DateTimeImmutable $today = null): int
+{
+    return $birth->diff($today ?? new DateTimeImmutable('today'))->y;
 }
 
 /**
- * Tranche d'âge à partir de l'année de naissance seule. Prudente : « adult » seulement quand la personne a
- * forcément 18 ans (année courante − naissance > 18), sinon « minor » ; « child » sous 13 ans (pas de social).
+ * Tranche d'âge à partir de la date de naissance complète (jamais affichée, jamais envoyée à d'autres) :
+ * « too_young » sous SOCIAL_MIN_AGE (pas de fonctions sociales), « minor » jusqu'à 18 ans, « adult » ensuite ;
+ * '' tant que la date n'est pas connue. Recalculée à chaque requête : l'accès s'ouvre le jour des 16 ans.
  */
 function age_band(array $p): string
 {
-    $y = (int) $p['birth_year'];
-    if ($y < 1900) return '';
-    $age = (int) date('Y') - $y;
-    if ($age < 13) return 'child';
-    return $age > 18 ? 'adult' : 'minor';
+    $d = birth_date_parse((string) ($p['birth_date'] ?? ''));
+    if (!$d) return '';
+    $age = age_years($d);
+    if ($age < SOCIAL_MIN_AGE) return 'too_young';
+    return $age >= SOCIAL_ADULT_AGE ? 'adult' : 'minor';
 }
 
 /** Compte connecté qui a accepté d'apparaître dans les fonctions sociales (prénom et avatar visibles). */
@@ -105,7 +124,8 @@ function social_user(): array
     $u = require_user();
     $p = profile_of((int) $u['id']);
     if (!(int) $p['social_ok']) fail('consent', 403);
-    if (age_band($p) === 'child') fail('age', 403);
+    // Âge vérifié à chaque action sociale, quel que soit le client (application, site, appel direct à l'API).
+    if (!in_array(age_band($p), ['minor', 'adult'], true)) fail('age', 403);
     return $u;
 }
 
@@ -667,8 +687,10 @@ function play_route(string $action, bool $isPost, array $b): void
             $p = profile_of($uid);
             $verified = followers_count($uid, true);
             ok([
-                'profile' => ['handle' => $p['handle'], 'bio' => $p['bio'], 'avatar' => $p['avatar'], 'birth_year' => (int) $p['birth_year'] ?: null,
+                // La date de naissance n'est renvoyée qu'à la personne elle-même.
+                'profile' => ['handle' => $p['handle'], 'bio' => $p['bio'], 'avatar' => $p['avatar'], 'birth_date' => (string) $p['birth_date'] ?: null,
                     'social_ok' => (bool) $p['social_ok'], 'match_ok' => (bool) $p['match_ok'], 'band' => age_band($p)],
+                'min_age' => SOCIAL_MIN_AGE,
                 'me' => person($uid),
                 'followers' => followers_count($uid), 'following' => (int) val('SELECT COUNT(*) FROM follows WHERE uid = ?', [$uid]),
                 'goals' => array_column(rows('SELECT goal FROM user_goals WHERE uid = ? ORDER BY created', [$uid]), 'goal'),
@@ -695,22 +717,33 @@ function play_route(string $action, bool $isPost, array $b): void
                 if (!in_array($b['avatar'], SOCIAL_AVATARS, true) && $b['avatar'] !== '') $f['avatar'] = 'format';
                 else $p['avatar'] = (string) $b['avatar'];
             }
-            if (array_key_exists('birth_year', $b)) {
-                $y = (int) $b['birth_year'];
-                // Fixée une fois : on ne change pas de tranche d'âge (protection des mineurs).
-                if ((int) $p['birth_year'] && $y !== (int) $p['birth_year']) $f['birth_year'] = 'locked';
-                elseif ($y < 1900 || $y > (int) date('Y')) $f['birth_year'] = 'range';
-                else $p['birth_year'] = $y;
+            $newBirth = false;
+            if (array_key_exists('birth_date', $b)) {
+                $s = trim((string) $b['birth_date']);
+                // Fixée une fois : pas de changement de tranche d'âge, ni de second essai après un refus.
+                if ((string) $p['birth_date'] !== '' && $s !== (string) $p['birth_date']) $f['birth_date'] = 'locked';
+                elseif (!birth_date_parse($s)) $f['birth_date'] = 'range';
+                elseif ((string) $p['birth_date'] === '') { $p['birth_date'] = $s; $newBirth = true; }
             }
             if ($f) fail_fields($f);
             foreach (['social_ok', 'match_ok'] as $k) if (array_key_exists($k, $b)) $p[$k] = $b[$k] ? 1 : 0;
-            if ((int) $p['social_ok'] && age_band($p) === 'child') fail_fields(['birth_year' => 'age']);
+            $band = age_band($p);
+            if ($band === 'too_young') {
+                // Refus sous l'âge minimal. Une date nouvelle est tout de même gardée (et figée) : une autre
+                // date ne peut pas être essayée ensuite. Elle disparaît avec le compte.
+                if ($newBirth) {
+                    run('INSERT OR IGNORE INTO profiles (uid, updated) VALUES (?, ?)', [$uid, time()]);
+                    run('UPDATE profiles SET birth_date = ?, social_ok = 0, match_ok = 0, updated = ? WHERE uid = ?', [$p['birth_date'], time(), $uid]);
+                }
+                fail_fields(['birth_date' => 'age']);
+            }
+            // Pas de fonctions sociales sans date de naissance : le contrôle d'âge ne peut pas être évité.
+            if ((int) $p['social_ok'] && $band === '') fail_fields(['birth_date' => 'required']);
             if (!(int) $p['social_ok']) $p['match_ok'] = 0;
-            if ((int) $p['match_ok'] && age_band($p) === '') fail_fields(['birth_year' => 'required']);
             db()->beginTransaction();
             run('INSERT OR IGNORE INTO profiles (uid, updated) VALUES (?, ?)', [$uid, time()]);
-            run('UPDATE profiles SET handle = ?, bio = ?, avatar = ?, birth_year = ?, social_ok = ?, match_ok = ?, updated = ? WHERE uid = ?',
-                [$p['handle'], $p['bio'], $p['avatar'], (int) $p['birth_year'], (int) $p['social_ok'], (int) $p['match_ok'], time(), $uid]);
+            run('UPDATE profiles SET handle = ?, bio = ?, avatar = ?, birth_date = ?, social_ok = ?, match_ok = ?, updated = ? WHERE uid = ?',
+                [$p['handle'], $p['bio'], $p['avatar'], (string) $p['birth_date'], (int) $p['social_ok'], (int) $p['match_ok'], time(), $uid]);
             // Consentement retiré : on quitte les cercles Impact (appariés), jamais les cercles personnels.
             if (!(int) $p['match_ok']) run("DELETE FROM circle_members WHERE uid = ? AND circle_id IN (SELECT id FROM circles WHERE kind != 'personal')", [$uid]);
             db()->commit();

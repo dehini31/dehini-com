@@ -668,8 +668,9 @@ function migrate_v7(PDO $pdo): void
  * v8 : « Do You Know Me? » (défis en direct), cercles et profils sociaux (lib/play.php).
  * Tout est additif : aucune table existante n'est modifiée. Heures des jeux en millisecondes
  * (les phases durent quelques secondes), le reste en secondes comme ailleurs.
- * - profiles : pseudo, avatar (motif peint prédéfini, pas d'envoi de fichier), année de naissance
- *   (seulement pour séparer mineurs et majeurs), consentements social_ok / match_ok (0 par défaut) ;
+ * - profiles : pseudo, avatar (motif peint prédéfini, pas d'envoi de fichier), date de naissance
+ *   (âge minimal des fonctions sociales, séparation mineurs / majeurs ; jamais affichée), consentements
+ *   social_ok / match_ok (0 par défaut) ;
  * - follows / blocks / user_goals / social_reports ;
  * - circles (+ membres, messages) : cercles personnels et cercles Impact (parcours partagé,
  *   regards différents, nouveaux départs, connexions inattendues) ;
@@ -683,7 +684,7 @@ function migrate_v8(PDO $pdo): void
         handle TEXT UNIQUE,
         bio TEXT NOT NULL DEFAULT '',
         avatar TEXT NOT NULL DEFAULT '',
-        birth_year INTEGER NOT NULL DEFAULT 0,
+        birth_date TEXT NOT NULL DEFAULT '',
         social_ok INTEGER NOT NULL DEFAULT 0,
         match_ok INTEGER NOT NULL DEFAULT 0,
         updated INTEGER NOT NULL

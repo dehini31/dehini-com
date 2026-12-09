@@ -9,7 +9,7 @@ secrets here. Mark anything you could not verify as *(unverified)*.
 | | |
 |---|---|
 | Parallel work (other branch) | **ELBAHI FERTI multi-page site** (2026-12-03) on **`claude/el-bahi-com`** (new branch, pushed; no pull request yet; see the Log entry of 2026-12-03): independent of Studioma, touches only `elbahiferti/`, `tests/elbahiferti/`, docs |
-| Parallel work (Impact) | **Impact « Do You Know Me? », circles, social profiles, shared-link page `impact/defi.php`** (2026-12-08) on local branch **`claude/impact-do-you-know-me`** from `main` `31083fa`: **not pushed** (no push permission from that session; the owner gets a git bundle), touches only `impact/`, `tests/impact/`, docs. See the Log entry of 2026-12-08 |
+| Parallel work (Impact) | **Impact « Do You Know Me? », circles, social profiles, shared-link page `impact/defi.php`** (2026-12-08), then **minimum age 16 from the full date of birth + legal pages** (2026-12-09), on local branch **`claude/impact-do-you-know-me`** from `main` `31083fa`: **not pushed** (no push permission from that session; the owner gets a git bundle), touches only `impact/`, `tests/impact/`, docs. See the Log entries of 2026-12-08 and 2026-12-09 |
 | Last agent | Claude Code (cloud session) |
 | Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): fast-forwarded to `main` `4aba1c1` (M3 merged, PR #95), then the **M4 Onboarding commits** on top. **No open pull request** for M4 (not asked yet) |
 | Base code | `main` @ `4aba1c1` (Studioma M1 + M2 + M3, DB **v17**). **`main` = production, deployed automatically**: the README « Installation › 4 » cron runs every 5 minutes on the server (verified 2026-12-02 in the owner's `crontab -l`; errors in `~/deploy-dehini.log`), so **a merge into `main` is live within 5 minutes, migrations included, for every user**. Nightly SQLite backup at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days). M2/M3 live state after PR #93/#95: *(unverified from this session)* |
@@ -156,6 +156,36 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   machine); that check passed in every other run, including this final one run alone.
 
 ## Log (newest first)
+
+### 2026-12-09 — Claude Code — Impact: minimum age 16 from the full date of birth, legal pages
+- Owner's decision: **minimum age 16** for Impact Challenge, as declared in Google Play Console, with the **full date
+  of birth** (day, month, year) asked in the app and on the web page. Third commit on local branch
+  `claude/impact-do-you-know-me` (still **not pushed**, not merged, not deployed; handed over as a git bundle).
+- Server (`impact/lib/play.php`): single source of truth `SOCIAL_MIN_AGE = 16` (`SOCIAL_ADULT_AGE = 18`); exact age
+  from `birth_date` (`YYYY-MM-DD`, server timezone, access from the 16th birthday); bands `too_young` / `minor` /
+  `adult`; `social_user` refuses every social action below 16 (`age`, 403), even if `social_ok` was forced in the
+  database; `social_me` returns `min_age` and, to the person only, `birth_date` + `band`; `social_profile` refuses
+  consent without a date (`required`), rejects impossible/future/pre-1900 dates (`range`), locks the date once set
+  (`locked`), and **keeps a refused date** (consent off) so nobody can retry with another one. Closed a gap: consent
+  was possible without any birth data.
+- Migration **v8 amended** (`birth_year INTEGER` → `birth_date TEXT`): v8 was never deployed (the branch is not
+  merged), so no production database has the old column. If v8 had already reached a server, a v9 would be needed.
+- `impact/defi.php`: date field (`<input type="date">`) in the consent step, messages built from `SOCIAL_MIN_AGE`
+  (fr/ar/en), a calm refusal note that stays after a reload.
+- Legal pages (fr/ar/en, dated 9 December 2026): `conditions.html` new section 5 « Défis et cercles » (16+, date
+  once, never shown, what others see, minors never matched with adults, reports and blocks; sections renumbered);
+  `confidentialite.html` declares the social data (date of birth and its sole uses, social profile, challenges,
+  circles, Impact matching, who sees what, deletion); `suppression-compte.html` lists the social data deleted. These
+  three pages now say **« Impact Challenge »** only (the old app name « Défi Impact » / « تحدي الأثر » removed there;
+  the website itself is unchanged).
+- Decision I4 rewritten; README « Défi Impact » social section.
+- Tests: `tests/impact/run.sh` **141/141** (new: day before / on the 16th birthday, 17 → minor, 18th birthday → adult,
+  locked date after refusal, forced `social_ok` still refused, `required`, `range` ×4, `min_age`, date never in a
+  public card); Playwright on `defi.php` against a throw-away copy: 15-year-old refused (fr, ar), refusal kept after a
+  reload, 16th birthday accepted. `php -l` clean.
+- **Next step**: unchanged — owner reviews the bundle, pushes the branch and opens a pull request; merging deploys
+  migration v8 within 5 minutes. Update the Google Play data safety form (date of birth, see the Android project's
+  `docs/store/PLAY_CONSOLE.md`).
 
 ### 2026-12-08 — Claude Code — Impact: « Do You Know Me? », circles, social profiles, shared-link page
 - Branch `claude/impact-do-you-know-me` (base `main` `31083fa`), two commits: engine + circles + profiles (migration

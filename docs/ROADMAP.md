@@ -104,7 +104,8 @@ status changes; keep the history of finished items short.
 
 ## Blocked / needs an owner decision
 
-- **Impact « Do You Know Me? », circles, social profiles, shared-link page** (2026-12-08, decisions I1–I6) on local
+- **Impact « Do You Know Me? », circles, social profiles, shared-link page** (2026-12-08, decisions I1–I6), with the
+  **minimum age 16 from the full date of birth** and the updated legal pages (2026-12-09, I4) on local
   branch `claude/impact-do-you-know-me`: **not pushed** (the session had no push permission on this repository), not
   merged. The native Android app Impact Challenge (separate project, not in this repository) depends on these
   actions; until they are live it shows « unavailable » for them. Owner: review, push/merge (deploys migration v8 within

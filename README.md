@@ -671,9 +671,15 @@ Fonctions sociales de l'application **Impact Challenge** (Android), servies par 
 - **Cercles** : cercles personnels sur invitation (nombre de cercles actifs selon les abonnés vérifiés,
   réglage `circle_tiers`, par défaut `0:1,1000:2,10000:3,100000:5`), archivage et restauration, modération
   par la personne qui a créé le cercle ; « Cercles Impact » formés avec l'accord de chacun, uniquement entre
-  personnes de la même tranche d'âge (moins de 13 ans : refusé ; mineurs et majeurs jamais mélangés).
-- **Profil social** : consentement explicite, année de naissance (fixée une fois, jamais affichée), prénom et
-  initiale seulement ; abonnements, blocage, signalements (file `mod_social`, réservée à l'admin).
+  personnes de la même tranche d'âge (mineurs de 16 à 17 ans, majeurs : jamais mélangés).
+- **Âge minimal : 16 ans**, comme la déclaration Google Play. La règle n'existe qu'à un endroit, la constante
+  `SOCIAL_MIN_AGE` de `impact/lib/play.php` : le serveur calcule l'âge exact à partir de la **date de naissance
+  complète** (accès le jour des 16 ans), le refuse pour chaque action sociale (`social_user`, erreur `age`) et
+  renvoie la valeur `min_age` dans `social_me`, que le site (`defi.php`) et l'application affichent sans la
+  recopier. La date est demandée une fois, ne peut plus être changée (elle reste enregistrée même en cas de
+  refus, pour empêcher un nouvel essai avec une autre date), n'est jamais affichée et disparaît avec le compte.
+- **Profil social** : consentement explicite, date de naissance (voir ci-dessus), prénom et initiale
+  seulement ; abonnements, blocage, signalements (file `mod_social`, réservée à l'admin).
 
 **Liens partagés** : `https://dehini.com/impact/defi.php?c=CODE` (un défi) et `…/defi.php?cercle=CODE`
 (une invitation). La page, non indexée, montre la carte publique (titre, hôte « Prénom I. », horaire,
@@ -687,7 +693,7 @@ Pour que les liens s'ouvrent directement dans l'application (« App Links » vé
 `https://dehini.com/.well-known/assetlinks.json` avec l'empreinte SHA-256 du certificat de signature de
 Google Play (Play Console → Intégrité de l'application) ; tant qu'il n'existe pas, Android ouvre cette page.
 
-Tests : `tests/impact/run.sh` (moteur, cercles, profils, page des liens : 129 vérifications, base jetable).
+Tests : `tests/impact/run.sh` (moteur, cercles, profils, âge minimal, page des liens : 141 vérifications, base jetable).
 
 ## Stats Meta KPIs (`/metakpis/`)
 

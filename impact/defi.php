@@ -59,8 +59,8 @@ $T = [
         'consent_2' => 'Vos réponses aux 1 000 expériences restent privées : rien n\'est partagé sans votre accord.',
         'consent_3' => "Vous ne serez mis en relation qu'avec des personnes de votre tranche d'âge.",
         'consent_4' => 'Vous pouvez signaler, bloquer, ou retirer votre accord à tout moment.',
-        'year' => 'Année de naissance', 'year_bad' => 'Indiquez une année valide.',
-        'year_why' => "Seule l'année est demandée, pour protéger les plus jeunes. Elle ne pourra plus être modifiée et n'est jamais affichée.",
+        'date' => 'Date de naissance', 'date_bad' => 'Indiquez une date valide.',
+        'date_why' => "Elle sert seulement à vérifier l'âge minimal (" . SOCIAL_MIN_AGE . " ans) et à séparer mineurs et majeurs. Elle ne pourra plus être modifiée et n'est jamais affichée.",
         'consent_cta' => "J'accepte et je continue",
         'lobby_t' => "SALLE D'ATTENTE", 'soon_t' => 'BIENTÔT', 'starts_in' => 'avant le début', 'lobby_in' => "avant l'ouverture de la salle d'attente",
         'nobody_yet' => "Personne n'est encore arrivé. Partagez le lien !",
@@ -92,7 +92,7 @@ $T = [
         'days' => '{d} j {h} h', 'err_network' => 'Connexion impossible. Vérifiez votre réseau et réessayez.',
         'err_generic' => 'Une erreur est survenue. Réessayez.', 'err_auth' => 'Session expirée, reconnectez-vous.',
         'err_rate' => 'Trop de tentatives. Réessayez dans quelques minutes.', 'err_consent' => "Acceptez d'abord les conditions ci-dessus.",
-        'err_age' => 'Ces fonctions sociales sont réservées aux personnes de 13 ans et plus.', 'err_closed' => 'Les inscriptions sont fermées.',
+        'err_age' => 'Les défis et les cercles sont réservés aux personnes de ' . SOCIAL_MIN_AGE . ' ans et plus.', 'err_closed' => 'Les inscriptions sont fermées.',
         'err_not_found' => 'Contenu introuvable.', 'err_host' => 'Vous organisez ce défi.', 'err_blocked' => 'Action impossible avec cette personne.',
         'err_full' => "C'est complet.", 'err_archived' => 'Ce cercle est archivé.', 'err_chat_closed' => 'La discussion est fermée à ce moment du défi.',
         'err_late' => 'Trop tard : le temps de réponse était écoulé.', 'err_phase' => "Ce n'est plus le moment pour cette action.",
@@ -117,8 +117,8 @@ $T = [
         'consent_2' => 'تبقى إجاباتك عن التجارب الألف خاصة: لا يُشارك شيء دون موافقتك.',
         'consent_3' => 'لن يتم التوفيق بينك إلا مع أشخاص من فئتك العمرية.',
         'consent_4' => 'يمكنك الإبلاغ أو الحظر أو سحب موافقتك في أي وقت.',
-        'year' => 'سنة الميلاد', 'year_bad' => 'أدخل سنة صحيحة.',
-        'year_why' => 'نطلب السنة فقط لحماية الأصغر سناً. لن يمكن تعديلها ولا تُعرض أبداً.',
+        'date' => 'تاريخ الميلاد', 'date_bad' => 'أدخل تاريخاً صحيحاً.',
+        'date_why' => 'يُستخدم فقط للتحقق من السن الأدنى (' . SOCIAL_MIN_AGE . ' عاماً) وللفصل بين القاصرين والبالغين. لن يمكن تعديله ولا يُعرض أبداً.',
         'consent_cta' => 'أوافق وأتابع',
         'lobby_t' => 'قاعة الانتظار', 'soon_t' => 'قريباً', 'starts_in' => 'قبل البداية', 'lobby_in' => 'قبل فتح قاعة الانتظار',
         'nobody_yet' => 'لم يصل أحد بعد. شارك الرابط!',
@@ -150,7 +150,7 @@ $T = [
         'days' => '{d} ي {h} س', 'err_network' => 'تعذّر الاتصال. تحقّق من الشبكة وأعد المحاولة.',
         'err_generic' => 'حدث خطأ. أعد المحاولة.', 'err_auth' => 'انتهت الجلسة، سجّل الدخول من جديد.',
         'err_rate' => 'محاولات كثيرة. أعد المحاولة بعد دقائق.', 'err_consent' => 'وافق أولاً على الشروط أعلاه.',
-        'err_age' => 'هذه الميزات الاجتماعية مخصّصة لمن هم في الثالثة عشرة فما فوق.', 'err_closed' => 'التسجيل مغلق.',
+        'err_age' => 'التحديات والدوائر مخصّصة لمن بلغوا ' . SOCIAL_MIN_AGE . ' عاماً فما فوق.', 'err_closed' => 'التسجيل مغلق.',
         'err_not_found' => 'المحتوى غير موجود.', 'err_host' => 'أنت منظّم هذا التحدي.', 'err_blocked' => 'لا يمكن القيام بهذا الإجراء مع هذا الشخص.',
         'err_full' => 'اكتمل العدد.', 'err_archived' => 'هذه الدائرة مؤرشفة.', 'err_chat_closed' => 'المحادثة مغلقة في هذه المرحلة من التحدي.',
         'err_late' => 'فات الأوان: انتهى وقت الإجابة.', 'err_phase' => 'لم يعد هذا وقت هذا الإجراء.',
@@ -175,8 +175,8 @@ $T = [
         'consent_2' => 'Your answers to the 1,000 experiences stay private: nothing is shared without your consent.',
         'consent_3' => "You'll only be matched with people in your age group.",
         'consent_4' => 'You can report, block or withdraw your consent at any time.',
-        'year' => 'Year of birth', 'year_bad' => 'Enter a valid year.',
-        'year_why' => "Only the year is asked, to protect younger people. It can't be changed later and is never shown.",
+        'date' => 'Date of birth', 'date_bad' => 'Enter a valid date.',
+        'date_why' => "It's only used to check the minimum age (" . SOCIAL_MIN_AGE . ") and to keep minors and adults apart. It can't be changed later and is never shown.",
         'consent_cta' => 'I agree, continue',
         'lobby_t' => 'LOBBY', 'soon_t' => 'SOON', 'starts_in' => 'until the start', 'lobby_in' => 'until the lobby opens',
         'nobody_yet' => "Nobody's here yet. Share the link!",
@@ -208,7 +208,7 @@ $T = [
         'days' => '{d} d {h} h', 'err_network' => "Can't connect. Check your network and try again.",
         'err_generic' => 'Something went wrong. Please try again.', 'err_auth' => 'Session expired, please sign in again.',
         'err_rate' => 'Too many attempts. Try again in a few minutes.', 'err_consent' => 'Please accept the terms above first.',
-        'err_age' => 'These social features are for people aged 13 and over.', 'err_closed' => 'Registration is closed.',
+        'err_age' => 'Challenges and circles are for people aged ' . SOCIAL_MIN_AGE . ' and over.', 'err_closed' => 'Registration is closed.',
         'err_not_found' => 'Not found.', 'err_host' => "You're hosting this challenge.", 'err_blocked' => "This isn't possible with this person.",
         'err_full' => "It's full.", 'err_archived' => 'This circle is archived.', 'err_chat_closed' => 'Chat is closed at this point of the challenge.',
         'err_late' => 'Too late: the answer time was over.', 'err_phase' => "This action isn't possible at this moment.",
@@ -475,27 +475,29 @@ function showLogin() {
     <div class="row"><a class="btn" href="${esc(backUrl())}">${esc(T.login_cta)}</a></div>`;
 }
 function showConsent(profile, then) {
-  const now = new Date().getFullYear();
-  const yearField = profile.birth_year ? "" : `<label class="f">${esc(T.year)}
-      <select name="y" required><option value=""></option>${Array.from({ length: 100 }, (_, i) => now - 5 - i).map(y => `<option>${y}</option>`).join("")}</select></label>
-    <p class="small muted">${esc(T.year_why)}</p>`;
+  // Le navigateur affiche la date à la manière de la langue ; la valeur envoyée est toujours AAAA-MM-JJ.
+  const dateField = profile.birth_date ? "" : `<label class="f">${esc(T.date)}
+      <input type="date" name="d" required min="1900-01-01" max="${new Date().toISOString().slice(0, 10)}"></label>
+    <p class="small muted">${esc(T.date_why)}</p>`;
   gate.innerHTML = `<h2>${esc(T.consent_t)}</h2>
     <ul class="consent"><li>${esc(T.consent_1)}</li><li>${esc(T.consent_2)}</li><li>${esc(T.consent_3)}</li><li>${esc(T.consent_4)}</li></ul>
-    <form id="consentF">${yearField}<div class="row"><button class="btn" type="submit">${esc(T.consent_cta)}</button></div><p class="err" id="consentErr"></p></form>`;
+    <form id="consentF">${dateField}<div class="row"><button class="btn" type="submit">${esc(T.consent_cta)}</button></div><p class="err" id="consentErr"></p></form>`;
   $("#consentF").addEventListener("submit", async e => {
     e.preventDefault();
     const btn = e.target.querySelector("button"), err = $("#consentErr");
     const body = { social_ok: true };
-    if (!profile.birth_year) {
-      const y = +e.target.elements.y.value;
-      if (!y) { err.textContent = T.year_bad; return; }
-      body.birth_year = y;
+    if (!profile.birth_date) {
+      const d = e.target.elements.d.value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { err.textContent = T.date_bad; return; }
+      body.birth_date = d;
     }
     btn.disabled = true; err.textContent = "";
     try { await api("social_profile", body); then(); }
     catch (ex) {
-      const f = (ex.fields || {}).birth_year;
-      err.textContent = f === "age" ? T.err_age : ex.code === "invalid" ? T.year_bad : errText(ex);
+      const f = (ex.fields || {}).birth_date;
+      // Sous l'âge minimal, le serveur garde la date : pas de second essai, seulement l'explication.
+      if (f === "age") { gate.innerHTML = `<p class="note">${esc(T.err_age)}</p>`; return; }
+      err.textContent = ex.code === "invalid" ? T.date_bad : errText(ex);
       btn.disabled = false;
     }
   });
@@ -508,8 +510,8 @@ async function ready(then) {
   let sm;
   try { sm = await api("social_me"); } catch (e) { gate.innerHTML = `<p class="err">${esc(errText(e))}</p>`; return; }
   const p = sm.profile || {};
-  if (p.band === "child") { gate.innerHTML = `<p class="note">${esc(T.err_age)}</p>`; return; }
-  if (!p.social_ok || !p.birth_year) return showConsent(p, () => ready(then));
+  if (p.band === "too_young") { gate.innerHTML = `<p class="note">${esc(T.err_age)}</p>`; return; }
+  if (!p.social_ok || !p.birth_date) return showConsent(p, () => ready(then));
   then();
 }
 

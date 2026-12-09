@@ -103,8 +103,13 @@ $host = account('Samira Benali', 'host@test.local');
 $P = [];
 foreach (['Yanis Haddad', 'Lina Merabet', 'Karim Ziani', 'Nour Saadi', 'Amel Rahmani', 'Walid Cherif'] as $i => $n) $P[$i + 1] = account($n, "p$i@test.local");
 $minor = account('Ines Teen', 'minor@test.local');
-$child = account('Petit Enfant', 'child@test.local');
-$y = (int) date('Y');
+$child = account('Jeune Quinze', 'child@test.local');
+$noDate = account('Sans Date', 'nodate@test.local');
+$adult18 = account('Majeur Jour', 'adult18@test.local');
+$almost18 = account('Presque Majeur', 'almost18@test.local');
+// Dates relatives au jour du serveur : la veille des 16 ans, le jour des 16 ans, etc.
+$today = new DateTimeImmutable('today');
+$born = fn (string $mod): string => $today->modify($mod)->format('Y-m-d');
 
 // ------------------------------------------------------------------ profils et consentement
 $r = post($host, 'play_draft_save', ['draft' => ['title' => 'Test']]);
@@ -112,15 +117,36 @@ check($r['code'] === 403 && ($r['error'] ?? '') === 'consent', 'sans consentemen
 $r = req($host, 'social_profile', ['social_ok' => true], [], false);
 check($r['code'] === 401, 'écriture sans jeton CSRF : 401');
 foreach (array_merge([$host], $P) as $who) {
-    $r = post($who, 'social_profile', ['social_ok' => true, 'avatar' => 'a3', 'birth_year' => 1990]);
+    $r = post($who, 'social_profile', ['social_ok' => true, 'avatar' => 'a3', 'birth_date' => '1990-05-14']);
     check(!empty($r['ok']), 'profil social accepté pour ' . $who['name']);
 }
-$r = post($P[1], 'social_profile', ['birth_year' => 2001]);
-check(($r['fields']['birth_year'] ?? '') === 'locked', 'année de naissance figée une fois donnée');
-$r = post($child, 'social_profile', ['social_ok' => true, 'birth_year' => $y - 10]);
-check(($r['fields']['birth_year'] ?? '') === 'age', 'moins de 13 ans : fonctions sociales refusées');
-$r = post($minor, 'social_profile', ['social_ok' => true, 'birth_year' => $y - 16, 'handle' => 'ines_16']);
-check(!empty($r['ok']), 'mineur (16 ans) : profil social accepté');
+$r = post($P[1], 'social_profile', ['birth_date' => '2001-01-01']);
+check(($r['fields']['birth_date'] ?? '') === 'locked', 'date de naissance figée une fois donnée');
+$r = post($noDate, 'social_profile', ['social_ok' => true]);
+check(($r['fields']['birth_date'] ?? '') === 'required', 'consentement sans date de naissance : refusé (contrôle d\'âge obligatoire)');
+foreach (['2010-02-30' => 'date impossible', $born('+1 day') => 'date future', '1899-12-31' => 'avant 1900', '14/05/1990' => 'mauvais format'] as $d => $why) {
+    $r = post($noDate, 'social_profile', ['social_ok' => true, 'birth_date' => $d]);
+    check(($r['fields']['birth_date'] ?? '') === 'range', "date refusée : $why");
+}
+$r = post($child, 'social_profile', ['social_ok' => true, 'birth_date' => $born('-16 years +1 day')]);
+check(($r['fields']['birth_date'] ?? '') === 'age', 'veille des 16 ans : fonctions sociales refusées');
+check((get($child, 'social_me')['profile']['band'] ?? '') === 'too_young' && (int) get($child, 'social_me')['min_age'] === 16, 'tranche « too_young » et âge minimal 16 renvoyé par le serveur');
+$r = post($child, 'social_profile', ['social_ok' => true, 'birth_date' => '1990-01-01']);
+check(($r['fields']['birth_date'] ?? '') === 'locked', 'après un refus : pas de second essai avec une autre date');
+$r = post($child, 'play_draft_save', ['draft' => ['title' => 'Test']]);
+check($r['code'] === 403, 'moins de 16 ans : aucune action sociale');
+// Contournement : consentement forcé dans la base, l'âge est revérifié à chaque action.
+$db->prepare('UPDATE profiles SET social_ok = 1 WHERE uid = ?')->execute([$child['id']]);
+$r = post($child, 'play_draft_save', ['draft' => ['title' => 'Test']]);
+check($r['code'] === 403 && ($r['error'] ?? '') === 'age', 'consentement forcé sous 16 ans : refus « age » à chaque action');
+$db->prepare('UPDATE profiles SET social_ok = 0 WHERE uid = ?')->execute([$child['id']]);
+$r = post($minor, 'social_profile', ['social_ok' => true, 'birth_date' => $born('-16 years'), 'handle' => 'ines_16']);
+check(!empty($r['ok']), 'jour des 16 ans : profil social accepté');
+$r = post($almost18, 'social_profile', ['social_ok' => true, 'birth_date' => $born('-18 years +1 day')]);
+check(!empty($r['ok']) && (get($almost18, 'social_me')['profile']['band'] ?? '') === 'minor', 'veille des 18 ans : tranche « minor »');
+$r = post($adult18, 'social_profile', ['social_ok' => true, 'birth_date' => $born('-18 years')]);
+check(!empty($r['ok']) && (get($adult18, 'social_me')['profile']['band'] ?? '') === 'adult', 'jour des 18 ans : tranche « adult »');
+check(!array_key_exists('birth_date', get($P[2], 'social_user', ['id' => $minor['id']])['user'] ?? []), 'la date de naissance n\'apparaît jamais dans un profil public');
 $r = post($P[2], 'social_profile', ['handle' => 'ines_16']);
 check(($r['fields']['handle'] ?? '') === 'taken', 'pseudo déjà pris');
 $r = post($P[2], 'social_profile', ['handle' => 'Bad Handle!']);
