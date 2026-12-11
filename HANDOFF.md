@@ -174,7 +174,7 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   check; `tests/impact/migration.sh` with old code = `06668a4`: 100/100; `verifier-migration.php` on a v7 database
   filled by the old code: « migration sans perte » (26 tables unchanged, 13 new); `tests/site/run.sh` 54 + 96;
   `tests/maillage/run.sh` green; `tests/elbahiferti/run.sh` 152/152; `tests/swanbida/run.sh` green;
-  `tests/studioma/run.sh`: see pull request #99 (result added there when the run ended).
+  `tests/studioma/run.sh`: exit 0, 20 suites + `billing-config` 13/13, 0 failures (2,193 passed checks).
 - **Procedure** `docs/impact-2.1.0-migration-v8.md` (new, documentation only, + a pointer in README « Défi Impact ›
   14 »): read-only pre-checks (`user_version = 7`, stop if already 8), tools and branch code downloaded from GitHub
   **pinned to `02e3f2f`** into `~/impact-essai/` (never touching `~/dehini-com`) with SHA-256 checks, backup

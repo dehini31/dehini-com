@@ -251,6 +251,7 @@ Attendu : `restauré`, `user_version = 7`, `integrity_check = ok`.
   `tests/impact/migration.sh` (ancien code = `main` `06668a4`) 100/100 (données v7 14, migration 72, ancien code sur v8
   11, restauration 3) ; `verifier-migration.php` sur une base v7 remplie par l'ancien code : « migration sans perte »,
   26 tables inchangées, 13 nouvelles ; archive GitHub épinglée de l'étape 2 téléchargée et ses empreintes comparées à
-  Git. Autres suites : voir la pull request.
+  Git. Autres suites sur `02e3f2f`, toutes vertes : `tests/site/run.sh` (54 + 96), `tests/maillage/run.sh`,
+  `tests/elbahiferti/run.sh` (152), `tests/swanbida/run.sh`, `tests/studioma/run.sh` (20 suites + `billing-config`).
 - Non vérifié depuis cette session (pas d'accès au serveur) : version de PHP et extensions du terminal cPanel, état
   réel de la base de production, ligne de cron active.
