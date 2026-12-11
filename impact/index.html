@@ -942,6 +942,7 @@
       <a href="#mur" data-i18n="nav.wall">Le mur</a>
       <a href="#pro" data-i18n="nav.pro">Espace pro</a>
       <a href="#soutenir" data-i18n="nav.support" data-support-link hidden>Soutenir</a>
+      <a href="go.php" data-i18n="nav.duo" data-duo-link hidden>Between Us</a>
     </nav>
     <div class="langs" role="group" data-i18n-attr="aria-label:a.lang" aria-label="Langue">
       <button type="button" data-lang="fr" lang="fr" title="Français">FR</button>
@@ -1348,6 +1349,7 @@
       <a href="#monde" data-i18n="nav.world">Impact mondial</a>
       <a href="#resultat" data-i18n="nav.results">Mon résultat</a>
       <a href="#soutenir" data-i18n="nav.support" data-support-link hidden>Soutenir</a>
+      <a href="go.php" data-i18n="nav.duo" data-duo-link hidden>Between Us</a>
       <a href="questions" data-i18n="nav.allq" data-page-link="questions">Toutes les questions</a>
       <a href="#pro" data-i18n="nav.pro">Espace pro</a>
       <a href="pros" data-i18n="nav.pros" data-page-link="pros">Annuaire des pros</a>
@@ -1813,6 +1815,7 @@ const T = {
 
   "nav.msg": ["Messages", "الرسائل", "Messages"],
   "nav.support": ["Soutenir", "ادعم التحدي", "Support"],
+  "nav.duo": ["Between Us", "بيننا", "Between Us"],
   "story.like": ["J'aime", "أعجبني", "Like"],
   "story.dislike": ["Je n'aime pas", "لم يعجبني", "Dislike"],
   "story.write": ["Écrire à l'auteur", "راسل الكاتب", "Write to the author"],
@@ -4482,6 +4485,8 @@ async function boot() {
   renderAccount();
   renderPro();
   if (online) { try { CFG = await api("config"); } catch (e) {} }
+  // Between Us (2.2.0) : lien affiché seulement si le serveur l'expose (sinon 404 « not_found » ou « disabled »).
+  if (online) api("lib_packs").then(() => $$("[data-duo-link]").forEach(n => (n.hidden = false)), () => {});
   renderSupport();
   if (DON_RESULT === "ok") setTimeout(() => { toast(t("sp.ok")); burstFrom($("#sTitle"), 1); }, 500);
   if (subRes === "ok") setTimeout(() => toast(t("sub.ok")), 400);

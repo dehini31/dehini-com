@@ -21,6 +21,15 @@ and 5a of Impact 2.2.0). No secrets; mark anything not verified *(unverified)*.
 
 ## Done (latest first)
 
+- **2026-12-11 — Impact Web client « Between Us » (`impact/go.php`)**: hub for a signed-in account (new game
+  from a library pack → external link with copy/WhatsApp/share; received invitations accept/decline; my games;
+  notifications with mark-read), invite page (`?duo=`: guest join with pseudonym/birth date/terms, or accept
+  when signed in), session page (`?s=`: waiting room with polling, single_choice/impact/open questions, keep
+  private, skip, reveals, cancel, end + `ourimpact_propose`). fr/ar/en, RTL, user text via `textContent` only.
+  `index.html`: « Between Us » nav link (header + footer), shown only if `lib_packs` answers (hidden on prod /
+  flag off). New browser suite `tests/impact/web.{php,js}` (Playwright, own server on `$PORT+15`): host + guest
+  play a full game, reveal, private answer hidden, Our Impact proposal, RTL, link hidden when flag off — 19 ok.
+  `run.sh`: 151+41+68+56+60+36 + web 19, 0 failed.
 - **2026-12-11 — Impact 2.2.0 increment 5b (library version status) + self-review**, committed `ce5b6e7` +
   `4129375`, pushed. `migrate_v13`: `lib_versions.status` (additive, `published` default/backfill, spec
   § 6). New-session/prompt pickers filter `status = 'published'`; an already-pinned session/prompt keeps
@@ -34,6 +43,8 @@ and 5a of Impact 2.2.0). No secrets; mark anything not verified *(unverified)*.
   `run.sh`/`migration.sh`: servers in their own process group, `trap` kills the group on any exit, port sweep
   as fallback, `timeout 120` per suite/step. The one PDO cursor leak was `$origText` (fixed). Checked: a
   suite killed by timeout or by a fatal error leaves no server. `run.sh` 17 s, 0 failed; `migration.sh` 0 failed.
+- **2026-12-11 — `docs/impact-2.2.0-api.md`**: the 45 server actions (contract for the clients); detail in
+  `docs/handoff-archive.md`.
 - **2026-12-11 — duo join/cancel and `notify_prefs` fixes (from `advisor()` review of the API doc).**
   `duo_join_session` now requires status `invited` and no block between host and invitee (`blocked`/403);
   `duo_cancel` revokes pending invites (a canceled session could be revived by a still-valid external link,
@@ -44,15 +55,6 @@ and 5a of Impact 2.2.0). No secrets; mark anything not verified *(unverified)*.
   port 8096, which broke the next run (the « stuck » run). All five second-server tests now kill their
   server on shutdown. `run.sh` 151+41+68+56+60+36, 0 failed. API doc updated (CSRF, per-IP `rate()`,
   new error codes, client feature detection).
-- **2026-12-11 — `docs/impact-2.2.0-api.md` (server API reference for the Android/Web clients).** Documents
-  all 45 server actions (14 `duo_*`, 22 `ourimpact_*`, 3 `notify_*`, 5 `lib_*`/`mod_lib_*`,
-  `play_draft_from_pack`): method, auth, `IMPACT_BETWEEN_US_ENABLED` gating (`mod_lib_reimport` is the one
-  exception, never gated), params, response keys, every `fail()` code. Self-checked against
-  `grep -c "case '"` on the four route functions (12+22+3+4, plus the 4 actions handled outside their
-  `switch` = 45) — written per `advisor()`'s sequencing note, because 5 server increments had zero
-  Android/Web client consuming them. Lists `DUO_MODES` (6, incl. `mixed`) and the 14 events actually
-  emitted today vs. the 10 still deferred; flags that `notify_list.text` embeds a user-chosen name and must
-  be rendered as text, never HTML.
 - Increments 1-4, 5a (notification core) and its self-review: `docs/handoff-archive.md`.
 
 ## In progress / waiting on the owner
@@ -64,21 +66,19 @@ and 5a of Impact 2.2.0). No secrets; mark anything not verified *(unverified)*.
 - Impact: provisional game rules (I5), Google Play data-safety form (date of birth), voice service (I3),
   group-challenge Web pack picker, quiet-hours enforcement, the 10 deferred notification events,
   `notify_prefs` timezone/channel/frequency fields, no library-editing admin UI yet (5b only laid the
-  schema/filter groundwork for it), 5c, zero Android/Web client for 5 server increments (see Next step).
+  schema/filter groundwork for it), 5c; Web: Our Impact space pages and library browsing not built yet;
+  Android: no 2.2.0 client yet (see Next step).
 - Studioma: next module prompt (recommended M7 Reports); open questions Q1, Q2, Q3, Q5, Q6 (evolution doc § 11).
 - PayPal: can an Algerian business account receive subscriptions; delete sandbox app « Studioma US test »;
   trial members do not see their PayPal subscription until the trial ends (fix offered, not done).
 
 ## Next step
 
-1. Continue on `claude/compassionate-goldberg-186fhn` (do not restart from `main`): commit + push
-   `docs/impact-2.2.0-api.md` (done, see Done), then **start the client side** — per `advisor()`'s explicit
-   sequencing note, owner's instruction is server + Web + Android **together**, and there are now 5 server
-   increments with zero Android/Web client consuming any of it. Build the Web UI first for library browsing
-   (`lib_templates`/`lib_template`/`lib_packs`/`lib_pack`), duo session flow (`duo_create` → invite → `duo_state`
-   polling → `duo_answer`/`duo_skip` → reveal), and the notification bell (`notify_list`/`notify_mark_read`),
-   using `docs/impact-2.2.0-api.md` as the contract — before **5c**'s admin pages. Then mirror the same flows
-   in the Android app (`dehini31/impact-challenge-android`, own `HANDOFF.md`).
+1. Continue on `claude/compassionate-goldberg-186fhn` (do not restart from `main`). **Android next**
+   (`dehini31/impact-challenge-android`, own `HANDOFF.md`, own `claude/` branch, never its `main`): Between Us
+   (create from pack, share link, invitations, session, reveal), notifications, feature detection (404
+   `not_found`/`disabled` → hide 2.2.0 UI), contract `docs/impact-2.2.0-api.md`, test against the local fake
+   server only. Then Web: Our Impact space pages (`ourimpact_*`) in `go.php`.
 2. Then **5c** (admin/moderation pages reusing `REPORT_KINDS`/`social_reports`; document the
    single-password admin's inability to support the spec's admin/moderator/editor/analyst role split as a
    limitation, don't invent a role system for it), remaining notification work (quiet-hours enforcement,

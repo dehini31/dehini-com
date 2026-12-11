@@ -28,16 +28,16 @@ PHP
 # Vraie administration du site (connexion par mot de passe), pour vérifier que son cookie atteint /impact/.
 rm -rf "$DIR/public_html/admin" && mkdir -p "$DIR/public_html/admin" && cp "$REPO/admin/api.php" "$DIR/public_html/admin/"
 php -r 'echo "<?php\ndefine(\"ADMIN_PASSWORD_HASH\", " . var_export(password_hash("essai-local", PASSWORD_DEFAULT), true) . ");\n";' > "$DIR/public_html/admin/config.php"
-# Ports : $PORT pour le serveur principal, $PORT+10 à $PORT+14 pour le second serveur propre à chaque suite
+# Ports : $PORT pour le serveur principal, $PORT+10 à $PORT+15 pour le second serveur propre à chaque suite
 # Between Us (tests/impact/server2.php) — aucun n'est partagé, aucun ne doit être déjà occupé.
-for p in "$PORT" $(seq $((PORT + 10)) $((PORT + 14))); do
+for p in "$PORT" $(seq $((PORT + 10)) $((PORT + 15))); do
   if curl -s -o /dev/null "http://127.0.0.1:$p/"; then echo "Le port $p est déjà utilisé (serveur resté vivant ?) : le libérer ou choisir un autre port (2e argument)."; exit 1; fi
 done
 # Le serveur principal tourne dans son propre groupe de processus (setsid) : le trap tue le groupe entier
 # (maître + workers), quelle que soit la façon dont le script se termine (succès, échec, Ctrl-C, timeout).
 cleanup() {
-  # Secours : un serveur de suite (port $PORT+10 à +14) qui aurait survécu à sa suite.
-  for p in $(seq $((PORT + 10)) $((PORT + 14))); do pkill -f "php -S 127.0.0.1:$p " 2>/dev/null || true; done
+  # Secours : un serveur de suite (port $PORT+10 à +15) qui aurait survécu à sa suite.
+  for p in $(seq $((PORT + 10)) $((PORT + 15))); do pkill -f "php -S 127.0.0.1:$p " 2>/dev/null || true; done
   [ -n "${P1:-}" ] || return 0
   kill -TERM -- "-$P1" 2>/dev/null || kill -TERM "$P1" 2>/dev/null || true
   for _ in $(seq 1 20); do ps -o pid= -g "$P1" >/dev/null 2>&1 || break; sleep 0.1; done
@@ -51,7 +51,7 @@ for _ in $(seq 1 20); do curl -s -o /dev/null "http://127.0.0.1:$PORT/impact/api
 API="http://127.0.0.1:$PORT/impact/api.php"; DB="$DIR/impact-data/impact.sqlite"
 suite() { local f=$1; shift; timeout -k 5 120 php "$HERE/$f" "$@" || { local c=$?; [ $c -eq 124 ] && echo "ÉCHEC : $f a dépassé 120 s"; exit $c; }; }
 suite play.php "$API" "$DB"
-for f in library duo ourimpact notify group_pack; do suite "$f.php" "$API" "$DB" "$DIR" "$PORT"; done
+for f in library duo ourimpact notify group_pack web; do suite "$f.php" "$API" "$DB" "$DIR" "$PORT"; done
 
 # Connexion réelle à /admin puis file de modération d'Impact, avec un pot à cookies qui respecte leur
 # chemin (comme un navigateur) : le cookie « dehini_admin » doit être envoyé aussi à /impact/api.php.

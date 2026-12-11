@@ -1079,3 +1079,13 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
     false notification. `run.sh` 151+41+61+56+55+36, 0 failed (×2 reruns); `migration.sh` 91/93+11+3+14
     (v13), 0 failed; full repo PHP lint: 0 error. Committed `ce5b6e7` (feature) + `4129375` (self-review),
     both pushed.
+
+- **2026-12-11 — `docs/impact-2.2.0-api.md` (server API reference for the Android/Web clients).** Documents
+  all 45 server actions (14 `duo_*`, 22 `ourimpact_*`, 3 `notify_*`, 5 `lib_*`/`mod_lib_*`,
+  `play_draft_from_pack`): method, auth, `IMPACT_BETWEEN_US_ENABLED` gating (`mod_lib_reimport` is the one
+  exception, never gated), params, response keys, every `fail()` code. Self-checked against
+  `grep -c "case '"` on the four route functions (12+22+3+4, plus the 4 actions handled outside their
+  `switch` = 45) — written per `advisor()`'s sequencing note, because 5 server increments had zero
+  Android/Web client consuming them. Lists `DUO_MODES` (6, incl. `mixed`) and the 14 events actually
+  emitted today vs. the 10 still deferred; flags that `notify_list.text` embeds a user-chosen name and must
+  be rendered as text, never HTML.
