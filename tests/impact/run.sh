@@ -37,6 +37,7 @@ php "$HERE/play.php" "http://127.0.0.1:$PORT/impact/api.php" "$DIR/impact-data/i
 php "$HERE/library.php" "http://127.0.0.1:$PORT/impact/api.php" "$DIR/impact-data/impact.sqlite" "$DIR" "$PORT"
 php "$HERE/duo.php" "http://127.0.0.1:$PORT/impact/api.php" "$DIR/impact-data/impact.sqlite" "$DIR" "$PORT"
 php "$HERE/ourimpact.php" "http://127.0.0.1:$PORT/impact/api.php" "$DIR/impact-data/impact.sqlite" "$DIR" "$PORT"
+php "$HERE/group_pack.php" "http://127.0.0.1:$PORT/impact/api.php" "$DIR/impact-data/impact.sqlite" "$DIR" "$PORT"
 
 # Connexion réelle à /admin puis file de modération d'Impact, avec un pot à cookies qui respecte leur
 # chemin (comme un navigateur) : le cookie « dehini_admin » doit être envoyé aussi à /impact/api.php.
