@@ -27,9 +27,10 @@ of Impact 2.2.0). No secrets; mark anything not verified *(unverified)*.
   templates plus 3 dynamically-computed reserve/tie-break templates (`group_pack_reserve()`: next published
   group-mode templates by `stable_id`, cycling past the end of the bank — the 10 seeded packs have no spare
   templates of their own, and this never touches the already-seeded `lib_pack_items` rows). Text and option
-  order are frozen at this instant from each template's latest *published* version (`lib_latest_version()`,
-  same helper `duo.php`/`ourimpact.php` already use) — a later admin re-import/new version never changes an
-  already-built draft or published game (preservation of historical versions). Output reuses the exact
+  order are frozen at this instant from each template's latest version — the most recently inserted one
+  (`lib_latest_version()`, same helper `duo.php`/`ourimpact.php` already use; `lib_versions` has no
+  "published" status) — so a later admin re-import/new version never changes an already-built draft or
+  published game (preservation of historical versions). Output reuses the exact
   `{prompt, options, correct}` shape `draft_question()` already produces and is written through the same
   `games.draft` JSON as manual drafts: **zero changes** to `draft_clean`, `draft_errors`, `play_publish` or
   the live game engine. Response returns the full rebuilt draft so the host's client can review/continue
@@ -42,13 +43,26 @@ of Impact 2.2.0). No secrets; mark anything not verified *(unverified)*.
     historical-version preservation (a published round keeps its frozen text; a fresh draft from the same
     pack picks up the new version). The three general cases (library read with the flag on, admin re-import,
     historical versions) were already covered in increment 1's `tests/impact/library.php`; this is extra,
-    narrower coverage for the pack-draft path itself. Full suite: `run.sh` 151+34+53+53+33 checks, 0 failed;
-    `migration.sh` 88+11+3, 0 failed (no schema change); full repo PHP lint: 0 error.
+    narrower coverage for the pack-draft path itself — including, after the second `advisor()` pass, an
+    actual `mod_lib_reimport` call (not just a direct version insert). Full suite after both passes:
+    `run.sh` 151+34+58+54+36 checks, 0 failed; `migration.sh` 88+11+3, 0 failed (no schema change); full
+    repo PHP lint: 0 error.
   - Design reviewed via `advisor()` before coding: confirmed the flag constant name, reused the existing
     `lib_latest_version()` helper instead of hand-rolling version selection, replaced a string-based reserve
     computation (`'G' . str_pad(...)`, which could pick an unpublished template or break on a non-numeric
     admin-added id) with one that only ever selects from the published-templates list, and made the action
     return the rebuilt draft instead of just `{id, saved_at}`.
+  - A second `advisor()` pass (before starting increment 5) caught a real gap in the duo engine, in scope
+    as a § 11 recette item ("impossibilité de lire les réponses … après blocage") rather than this
+    increment itself: `duo_question_for`/`duo_state`/`duo_answer` never checked `blocks`, so a block made
+    mid-session did not stop either side from reading — including answers already revealed before the
+    block. Fixed in `impact/lib/duo.php`: new `duo_blocked()`/`duo_release_if_blocked()` (self-heals an
+    `invited`/`in_progress` session to `canceled`, same pattern as `duo_release_if_no_pending_invite`),
+    called from `duo_state`/`duo_answer`/`duo_skip`; `duo_question_for` now hides partner content whenever
+    blocked, even for a rank revealed earlier. Also tightened the `in_progress`-only guard that promotes a
+    session to `completed` (was `status !== 'completed'`, which could have re-promoted an explicitly
+    canceled session too). New `tests/impact/duo.php` case (53→58 checks): block mid-session auto-cancels,
+    already-revealed rank becomes unreadable for both sides, further answer/skip refused (400).
   - **Not done yet**: group-challenge Web UI (pack picker — this action is unreachable from the Web without
     one), full admin UI, notifications (no Firebase/FCM — in-app/local design needed), Android.
 - Increments 1-3 (library, duo engine + Web guest page, Our Impact) and all earlier work (agent tools, Impact

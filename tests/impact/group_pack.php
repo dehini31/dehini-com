@@ -223,6 +223,34 @@ foreach ($db->query("SELECT option_key, ord, text_fr, text_ar, text_en FROM lib_
         ->execute([$v2id, $o['option_key'], $o['ord'], $o['text_fr'], $o['text_ar'], $o['text_en']]);
 }
 
+// Réimport admin réel (mod_lib_reimport), comme library.php le fait déjà pour K01 : doit rester un no-op
+// idempotent ici (rien de nouveau dans le fichier JSON seedé) et ne jamais toucher la version 2 admin.
+$ADMIN_API = preg_replace('#/impact/api\.php$#', '/admin/api.php', $API2);
+$ADMIN_JAR = tempnam(sys_get_temp_dir(), 'group-pack-admin-');
+function adminReq(string $action, ?array $body = null): array
+{
+    global $ADMIN_API, $ADMIN_JAR;
+    $ch = curl_init($ADMIN_API . '?' . http_build_query(['action' => $action]));
+    $h = ['X-Requested-With: impact'];
+    if ($body !== null) { $h[] = 'Content-Type: application/json'; curl_setopt($ch, CURLOPT_POST, true); curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body)); }
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 20, CURLOPT_COOKIEJAR => $ADMIN_JAR, CURLOPT_COOKIEFILE => $ADMIN_JAR]);
+    $raw = (string) curl_exec($ch);
+    $j = json_decode($raw, true);
+    return is_array($j) ? $j : ['error' => 'not_json', 'raw' => $raw];
+}
+$login = adminReq('login', ['password' => 'essai-local']);
+check(!empty($login['ok']), 'session admin : connexion à /admin/api.php (réimport)');
+$ADMIN_CSRF = (string) ($login['csrf'] ?? '');
+$ch = curl_init($API2 . '?' . http_build_query(['action' => 'mod_lib_reimport']));
+curl_setopt_array($ch, [
+    CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => ['X-Requested-With: impact', 'Content-Type: application/json', 'X-CSRF: ' . $ADMIN_CSRF],
+    CURLOPT_TIMEOUT => 20, CURLOPT_COOKIEFILE => $ADMIN_JAR, CURLOPT_COOKIEJAR => $ADMIN_JAR, CURLOPT_POST => true, CURLOPT_POSTFIELDS => '{}',
+]);
+$reimport = json_decode((string) curl_exec($ch), true);
+check(!empty($reimport['ok']) && ($reimport['stats']['templates'] ?? -1) === 0, 'mod_lib_reimport : no-op après la modification administrative de G01 (déjà couvert en détail par library.php)');
+$v2StillText = (string) $db->query("SELECT text_fr FROM lib_versions WHERE template_id = $g01TemplateId AND version = 2")->fetchColumn();
+check($v2StillText === 'G01 — reformulé par admin', 'mod_lib_reimport : la version 2 (admin) de G01 survit au réimport');
+
 $gameQuestionText = (string) $db->query("SELECT prompt FROM game_questions WHERE game_id = $gid AND ord = 1")->fetchColumn();
 check($gameQuestionText === $oldText, 'play_publish : la manche publiée garde le texte figé au moment du brouillon');
 

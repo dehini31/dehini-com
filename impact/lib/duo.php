@@ -103,6 +103,27 @@ function duo_partner_uid(PDO $pdo, int $sessionId, string $role): int
     return (int) $s->fetchColumn();
 }
 
+/** $a et $b se sont bloqués, dans un sens ou l'autre. */
+function duo_blocked(PDO $pdo, int $a, int $b): bool
+{
+    if (!$a || !$b) return false;
+    $s = $pdo->prepare('SELECT 1 FROM blocks WHERE (uid = ? AND target = ?) OR (uid = ? AND target = ?)');
+    $s->execute([$a, $b, $b, $a]);
+    return (bool) $s->fetchColumn();
+}
+
+/** Fait passer la session à « canceled » si les deux participants se sont bloqués (toute direction) —
+ * auto-guérison, même principe que duo_release_if_no_pending_invite : un blocage doit être effectif
+ * partout, y compris pour reprendre une session déjà en cours (§ 7, « blocage effectif dans toutes les
+ * fonctionnalités »). N'agit que sur une session encore active ; ne touche jamais une session déjà
+ * terminée (completed/canceled). */
+function duo_release_if_blocked(PDO $pdo, int $sessionId, int $uid, int $partnerUid): void
+{
+    if (!$partnerUid || !duo_blocked($pdo, $uid, $partnerUid)) return;
+    $pdo->prepare("UPDATE duo_sessions SET status = 'canceled', ended_at = ?, updated = ? WHERE id = ? AND status IN ('invited', 'in_progress')")
+        ->execute([time(), time(), $sessionId]);
+}
+
 /** Date de naissance « AAAA-MM-JJ » réelle et âge >= DUO_MIN_AGE (même règle que lib/play.php, appliquée
  * ici indépendamment : fichier sans dépendance sur lib/play.php, voir l'en-tête du fichier). */
 function duo_age_ok(string $birthDate): bool
@@ -221,9 +242,7 @@ function duo_invite_internal(PDO $pdo, int $uid, array $b): void
     $s = $pdo->prepare('SELECT 1 FROM users WHERE id = ?');
     $s->execute([$target]);
     if (!$s->fetchColumn()) fail('not_found', 404);
-    $s = $pdo->prepare('SELECT 1 FROM blocks WHERE (uid = ? AND target = ?) OR (uid = ? AND target = ?)');
-    $s->execute([$uid, $target, $target, $uid]);
-    if ($s->fetchColumn()) fail('blocked', 403);
+    if (duo_blocked($pdo, $uid, $target)) fail('blocked', 403);
 
     $now = time();
     $pdo->prepare('INSERT INTO duo_invites (session_id, kind, target_uid, status, expires_at, created) VALUES (?, ?, ?, ?, ?, ?)')
@@ -414,14 +433,18 @@ function duo_question_for(PDO $pdo, int $sessionId, int $ord, string $lang, int 
     $partner = $pdo->prepare('SELECT * FROM duo_answers WHERE session_id = ? AND ord = ? AND uid = ?');
     $partner->execute([$sessionId, $ord, $partnerUid]);
     $partnerRows = $partner->fetchAll();
-    $revealed = duo_reveal_ready($pdo, $sessionId, $ord);
+    // Un blocage (dans un sens ou l'autre) rend la lecture des réponses du partenaire impossible, même si
+    // elles avaient déjà été révélées avant le blocage (§ 7, « blocage effectif dans toutes les
+    // fonctionnalités ») : la session elle-même est par ailleurs auto-annulée (duo_release_if_blocked).
+    $blocked = duo_blocked($pdo, $uid, $partnerUid);
+    $revealed = !$blocked && duo_reveal_ready($pdo, $sessionId, $ord);
 
     $pub = fn(array $row) => ['kind' => $row['kind'], 'option_key' => $row['option_key'], 'text' => $row['text'], 'share' => $row['share'], 'locked' => (bool) $row['locked']];
     return [
         'ord' => $ord, 'template_id' => (int) $q['tid'], 'stable_id' => $q['stable_id'], 'mode' => $q['mode'], 'type' => $q['type'],
         'text' => $v ? lib_pick($v, 'text', $lang) : '', 'options' => $options,
         'mine' => array_map($pub, $mineRows),
-        'partner_locked' => (bool) $partnerRows,
+        'partner_locked' => !$blocked && (bool) $partnerRows,
         'revealed' => $revealed,
         // Le contenu du partenaire ne sort jamais avant la révélation ; au-delà, seul ce qu'il a choisi de
         // partager est inclus (§ 2 « garder pour moi / partager / passer »).
@@ -454,6 +477,8 @@ function duo_state_action(PDO $pdo, int $uid): void
     $sessionId = (int) $session['id'];
     $role = duo_require_participant($pdo, $sessionId, $uid);
     $partnerUid = duo_partner_uid($pdo, $sessionId, $role);
+    duo_release_if_blocked($pdo, $sessionId, $uid, $partnerUid);
+    $session = duo_find($pdo, $sessionId);
     $lang = impact_lang((string) ($_GET['lang'] ?? $session['lang']));
 
     $s = $pdo->prepare('SELECT COUNT(*) FROM duo_questions WHERE session_id = ?');
@@ -474,8 +499,10 @@ function duo_state_action(PDO $pdo, int $uid): void
     foreach ($s->fetchAll(PDO::FETCH_COLUMN) as $ord) $questions[] = duo_question_for($pdo, $sessionId, (int) $ord, $lang, $uid, $partnerUid);
 
     // Jamais « completed » tant qu'un des deux n'a pas fini : sinon la première personne à finir ses 5
-    // questions bloquerait l'autre (duo_answer refuse toute réponse hors du statut in_progress).
-    if ($partnerUid > 0 && $nextOrd === 0 && $session['status'] !== 'completed') {
+    // questions bloquerait l'autre (duo_answer refuse toute réponse hors du statut in_progress). Condition
+    // précise sur in_progress (pas juste « != completed ») : une session canceled (blocage ou annulation
+    // explicite) ne doit jamais être repromue à completed même si les deux ont par ailleurs tout verrouillé.
+    if ($partnerUid > 0 && $nextOrd === 0 && $session['status'] === 'in_progress') {
         // $total lié en PDO::PARAM_INT : SQLite compare un entier et un texte par type (le numérique est
         // toujours « avant » le texte, quelle que soit sa valeur), donc un paramètre texte ici ferait
         // toujours échouer HAVING COUNT(...) >= $total — comparer deux entiers l'exige.
@@ -498,6 +525,8 @@ function duo_answer(PDO $pdo, int $uid, array $b): void
     $session = duo_find($pdo, $b['session'] ?? 0);
     $sessionId = (int) $session['id'];
     $role = duo_require_participant($pdo, $sessionId, $uid);
+    duo_release_if_blocked($pdo, $sessionId, $uid, duo_partner_uid($pdo, $sessionId, $role));
+    $session = duo_find($pdo, $sessionId);
     if (!in_array($session['status'], ['in_progress'], true)) fail('invalid', 400);
     $ord = (int) ($b['ord'] ?? 0);
     $s = $pdo->prepare('SELECT t.type, q.version_id FROM duo_questions q JOIN lib_templates t ON t.id = q.template_id WHERE q.session_id = ? AND q.ord = ?');
@@ -551,6 +580,9 @@ function duo_skip(PDO $pdo, int $uid, array $b): void
     $session = duo_find($pdo, $b['session'] ?? 0);
     $sessionId = (int) $session['id'];
     $role = duo_require_participant($pdo, $sessionId, $uid);
+    duo_release_if_blocked($pdo, $sessionId, $uid, duo_partner_uid($pdo, $sessionId, $role));
+    $session = duo_find($pdo, $sessionId);
+    if (!in_array($session['status'], ['in_progress'], true)) fail('invalid', 400);
     $ord = (int) ($b['ord'] ?? 0);
     $kind = $session['mode'] === 'how_well_do_you_know_me' ? ($role === 'A' ? 'answer' : 'guess') : 'answer';
     $now = time();

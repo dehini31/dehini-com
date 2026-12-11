@@ -192,6 +192,27 @@ $r = req($A, 'duo_my');
 $mine = array_values(array_filter($r['items'] ?? [], fn($it) => $it['id'] === $sid));
 check($r['code'] === 200 && count($mine) === 1 && $mine[0]['role'] === 'A' && $mine[0]['my_progress'] === 1, 'duo_my : session listée pour Amina, rôle et progression corrects');
 
+/* ---------------------------------------- blocage en cours de session : lecture impossible, partout */
+
+$db->prepare('INSERT INTO blocks (uid, target, created) VALUES (?, ?, ?)')->execute([$A['id'], $B['id'], time()]);
+
+$r = req($A, 'duo_state', null, ['session' => $sid]);
+check(($r['session']['status'] ?? '') === 'canceled', 'blocage : la session en cours est auto-annulée (duo_release_if_blocked)');
+$byOrd = [];
+foreach ($r['questions'] ?? [] as $q) $byOrd[$q['ord']] = $q;
+check(($byOrd[$ord1]['revealed'] ?? null) === false && ($byOrd[$ord1]['partner'] ?? ['x']) === [] && ($byOrd[$ord1]['partner_locked'] ?? null) === false,
+    'blocage : le rang déjà révélé avant le blocage redevient illisible (ni revealed, ni partner, ni partner_locked)');
+
+$r = req($B, 'duo_state', null, ['session' => $sid]);
+check(($r['session']['status'] ?? '') === 'canceled', 'blocage : symétrique, Yacine voit aussi la session annulée');
+
+$r = req($A, 'duo_answer', ['session' => $sid, 'ord' => $ord2, 'option_key' => $opt]);
+check($r['code'] === 400, 'blocage : répondre à une session bloquée/annulée refusé');
+$r = req($A, 'duo_skip', ['session' => $sid, 'ord' => $ord2]);
+check($r['code'] === 400, 'blocage : passer une question d\'une session bloquée/annulée refusé');
+
+$db->prepare('DELETE FROM blocks WHERE uid = ? AND target = ?')->execute([$A['id'], $B['id']]);
+
 /* ------------------------------------------------------------------- révocation et refus d’invitation */
 
 $r = req($A, 'duo_create', ['mode' => 'do_you_remember', 'play_mode' => 'async', 'pack_id' => packId('do_you_remember-5')]);
