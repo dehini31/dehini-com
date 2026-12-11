@@ -354,16 +354,9 @@ function duo_accept(PDO $pdo, int $uid, array $b): void
     }
     if (!$inv) fail('not_found', 404);
     duo_join_session($pdo, (int) $inv['id'], (int) $inv['session_id'], $uid);
-    $sessionId = (int) $inv['session_id'];
-    $sess = duo_find($pdo, $sessionId);
-    $hostUid = (int) $sess['host_uid'];
-    $s = $pdo->prepare('SELECT name FROM users WHERE id = ?');
-    $s->execute([$uid]);
-    $myName = (string) $s->fetchColumn();
-    notify($pdo, $hostUid, 'duo.invitation_accepted', ['actor' => $myName, 'mode' => $sess['mode'], 'session_id' => $sessionId], 'invite:' . $inv['id'] . ':accepted', $uid);
-    notify($pdo, $hostUid, 'duo.session_started', ['mode' => $sess['mode'], 'session_id' => $sessionId], 'session:' . $sessionId . ':started');
-    notify($pdo, $uid, 'duo.session_started', ['mode' => $sess['mode'], 'session_id' => $sessionId], 'session:' . $sessionId . ':started');
-    ok(['session' => duo_session_public($pdo, $sessionId, $uid)]);
+    // notify() (invitation_accepted/session_started) : câblé dans duo_join_session, commun à duo_accept et
+    // duo_guest_join, pas ici.
+    ok(['session' => duo_session_public($pdo, (int) $inv['session_id'], $uid)]);
 }
 
 function duo_decline(PDO $pdo, int $uid, array $b): void
@@ -376,8 +369,11 @@ function duo_decline(PDO $pdo, int $uid, array $b): void
     if (!$inv) fail('not_found', 404);
     $pdo->prepare("UPDATE duo_invites SET status = 'declined', used_at = ? WHERE id = ?")->execute([time(), $inv['id']]);
     duo_release_if_no_pending_invite($pdo, (int) $inv['session_id']);
-    if ($inv['kind'] === 'internal') {
-        $sess = duo_find($pdo, (int) $inv['session_id']);
+    // Notifie l'hôte quel que soit le type d'invitation (interne ou lien externe) : seul $uid (toujours un
+    // compte connecté, require_user() dans duo_route()) manquait d'être notifié côté lien externe avant ce
+    // correctif ; on ne saute que l'auto-refus en théorie impossible (l'hôte déclinerait sa propre session).
+    $sess = duo_find($pdo, (int) $inv['session_id']);
+    if ((int) $sess['host_uid'] !== $uid) {
         $s = $pdo->prepare('SELECT name FROM users WHERE id = ?');
         $s->execute([$uid]);
         notify($pdo, (int) $sess['host_uid'], 'duo.invitation_declined', ['actor' => (string) $s->fetchColumn(), 'mode' => $sess['mode'], 'session_id' => (int) $inv['session_id']], 'invite:' . $inv['id'] . ':declined', $uid);
@@ -428,6 +424,17 @@ function duo_join_session(PDO $pdo, int $inviteId, int $sessionId, int $uid): vo
     $pdo->prepare("UPDATE duo_invites SET status = 'accepted', used_at = ? WHERE id = ?")->execute([$now, $inviteId]);
     $pdo->prepare("UPDATE duo_sessions SET status = 'in_progress', started_at = ?, updated = ? WHERE id = ?")->execute([$now, $now, $sessionId]);
     $pdo->commit();
+
+    // Ici (pas dans duo_accept) pour que duo_guest_join (rejoindre par lien externe, sans compte au départ)
+    // déclenche aussi « invitation_accepted »/« session_started » côté hôte : seul point commun aux deux
+    // chemins d'acceptation.
+    $hostUid = (int) $session['host_uid'];
+    $s = $pdo->prepare('SELECT name FROM users WHERE id = ?');
+    $s->execute([$uid]);
+    $myName = (string) $s->fetchColumn();
+    notify($pdo, $hostUid, 'duo.invitation_accepted', ['actor' => $myName, 'mode' => $session['mode'], 'session_id' => $sessionId], 'invite:' . $inviteId . ':accepted', $uid);
+    notify($pdo, $hostUid, 'duo.session_started', ['mode' => $session['mode'], 'session_id' => $sessionId], 'session:' . $sessionId . ':started');
+    notify($pdo, $uid, 'duo.session_started', ['mode' => $session['mode'], 'session_id' => $sessionId], 'session:' . $sessionId . ':started');
 }
 
 /* -------------------------------------------------------------------------- jeu */

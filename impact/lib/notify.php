@@ -6,7 +6,7 @@
  * lecture (notify_render), jamais stocké déjà traduit. Déduplication par (uid, dedupe_key) : un même
  * événement ne crée jamais deux lignes. Une personne bloquée ne déclenche jamais de notification vers
  * l'autre, dans aucun sens (notify_blocked). Canal in-app seulement pour l'instant : email, push distant
- * et notifications locales Android restent à câbler (voir HANDOFF.md « non câblé »), et neuf des
+ * et notifications locales Android restent à câbler (voir HANDOFF.md « non câblé »), et dix des
  * vingt-quatre événements (horodatés par cron, ou qui demanderaient un anti-spam/regroupement avant
  * d'être déclenchés à chaque réponse) ne sont pas encore émis en temps réel — toujours listés ici, jamais
  * un faux événement ni une fonctionnalité annoncée comme opérationnelle avant de l'être (§ 11).
@@ -47,6 +47,18 @@ const NOTIFY_EVENTS = [
     'ourimpact.space_closed'     => ['fr' => 'Votre espace Our Impact a été fermé.', 'ar' => 'أُغلقت مساحة Our Impact.', 'en' => 'Your Our Impact space was closed.'],
 ];
 
+/** Libellé humain par mode duo (mêmes textes que impact/go.php, slugs DUO_MODES) : {mode} dans
+ * NOTIFY_EVENTS n'affiche jamais l'identifiant interne (ex. "how_well_do_you_know_me"), toujours ce
+ * libellé localisé. Le slug brut reste dans « ref » pour les liens profonds, seul le rendu est traduit. */
+const DUO_MODE_LABELS = [
+    'how_well_do_you_know_me'  => ['fr' => 'À quel point me connais-tu ?', 'ar' => 'واش تعرفني مليح؟', 'en' => 'How Well Do You Know Me?'],
+    'what_connects_us'         => ['fr' => 'Ce qui nous rapproche', 'ar' => 'واش يجمعنا؟', 'en' => 'What Connects Us?'],
+    'do_you_remember'          => ['fr' => 'Tu te souviens ?', 'ar' => 'تتفكر؟', 'en' => 'Do You Remember?'],
+    'things_i_never_told_you'  => ['fr' => "Ce que je ne t'ai jamais dit", 'ar' => 'حوايج ما قلتهمش ليك', 'en' => 'Things I Never Told You'],
+    'our_impact_on_each_other' => ['fr' => "Notre impact l'un sur l'autre", 'ar' => 'أثرنا على بعضنا', 'en' => 'Our Impact on Each Other'],
+    'mixed'                    => ['fr' => 'Mix de thèmes', 'ar' => 'مزيج من المواضيع', 'en' => 'Mixed Themes'],
+];
+
 /** $a et $b se sont bloqués, dans un sens ou l'autre (même requête que duo_blocked ; copie locale par
  * isolation, voir l'en-tête du fichier). */
 function notify_blocked(PDO $pdo, int $a, int $b): bool
@@ -75,10 +87,15 @@ function notify(PDO $pdo, int $uid, string $kind, array $ref, string $dedupeKey,
         ->execute([$uid, $kind, json_encode($ref, JSON_UNESCAPED_UNICODE), $dedupeKey, time()]);
 }
 
-/** Texte rendu d'une notification dans la langue demandée (repli français) : {clé} remplacée depuis $ref. */
+/** Texte rendu d'une notification dans la langue demandée (repli français) : {clé} remplacée depuis $ref.
+ * {mode} reçoit toujours le libellé localisé (DUO_MODE_LABELS), jamais le slug interne de $ref['mode']. */
 function notify_render(string $kind, array $ref, string $lang): string
 {
     $tpl = NOTIFY_EVENTS[$kind][$lang] ?? NOTIFY_EVENTS[$kind]['fr'] ?? '';
+    if (isset($ref['mode']) && is_string($ref['mode'])) {
+        $label = DUO_MODE_LABELS[$ref['mode']][$lang] ?? DUO_MODE_LABELS[$ref['mode']]['fr'] ?? $ref['mode'];
+        $tpl = str_replace('{mode}', $label, $tpl);
+    }
     foreach ($ref as $k => $v) {
         if (is_scalar($v)) $tpl = str_replace('{' . $k . '}', (string) $v, $tpl);
     }
@@ -87,6 +104,7 @@ function notify_render(string $kind, array $ref, string $lang): string
 
 function notify_route(string $action, bool $isPost, array $b): void
 {
+    if (!IMPACT_BETWEEN_US_ENABLED) fail('disabled', 404);
     $pdo = db();
     switch ($action) {
         case 'notify_list': {

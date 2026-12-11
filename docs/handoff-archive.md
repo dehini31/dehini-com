@@ -933,10 +933,13 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
     session to `completed` (was `status !== 'completed'`, which could have re-promoted an explicitly
     canceled session too). New `tests/impact/duo.php` case (53→58 checks): block mid-session auto-cancels,
     already-revealed rank becomes unreadable for both sides, further answer/skip refused (400).
-  - Full suite after both passes: `run.sh` 151+34+58+54+36 checks, 0 failed (`ourimpact.php`'s own count
-    settled at 54, not 53, once increment 5a's `notify()` wiring was in place — same file, unmodified,
-    simply exercising one more passing branch); `migration.sh` 91+11+3+14, 0 failed; full repo PHP lint:
-    0 error.
+  - Full suite after both passes: `run.sh` 151+34+58+54+36 checks, 0 failed. Note: `tests/impact/
+    ourimpact.php`'s own check count has been observed as both 53 and 54 across different runs of this
+    suite with zero change to that test file (confirmed via `git diff` showing no diff across the runs
+    where it varied) — likely a `check()` call guarded by an `if`/`foreach` or a timing-sensitive window,
+    but the exact cause has not been investigated. Treat the count as 53 or 54, not a fixed number, until
+    someone finds the conditional check *(unverified cause)*; `migration.sh` 91+11+3+14, 0 failed; full
+    repo PHP lint: 0 error.
 
 ## Template for the next entry
 

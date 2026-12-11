@@ -42,6 +42,26 @@ function account(string $name, string $email): array
     return ['id' => $uid, 'token' => $raw, 'csrf' => $csrf, 'name' => $name];
 }
 
+/* --------------------------------------------------------- disponibilité par défaut (serveur principal) */
+
+function req1(?array $who, string $action, ?array $body = null, array $query = []): array
+{
+    global $API;
+    $ch = curl_init($API . '?' . http_build_query(['action' => $action] + $query));
+    $h = ['X-Requested-With: impact'];
+    if ($who) { $h[] = 'X-Impact-Token: ' . $who['token']; $h[] = 'X-CSRF: ' . $who['csrf']; }
+    if ($body !== null) { $h[] = 'Content-Type: application/json'; curl_setopt($ch, CURLOPT_POST, true); curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body)); }
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 20]);
+    $raw = (string) curl_exec($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $j = json_decode($raw, true);
+    return ['code' => $code] + (is_array($j) ? $j : ['error' => 'not_json']);
+}
+
+$seed = account('Seed', 'seed-notify@example.test');
+$r = req1($seed, 'notify_list');
+check($r['code'] === 404 && ($r['error'] ?? '') === 'disabled', 'notify_list : désactivé par défaut (IMPACT_BETWEEN_US_ENABLED)');
+
 /* ------------------------------------------------------------- second serveur, drapeau activé (partagé
  * avec library.php/duo.php/ourimpact.php/group_pack.php : réutilise public_html2 s'il existe déjà). */
 
@@ -136,6 +156,8 @@ $inviteAB = $r['invite_id'];
 $r = req($B, 'notify_list', null, ['lang' => 'fr']);
 $n = notifKind($r['items'] ?? [], 'duo.invitation_received');
 check($n !== null && $n['read'] === false && strpos($n['text'], 'Amina') !== false, 'duo_invite_internal : Yacine reçoit « invitation_received », non lue, nom de l’hôte dans le texte');
+check($n !== null && strpos($n['text'], 'how_well_do_you_know_me') === false && strpos($n['text'], 'À quel point me connais-tu') !== false,
+    'duo_invite_internal : le texte affiche le libellé localisé du mode (DUO_MODE_LABELS), jamais le slug interne');
 check(($r['unread'] ?? -1) === 1, 'notify_list : compteur non-lu = 1');
 $notifId = $n['id'];
 
@@ -154,6 +176,31 @@ check(notifKind($r['items'], 'duo.session_started') !== null, 'duo_accept : Amin
 $r = req($B, 'notify_list');
 check(notifKind($r['items'], 'duo.session_started') !== null, 'duo_accept : Yacine reçoit aussi « session_started »');
 
+/* ---------------------------------------------------------------- invité sans compte (lien externe) */
+
+$r = req($A, 'duo_create', ['mode' => 'how_well_do_you_know_me', 'play_mode' => 'async', 'pack_id' => $kPack]);
+$sidExt = $r['session']['id'];
+$r = req($A, 'duo_invite_external', ['session' => $sidExt]);
+$tokExt = $r['token'];
+$r = req(null, 'duo_guest_join', ['token' => $tokExt, 'pseudonym' => 'Invité Nadia', 'birth_date' => '2000-01-01', 'terms' => true]);
+check($r['code'] === 200 && !empty($r['ok']), 'duo_guest_join : invité sans compte créé et connecté');
+$s = $db->prepare("SELECT uid FROM duo_participants WHERE session_id = ? AND role = 'B'");
+$s->execute([$sidExt]);
+$guestUid = (int) $s->fetchColumn();
+$s->closeCursor();
+check($guestUid > 0, 'duo_guest_join : participant B enregistré en base');
+
+$r = req($A, 'notify_list', null, ['lang' => 'fr']);
+$n = notifKind($r['items'], 'duo.invitation_accepted');
+check($n !== null && strpos($n['text'], 'Nadia') !== false,
+    'duo_guest_join : l’hôte (Amina) reçoit « invitation_accepted » avec le pseudonyme de l’invité — câblé dans duo_join_session, pas seulement duo_accept');
+check(notifKind($r['items'], 'duo.session_started') !== null, 'duo_guest_join : l’hôte reçoit aussi « session_started »');
+
+$cnt = $db->prepare("SELECT COUNT(*) FROM notifications WHERE uid = ? AND kind = 'duo.session_started' AND dedupe_key = ?");
+$cnt->execute([$guestUid, 'session:' . $sidExt . ':started']);
+check((int) $cnt->fetchColumn() === 1, 'duo_guest_join : l’invité sans compte reçoit lui aussi « session_started »');
+$cnt->closeCursor();
+
 /* --------------------------------------------------------------------------------- refus, révocation */
 
 $r = req($A, 'duo_create', ['mode' => 'how_well_do_you_know_me', 'play_mode' => 'async', 'pack_id' => $kPack]);
@@ -162,6 +209,17 @@ $r = req($A, 'duo_invite_internal', ['session' => $sidAC, 'target_uid' => $C['id
 req($C, 'duo_decline', ['invite_id' => $r['invite_id']]);
 $r = req($A, 'notify_list');
 check(notifKind($r['items'], 'duo.invitation_declined') !== null, 'duo_decline : Amina reçoit « invitation_declined »');
+
+// Lien externe décliné par une personne déjà connectée (pas duo_guest_join) : avant le correctif de cette
+// session, le garde-fou kind === 'internal' sautait ce cas et l'hôte n'était jamais notifié.
+$r = req($A, 'duo_create', ['mode' => 'how_well_do_you_know_me', 'play_mode' => 'async', 'pack_id' => $kPack]);
+$sidExtDecline = $r['session']['id'];
+$r = req($A, 'duo_invite_external', ['session' => $sidExtDecline]);
+$tokExtDecline = $r['token'];
+$r = req($D, 'duo_decline', ['token' => $tokExtDecline]);
+check($r['code'] === 200, 'duo_decline : lien externe décliné par un compte déjà connecté, accepté');
+$r = req($A, 'notify_list');
+check(notifKind($r['items'], 'duo.invitation_declined') !== null, 'duo_decline (lien externe) : Amina reçoit malgré tout « invitation_declined »');
 
 $r = req($A, 'duo_create', ['mode' => 'how_well_do_you_know_me', 'play_mode' => 'async', 'pack_id' => $kPack]);
 $sidAD = $r['session']['id'];
