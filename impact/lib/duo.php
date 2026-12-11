@@ -247,8 +247,12 @@ function duo_invite_internal(PDO $pdo, int $uid, array $b): void
     $now = time();
     $pdo->prepare('INSERT INTO duo_invites (session_id, kind, target_uid, status, expires_at, created) VALUES (?, ?, ?, ?, ?, ?)')
         ->execute([$session['id'], 'internal', $target, 'pending', $now + DUO_INVITE_DAYS * 86400, $now]);
+    $inviteId = (int) $pdo->lastInsertId();
     $pdo->prepare("UPDATE duo_sessions SET status = 'invited', updated = ? WHERE id = ?")->execute([$now, $session['id']]);
-    ok(['invite_id' => (int) $pdo->lastInsertId()]);
+    $s = $pdo->prepare('SELECT name FROM users WHERE id = ?');
+    $s->execute([$uid]);
+    notify($pdo, $target, 'duo.invitation_received', ['actor' => (string) $s->fetchColumn(), 'mode' => $session['mode'], 'session_id' => (int) $session['id']], 'invite:' . $inviteId, $uid);
+    ok(['invite_id' => $inviteId]);
 }
 
 function duo_invite_external(PDO $pdo, int $uid, array $b): void
@@ -278,6 +282,12 @@ function duo_invite_revoke(PDO $pdo, int $uid, array $b): void
     if ((int) $inv['host_uid'] !== $uid) fail('auth', 403);
     $pdo->prepare("UPDATE duo_invites SET status = 'revoked' WHERE id = ? AND status = 'pending'")->execute([$id]);
     duo_release_if_no_pending_invite($pdo, (int) $inv['session_id']);
+    if ($inv['kind'] === 'internal' && (int) $inv['target_uid']) {
+        $sess = duo_find($pdo, (int) $inv['session_id']);
+        $s = $pdo->prepare('SELECT name FROM users WHERE id = ?');
+        $s->execute([$uid]);
+        notify($pdo, (int) $inv['target_uid'], 'duo.invitation_revoked', ['actor' => (string) $s->fetchColumn(), 'mode' => $sess['mode'], 'session_id' => (int) $inv['session_id']], 'invite:' . $id . ':revoked', $uid);
+    }
     ok();
 }
 
@@ -344,7 +354,16 @@ function duo_accept(PDO $pdo, int $uid, array $b): void
     }
     if (!$inv) fail('not_found', 404);
     duo_join_session($pdo, (int) $inv['id'], (int) $inv['session_id'], $uid);
-    ok(['session' => duo_session_public($pdo, (int) $inv['session_id'], $uid)]);
+    $sessionId = (int) $inv['session_id'];
+    $sess = duo_find($pdo, $sessionId);
+    $hostUid = (int) $sess['host_uid'];
+    $s = $pdo->prepare('SELECT name FROM users WHERE id = ?');
+    $s->execute([$uid]);
+    $myName = (string) $s->fetchColumn();
+    notify($pdo, $hostUid, 'duo.invitation_accepted', ['actor' => $myName, 'mode' => $sess['mode'], 'session_id' => $sessionId], 'invite:' . $inv['id'] . ':accepted', $uid);
+    notify($pdo, $hostUid, 'duo.session_started', ['mode' => $sess['mode'], 'session_id' => $sessionId], 'session:' . $sessionId . ':started');
+    notify($pdo, $uid, 'duo.session_started', ['mode' => $sess['mode'], 'session_id' => $sessionId], 'session:' . $sessionId . ':started');
+    ok(['session' => duo_session_public($pdo, $sessionId, $uid)]);
 }
 
 function duo_decline(PDO $pdo, int $uid, array $b): void
@@ -357,6 +376,12 @@ function duo_decline(PDO $pdo, int $uid, array $b): void
     if (!$inv) fail('not_found', 404);
     $pdo->prepare("UPDATE duo_invites SET status = 'declined', used_at = ? WHERE id = ?")->execute([time(), $inv['id']]);
     duo_release_if_no_pending_invite($pdo, (int) $inv['session_id']);
+    if ($inv['kind'] === 'internal') {
+        $sess = duo_find($pdo, (int) $inv['session_id']);
+        $s = $pdo->prepare('SELECT name FROM users WHERE id = ?');
+        $s->execute([$uid]);
+        notify($pdo, (int) $sess['host_uid'], 'duo.invitation_declined', ['actor' => (string) $s->fetchColumn(), 'mode' => $sess['mode'], 'session_id' => (int) $inv['session_id']], 'invite:' . $inv['id'] . ':declined', $uid);
+    }
     ok();
 }
 
@@ -515,6 +540,8 @@ function duo_state_action(PDO $pdo, int $uid): void
         $s->execute();
         if (count($s->fetchAll()) >= 2) {
             $pdo->prepare("UPDATE duo_sessions SET status = 'completed', ended_at = ?, updated = ? WHERE id = ?")->execute([time(), time(), $sessionId]);
+            notify($pdo, $uid, 'duo.session_completed', ['mode' => $session['mode'], 'session_id' => $sessionId], 'session:' . $sessionId . ':completed');
+            notify($pdo, $partnerUid, 'duo.session_completed', ['mode' => $session['mode'], 'session_id' => $sessionId], 'session:' . $sessionId . ':completed');
         }
     }
     ok(['session' => duo_session_public($pdo, $sessionId, $uid), 'questions' => $questions, 'total' => $total]);
@@ -599,7 +626,13 @@ function duo_cancel(PDO $pdo, int $uid, array $b): void
 {
     $session = duo_find($pdo, $b['session'] ?? 0);
     $sessionId = (int) $session['id'];
-    duo_require_participant($pdo, $sessionId, $uid);
+    $role = duo_require_participant($pdo, $sessionId, $uid);
+    $partnerUid = duo_partner_uid($pdo, $sessionId, $role);
     $pdo->prepare("UPDATE duo_sessions SET status = 'canceled', ended_at = ?, updated = ? WHERE id = ?")->execute([time(), time(), $sessionId]);
+    if ($partnerUid > 0) {
+        $s = $pdo->prepare('SELECT name FROM users WHERE id = ?');
+        $s->execute([$uid]);
+        notify($pdo, $partnerUid, 'duo.session_canceled', ['actor' => (string) $s->fetchColumn(), 'mode' => $session['mode'], 'session_id' => $sessionId], 'session:' . $sessionId . ':canceled', $uid);
+    }
     ok();
 }

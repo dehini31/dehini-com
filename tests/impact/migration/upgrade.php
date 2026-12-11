@@ -6,7 +6,7 @@ $before = json_decode(file_get_contents($SNAP), true);
 $r = req($API, null, 'config');
 check(($r['code'] ?? 0) === 200, 'premier appel v8 ' . $r['raw']);
 $db = pdo($DBP);
-check((int) $db->query('PRAGMA user_version')->fetchColumn() === 11, 'user_version = 11');
+check((int) $db->query('PRAGMA user_version')->fetchColumn() === 12, 'user_version = 12');
 check($db->query('PRAGMA integrity_check')->fetchColumn() === 'ok', 'integrity_check');
 check(count($db->query('PRAGMA foreign_key_check')->fetchAll()) === 0, 'foreign_key_check vide');
 // « users » a gagné la colonne guest (migrate_v10, additive) depuis la fixture v7 : projetée hors du
@@ -24,7 +24,7 @@ foreach ($before as $t => $v) {
 $new = array_diff(array_keys($after), array_keys($before));
 sort($new);
 echo '  Nouvelles tables : ' . implode(', ', $new) . "\n";
-foreach (['profiles', 'follows', 'blocks', 'user_goals', 'social_reports', 'circles', 'circle_members', 'circle_msgs', 'games', 'game_questions', 'game_players', 'game_answers', 'game_chat', 'lib_templates', 'lib_versions', 'lib_options', 'lib_packs', 'lib_pack_items', 'duo_sessions', 'duo_participants', 'duo_invites', 'duo_questions', 'duo_answers', 'ourimpact_spaces', 'ourimpact_memories', 'ourimpact_goals', 'ourimpact_messages', 'ourimpact_prompts', 'ourimpact_prompt_answers'] as $t)
+foreach (['profiles', 'follows', 'blocks', 'user_goals', 'social_reports', 'circles', 'circle_members', 'circle_msgs', 'games', 'game_questions', 'game_players', 'game_answers', 'game_chat', 'lib_templates', 'lib_versions', 'lib_options', 'lib_packs', 'lib_pack_items', 'duo_sessions', 'duo_participants', 'duo_invites', 'duo_questions', 'duo_answers', 'ourimpact_spaces', 'ourimpact_memories', 'ourimpact_goals', 'ourimpact_messages', 'ourimpact_prompts', 'ourimpact_prompt_answers', 'notifications', 'notify_mute', 'notify_prefs'] as $t)
     check(in_array($t, $new, true), "nouvelle table $t");
 // Les comptes v7 utilisent les nouvelles fonctions.
 $acc = json_decode(file_get_contents(dirname($DBP) . '/accounts.json'), true);
@@ -45,5 +45,5 @@ check($db->query('PRAGMA integrity_check')->fetchColumn() === 'ok', 'integrity_c
 check(count($db->query('PRAGMA foreign_key_check')->fetchAll()) === 0, 'foreign_key_check après usage');
 // Migration idempotente : un second passage ne change rien.
 $r = req($API, null, 'config');
-check((int) $db->query('PRAGMA user_version')->fetchColumn() === 11, 'second passage : toujours v11');
+check((int) $db->query('PRAGMA user_version')->fetchColumn() === 12, 'second passage : toujours v12');
 done('Migration v7 → v8');

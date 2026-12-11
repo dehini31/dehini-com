@@ -96,6 +96,7 @@ function migrate(PDO $pdo): void
     if ($v < 9) migrate_v9($pdo);
     if ($v < 10) migrate_v10($pdo);
     if ($v < 11) migrate_v11($pdo);
+    if ($v < 12) migrate_v12($pdo);
 }
 
 function migrate_v1(PDO $pdo): void
@@ -1073,6 +1074,40 @@ function migrate_v11(PDO $pdo): void
         PRIMARY KEY (prompt_id, uid)
     );
     PRAGMA user_version = 11;
+    SQL);
+}
+
+/**
+ * v12 : centre de notifications (2.2.0, § 8 — lib/notify.php). « ref » ne stocke jamais de contenu privé
+ * (réponse, message) : seulement des identifiants et un nom d'affichage déjà public, rendu en ar/fr/en à
+ * la lecture. notify_mute (type coupé) et notify_prefs (horaires silencieux) par personne.
+ */
+function migrate_v12(PDO $pdo): void
+{
+    $pdo->exec(<<<SQL
+    CREATE TABLE IF NOT EXISTS notifications (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        ref TEXT NOT NULL DEFAULT '{}',
+        dedupe_key TEXT NOT NULL,
+        created INTEGER NOT NULL,
+        read_at INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS notifications_dedupe ON notifications(uid, dedupe_key);
+    CREATE INDEX IF NOT EXISTS notifications_uid ON notifications(uid, created);
+    CREATE TABLE IF NOT EXISTS notify_mute (
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        PRIMARY KEY (uid, kind)
+    );
+    CREATE TABLE IF NOT EXISTS notify_prefs (
+        uid INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        quiet_start INTEGER NOT NULL DEFAULT -1,
+        quiet_end INTEGER NOT NULL DEFAULT -1,
+        updated INTEGER NOT NULL
+    );
+    PRAGMA user_version = 12;
     SQL);
 }
 

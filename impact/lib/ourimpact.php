@@ -123,7 +123,11 @@ function ourimpact_propose(PDO $pdo, int $uid, array $b): void
     $now = time();
     $pdo->prepare('INSERT INTO ourimpact_spaces (member_lo, member_hi, proposed_by, source_session_id, relation, lang, status, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
         ->execute([$lo, $hi, $uid, (int) $session['id'], (string) $session['relation'], (string) $session['lang'], 'proposed', $now, $now]);
-    ok(['space' => ourimpact_public($pdo, (int) $pdo->lastInsertId(), $uid)]);
+    $spaceId = (int) $pdo->lastInsertId();
+    $n = $pdo->prepare('SELECT name FROM users WHERE id = ?');
+    $n->execute([$uid]);
+    notify($pdo, $partnerUid, 'ourimpact.space_proposed', ['actor' => (string) $n->fetchColumn(), 'space_id' => $spaceId], 'ourimpact:' . $spaceId . ':proposed', $uid);
+    ok(['space' => ourimpact_public($pdo, $spaceId, $uid)]);
 }
 
 function ourimpact_accept(PDO $pdo, int $uid, array $b): void
@@ -133,6 +137,9 @@ function ourimpact_accept(PDO $pdo, int $uid, array $b): void
     if ((int) $space['proposed_by'] === $uid) fail('invalid', 400); // seul l'autre membre peut accepter
     $now = time();
     $pdo->prepare("UPDATE ourimpact_spaces SET status = 'active', accepted_at = ?, updated = ? WHERE id = ?")->execute([$now, $now, $space['id']]);
+    $n = $pdo->prepare('SELECT name FROM users WHERE id = ?');
+    $n->execute([$uid]);
+    notify($pdo, (int) $space['proposed_by'], 'ourimpact.space_accepted', ['actor' => (string) $n->fetchColumn(), 'space_id' => (int) $space['id']], 'ourimpact:' . $space['id'] . ':accepted', $uid);
     ok(['space' => ourimpact_public($pdo, (int) $space['id'], $uid)]);
 }
 
@@ -144,6 +151,9 @@ function ourimpact_decline(PDO $pdo, int $uid, array $b): void
     $now = time();
     $pdo->prepare("UPDATE ourimpact_spaces SET status = 'declined', closed_by = ?, closed_at = ?, updated = ? WHERE id = ?")
         ->execute([$uid, $now, $now, $space['id']]);
+    $n = $pdo->prepare('SELECT name FROM users WHERE id = ?');
+    $n->execute([$uid]);
+    notify($pdo, (int) $space['proposed_by'], 'ourimpact.space_declined', ['actor' => (string) $n->fetchColumn(), 'space_id' => (int) $space['id']], 'ourimpact:' . $space['id'] . ':declined', $uid);
     ok();
 }
 
@@ -157,6 +167,10 @@ function ourimpact_leave(PDO $pdo, int $uid, array $b): void
     $now = time();
     $pdo->prepare("UPDATE ourimpact_spaces SET status = 'closed', close_reason = 'left', closed_by = ?, closed_at = ?, updated = ? WHERE id = ?")
         ->execute([$uid, $now, $now, $space['id']]);
+    $partnerUid = ourimpact_partner_uid($space, $uid);
+    $n = $pdo->prepare('SELECT name FROM users WHERE id = ?');
+    $n->execute([$uid]);
+    notify($pdo, $partnerUid, 'ourimpact.space_closed', ['actor' => (string) $n->fetchColumn(), 'space_id' => (int) $space['id']], 'ourimpact:' . $space['id'] . ':closed', $uid);
     ok();
 }
 
@@ -263,7 +277,12 @@ function ourimpact_memory_add(PDO $pdo, int $uid, array $b): void
     $now = time();
     $pdo->prepare('INSERT INTO ourimpact_memories (space_id, author_uid, title, memory_date, text, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?)')
         ->execute([$space['id'], $uid, $title, $date, $text, $now, $now]);
-    ok(['id' => (int) $pdo->lastInsertId()]);
+    $memoryId = (int) $pdo->lastInsertId();
+    $n = $pdo->prepare('SELECT name FROM users WHERE id = ?');
+    $n->execute([$uid]);
+    // ref ne porte jamais le texte du souvenir, seulement son id (notify.php : jamais de contenu privé).
+    notify($pdo, ourimpact_partner_uid($space, $uid), 'ourimpact.memory_proposed', ['actor' => (string) $n->fetchColumn(), 'space_id' => (int) $space['id'], 'memory_id' => $memoryId], 'ourimpact:memory:' . $memoryId, $uid);
+    ok(['id' => $memoryId]);
 }
 
 /** Souvenir trouvé, $uid vérifié membre de son espace ET auteur (403 sinon) — modification/suppression
@@ -328,7 +347,11 @@ function ourimpact_goal_add(PDO $pdo, int $uid, array $b): void
     $now = time();
     $pdo->prepare('INSERT INTO ourimpact_goals (space_id, title, target_date, created_by, status, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?)')
         ->execute([$space['id'], $title, $date, $uid, 'active', $now, $now]);
-    ok(['id' => (int) $pdo->lastInsertId()]);
+    $goalId = (int) $pdo->lastInsertId();
+    $n = $pdo->prepare('SELECT name FROM users WHERE id = ?');
+    $n->execute([$uid]);
+    notify($pdo, ourimpact_partner_uid($space, $uid), 'ourimpact.goal_updated', ['actor' => (string) $n->fetchColumn(), 'space_id' => (int) $space['id'], 'goal_id' => $goalId, 'status' => 'active'], 'ourimpact:goal:' . $goalId . ':added', $uid);
+    ok(['id' => $goalId]);
 }
 
 /** Objectif trouvé avec son espace joint, $uid vérifié membre (403 sinon, 404 si introuvable). */
@@ -354,6 +377,10 @@ function ourimpact_goal_done(PDO $pdo, int $uid, array $b): void
     $now = time();
     $newStatus = $otherDone ? 'done' : 'active';
     $pdo->prepare("UPDATE ourimpact_goals SET $col = ?, status = ?, updated = ? WHERE id = ?")->execute([$now, $newStatus, $now, $g['id']]);
+    $partnerUid = $isLo ? (int) $g['member_hi'] : (int) $g['member_lo'];
+    $n = $pdo->prepare('SELECT name FROM users WHERE id = ?');
+    $n->execute([$uid]);
+    notify($pdo, $partnerUid, 'ourimpact.goal_updated', ['actor' => (string) $n->fetchColumn(), 'space_id' => (int) $g['space_id'], 'goal_id' => (int) $g['id'], 'status' => $newStatus], 'ourimpact:goal:' . $g['id'] . ':done:' . $uid, $uid);
     ok();
 }
 
@@ -403,7 +430,12 @@ function ourimpact_message_send(PDO $pdo, int $uid, array $b): void
     if ($text === '') duo_fail_fields(['text' => 'Message vide.']);
     $now = time();
     $pdo->prepare('INSERT INTO ourimpact_messages (space_id, sender_uid, text, created) VALUES (?, ?, ?, ?)')->execute([$space['id'], $uid, $text, $now]);
-    ok(['id' => (int) $pdo->lastInsertId()]);
+    $messageId = (int) $pdo->lastInsertId();
+    $n = $pdo->prepare('SELECT name FROM users WHERE id = ?');
+    $n->execute([$uid]);
+    // ref ne porte jamais le texte du message, seulement son id.
+    notify($pdo, ourimpact_partner_uid($space, $uid), 'ourimpact.message_received', ['actor' => (string) $n->fetchColumn(), 'space_id' => (int) $space['id'], 'message_id' => $messageId], 'ourimpact:message:' . $messageId, $uid);
+    ok(['id' => $messageId]);
 }
 
 /** Suppression réservée à l'auteur (§ 9 « lecture, arrêt, suppression par l'auteur selon règles ») —

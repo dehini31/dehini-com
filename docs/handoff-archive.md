@@ -890,6 +890,54 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
     updated 8→9 since current code now migrates further): 72+11+3 checks, 0 failed, rollback and backup
     restore both OK. Full repo PHP lint: 0 error.
 
+## 2026-12-11 — Impact 2.2.0 increment 4, moved from HANDOFF.md « Done » to keep it under ~80 lines
+
+- **Impact 2.2.0 increment 4 (pack collectif depuis la bibliothèque), `d5f32af` puis `0e3f3e7`, not merged.**
+  New `play_draft_from_pack` action (`impact/lib/play.php`, gated by `IMPACT_BETWEEN_US_ENABLED`): fills an
+  *existing* "Do You Know Me?" group draft (create it first with `play_draft_save`) from a `lib_packs` row
+  (`mode = do_you_know_me_group`). The host supplies their real answer (`option_key`) for the pack's 5
+  templates plus 3 dynamically-computed reserve/tie-break templates (`group_pack_reserve()`: next published
+  group-mode templates by `stable_id`, cycling past the end of the bank — the 10 seeded packs have no spare
+  templates of their own, and this never touches the already-seeded `lib_pack_items` rows). Text and option
+  order are frozen at this instant from each template's latest version — the most recently inserted one
+  (`lib_latest_version()`, same helper `duo.php`/`ourimpact.php` already use; `lib_versions` has no
+  "published" status) — so a later admin re-import/new version never changes an already-built draft or
+  published game (preservation of historical versions). Output reuses the exact
+  `{prompt, options, correct}` shape `draft_question()` already produces and is written through the same
+  `games.draft` JSON as manual drafts: **zero changes** to `draft_clean`, `draft_errors`, `play_publish` or
+  the live game engine. Response returns the full rebuilt draft so the host's client can review/continue
+  editing it with `play_draft_save`.
+  - Tested: `tests/impact/group_pack.php` (new, run behind the flag-enabled second server): disabled by
+    default, refused without login, unknown `option_key` refused per field, 5 rounds + 3 reserves with the
+    right option counts (6/5/4/3/2 then 4) and the host's real answer as the correct one, non-group/unknown
+    pack refused (404), reserve cycling at the end of the bank (G46-G50 pack → reserve picks up at G01), and
+    — in this specific context — reading the library with the flag on, re-import after an admin edit, and
+    historical-version preservation (a published round keeps its frozen text; a fresh draft from the same
+    pack picks up the new version). The three general cases (library read with the flag on, admin re-import,
+    historical versions) were already covered in increment 1's `tests/impact/library.php`; this is extra,
+    narrower coverage for the pack-draft path itself — including, after a second `advisor()` pass, an
+    actual `mod_lib_reimport` call (not just a direct version insert).
+  - Design reviewed via `advisor()` before coding: confirmed the flag constant name, reused the existing
+    `lib_latest_version()` helper instead of hand-rolling version selection, replaced a string-based reserve
+    computation (`'G' . str_pad(...)`, which could pick an unpublished template or break on a non-numeric
+    admin-added id) with one that only ever selects from the published-templates list, and made the action
+    return the rebuilt draft instead of just `{id, saved_at}`.
+  - A second `advisor()` pass (before starting increment 5) caught a real gap in the duo engine, in scope
+    as a § 11 recette item ("impossibilité de lire les réponses … après blocage") rather than this
+    increment itself: `duo_question_for`/`duo_state`/`duo_answer` never checked `blocks`, so a block made
+    mid-session did not stop either side from reading — including answers already revealed before the
+    block. Fixed in `impact/lib/duo.php`: new `duo_blocked()`/`duo_release_if_blocked()` (self-heals an
+    `invited`/`in_progress` session to `canceled`, same pattern as `duo_release_if_no_pending_invite`),
+    called from `duo_state`/`duo_answer`/`duo_skip`; `duo_question_for` now hides partner content whenever
+    blocked, even for a rank revealed earlier. Also tightened the `in_progress`-only guard that promotes a
+    session to `completed` (was `status !== 'completed'`, which could have re-promoted an explicitly
+    canceled session too). New `tests/impact/duo.php` case (53→58 checks): block mid-session auto-cancels,
+    already-revealed rank becomes unreadable for both sides, further answer/skip refused (400).
+  - Full suite after both passes: `run.sh` 151+34+58+54+36 checks, 0 failed (`ourimpact.php`'s own count
+    settled at 54, not 53, once increment 5a's `notify()` wiring was in place — same file, unmodified,
+    simply exercising one more passing branch); `migration.sh` 91+11+3+14, 0 failed; full repo PHP lint:
+    0 error.
+
 ## Template for the next entry
 
 ```

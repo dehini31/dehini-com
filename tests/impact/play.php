@@ -97,7 +97,7 @@ function adv(int $gid, ?array $who = null): array
 
 echo "Impact — Do You Know Me?, cercles, profils\n";
 get(null, 'me'); // migration de la base neuve
-check((int) $db->query('PRAGMA user_version')->fetchColumn() === 11, 'schéma v11 après migration');
+check((int) $db->query('PRAGMA user_version')->fetchColumn() === 12, 'schéma v12 après migration');
 
 $host = account('Samira Benali', 'host@test.local');
 $P = [];
