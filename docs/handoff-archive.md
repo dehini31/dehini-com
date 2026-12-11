@@ -1040,3 +1040,42 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 - Blockers / open questions:
 - Exact next step:
 ```
+
+## 2026-12-11 — Impact 2.2.0 increment 5b (library version status) + self-review, moved from HANDOFF.md « Done » to keep it under ~80 lines
+
+- **2026-12-11 — Impact 2.2.0 increment 5b (statut de version de bibliothèque) + self-review.** New
+  `migrate_v13`: `lib_versions` gains `status TEXT NOT NULL DEFAULT 'published'` (additive `ALTER TABLE`,
+  existing rows backfilled by the default — matches `lib_templates`/`lib_packs`, spec § 6 "statut
+  draft/published/archived"). `lib_latest_version()` (`library.php`) and the two duplicate raw queries that
+  pick a template's latest version for a **new** session/prompt (`duo.php`, `ourimpact.php`, kept
+  duplicated for the usual file-isolation rule) filter `status = 'published'`. A session/prompt that
+  already froze a `version_id` keeps reading it unfiltered by status (historical versions stay readable,
+  spec § 6 "versions et snapshots immuables en session").
+  - An `advisor()` review of the first pass found 4 real gaps, all fixed and tested:
+    1. A published template whose only version gets archived could still be picked (ourimpact's two
+       picker queries, `lib_templates`/`lib_template`, a pack item) and insert `version_id = 0` or leak
+       an empty-text item. Fixed with `AND EXISTS (SELECT 1 FROM lib_versions v WHERE v.template_id =
+       ... AND v.status = 'published')` everywhere a template is selected for new content, plus a
+       defense-in-depth `fail('not_found', 404)` at each remaining call site (`ourimpact_pick_template`,
+       `lib_templates`/`lib_template` queries, `lib_pack`'s per-item check, `group_pack_questions` in
+       `play.php`) instead of silently serving broken content.
+    2. `tests/impact/notify.php` ran its second server at `PHP_CLI_SERVER_WORKERS=1` with a comment
+       claiming that "fixed" the earlier "database is locked" bug — contradicting the actual diagnosis
+       (an un-closed `PDOStatement` cursor in the test itself; `WORKERS=1` changed nothing when tried).
+       Reverted to `WORKERS=2` (matching every other test file) and rewrote the comment to name the real
+       cause.
+    3. The migration test only asserted `user_version = 13`, not the column itself. Added to
+       `tests/impact/migration/upgrade.php`: `PRAGMA table_info(lib_versions)` contains `status`, and no
+       row has a status other than `published` right after migration (proves the backfill).
+    4. `duo_cancel` had no status guard (pre-existing) and could re-cancel an already-`completed` session,
+       sending a false "session annulée" notification and blocking a later `ourimpact_propose`. Restricted
+       to `draft`/`invited`/`in_progress`.
+  - Tested: `tests/impact/library.php` (34 → 41): draft v3 never served, survives `mod_lib_reimport`
+    unpublished; a template with zero published versions is absent from the list and 404s by id.
+    `tests/impact/duo.php` (58 → 61): archiving an already-served question's version changes nothing for
+    that session; `template_ids` pointing at a version-less template 404s cleanly, never 500s.
+    `tests/impact/ourimpact.php` (+2): the picker's own `EXISTS` filter directly verified against such a
+    template. `tests/impact/notify.php` (+2): canceling an already-completed session is refused (400), zero
+    false notification. `run.sh` 151+41+61+56+55+36, 0 failed (×2 reruns); `migration.sh` 91/93+11+3+14
+    (v13), 0 failed; full repo PHP lint: 0 error. Committed `ce5b6e7` (feature) + `4129375` (self-review),
+    both pushed.
