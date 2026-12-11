@@ -741,6 +741,9 @@ livraison, ou `cp ~/impact-data/impact.sqlite ~/backups/impact-avant-v8.sqlite` 
 Répétition sans risque sur une copie : `php tools/impact/verifier-migration.php <dossier impact> <copie>`
 (hors de `public_html`). Retour arrière : l'ancien code fonctionne sur une base v8 (testé) ; pour revenir
 exactement à l'état d'avant, remettre la sauvegarde à la place de `~/impact-data/impact.sqlite`.
+Procédure complète, commande par commande (téléchargement des outils épinglé au commit sans toucher
+`~/dehini-com`, sauvegarde, répétition sur une copie, contrôles après déploiement, retour arrière) :
+`docs/impact-2.1.0-migration-v8.md`.
 
 ## Stats Meta KPIs (`/metakpis/`)
 

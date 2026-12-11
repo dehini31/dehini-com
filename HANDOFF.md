@@ -4,13 +4,13 @@ Shared memory between **Claude Code** and **OpenAI Codex** (protocol: `AGENTS.md
 state » block short and true; add a log entry at the top of « Log » after every meaningful task. Never write
 secrets here. Mark anything you could not verify as *(unverified)*.
 
-## Current state — 2026-12-08
+## Current state — 2026-12-11
 
 | | |
 |---|---|
 | Latest work (other branch) | **dehini.com 2027 redesign** (2026-12-08) on **`claude/confident-hamilton-t99rbn`** (from `main` `31083fa`; pushed; no pull request — not asked): new server-rendered personal/consulting site `index.php` + `site/`, admin tabs (leads, diagnostics, articles, settings), `deploy.sh`, `tests/site/`. **Merged into `main`** (PR #98, `06668a4`, 2026-12-08, seen in `git log` on 2026-12-09); whether the cron line was switched to `deploy.sh` is *(unverified)* (see the Log entry of 2026-12-08). Touches no other platform |
 | Parallel work (other branch) | **ELBAHI FERTI multi-page site** (2026-12-03) on **`claude/el-bahi-com`** — since merged into `main` (PR #97, `740cb15`, seen in `git log` on 2026-12-08; see the Log entry of 2026-12-03): independent of Studioma, touches only `elbahiferti/`, `tests/elbahiferti/`, docs |
-| Parallel work (Impact) | **Impact « Do You Know Me? », circles, social profiles, shared-link page `impact/defi.php`** (2026-12-08), then **minimum age 16 from the full date of birth + legal pages** (2026-12-09), then **release 2.1.0 finalisation: `.well-known/assetlinks.json`, social-report moderation queue in the admin, terms (moderation, protection of minors), v7 → v8 migration test, backup and migration-check tools**, then **`main` merged in and the `/admin` cookie path fixed for every platform (D7)** (2026-12-09), on local branch **`claude/impact-do-you-know-me`** (from `main` `31083fa`, now includes `main` `06668a4`): **not pushed** (no push permission from that session; the owner gets a git bundle), touches only `impact/`, `tests/impact/`, `.well-known/`, `tools/impact/`, `admin/api.php` (cookie path), docs. See the Log entries of 2026-12-08 and 2026-12-09 |
+| Parallel work (Impact) | **Impact « Do You Know Me? », circles, social profiles, shared-link page `impact/defi.php`** (2026-12-08), then **minimum age 16 from the full date of birth + legal pages** (2026-12-09), then **release 2.1.0 finalisation: `.well-known/assetlinks.json`, social-report moderation queue in the admin, terms (moderation, protection of minors), v7 → v8 migration test, backup and migration-check tools**, then **`main` merged in and the `/admin` cookie path fixed for every platform (D7)** (2026-12-09), on branch **`claude/impact-do-you-know-me`** (from `main` `31083fa`, now includes `main` `06668a4`): imported from the owner's bundle and **pushed on 2026-12-11** (code head `02e3f2f`), **pull request #99 open, not merged, not deployed** — the owner merges only after backing up the production database and validating the v8 migration on a copy (`docs/impact-2.1.0-migration-v8.md`); touches only `impact/`, `tests/impact/`, `.well-known/`, `tools/impact/`, `admin/api.php` (cookie path), docs. See the Log entries of 2026-12-08 to 2026-12-11 |
 | Last agent | Claude Code (cloud session) |
 | Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): fast-forwarded to `main` `4aba1c1` (M3 merged, PR #95), then the **M4 Onboarding commits** on top. **No open pull request** for M4 (not asked yet) |
 | Base code | `main` @ `4aba1c1` (Studioma M1 + M2 + M3, DB **v17**). **`main` = production, deployed automatically**: the README « Installation › 4 » cron runs every 5 minutes on the server (verified 2026-12-02 in the owner's `crontab -l`; errors in `~/deploy-dehini.log`), so **a merge into `main` is live within 5 minutes, migrations included, for every user**. Nightly SQLite backup at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days). M2/M3 live state after PR #93/#95: *(unverified from this session)* |
@@ -157,6 +157,35 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   machine); that check passed in every other run, including this final one run alone.
 
 ## Log (newest first)
+
+### 2026-12-11 — Claude Code — Impact 2.1.0: bundle imported, verified, pushed; pull request #99; v8 procedure
+- Owner's request: import `claude/impact-do-you-know-me` from `impact-do-you-know-me.bundle`, check the commits and
+  the compatibility with `main`, push, open a pull request to `main`, prepare the backup and v8 migration procedure for
+  the dzSecurity server. **No new development**, no merge before the backup and the validation on a copy of the
+  production database, no Android key change, no AAB rebuild (2.1.0, versionCode 4).
+- **Integrity**: `git bundle verify` OK (prerequisites `06668a4`, `31083fa` present); head `02e3f2f`, six commits on
+  `main` `06668a4` (five + the merge of `main`); `git fsck --full --strict` clean; GitHub head = `02e3f2f` after push.
+- **Compatibility with `main`**: merge base = `origin/main` `06668a4` itself → no conflict. The internal merge
+  `4686348` had conflicts only in `HANDOFF.md` and `docs/DECISIONS.md`, resolved keeping both sides (re-merge
+  recomputed; every line `main` added to `DECISIONS.md`, `README.md`, `ROADMAP.md` is present; in `HANDOFF.md` only
+  the « redesign not merged » row was updated to « merged »). No code conflict. `impact/` identical between `31083fa`
+  and `06668a4`. No secret, key, `config.php`, AAB/APK or keystore in the commits.
+- **Tests on `02e3f2f`** (fake hostings): `php -l` whole repo clean; `tests/impact/run.sh` 151/151 + admin-cookie
+  check; `tests/impact/migration.sh` with old code = `06668a4`: 100/100; `verifier-migration.php` on a v7 database
+  filled by the old code: « migration sans perte » (26 tables unchanged, 13 new); `tests/site/run.sh` 54 + 96;
+  `tests/maillage/run.sh` green; `tests/elbahiferti/run.sh` 152/152; `tests/swanbida/run.sh` green;
+  `tests/studioma/run.sh`: see pull request #99 (result added there when the run ended).
+- **Procedure** `docs/impact-2.1.0-migration-v8.md` (new, documentation only, + a pointer in README « Défi Impact ›
+  14 »): read-only pre-checks (`user_version = 7`, stop if already 8), tools and branch code downloaded from GitHub
+  **pinned to `02e3f2f`** into `~/impact-essai/` (never touching `~/dehini-com`) with SHA-256 checks, backup
+  (`sauvegarde.php`, `VACUUM INTO` fallback), rehearsal on a copy (`verifier-migration.php`), fresh backup just
+  before merging, post-deploy checks (schema 8, `assetlinks.json`, admin cookie, `IMPACT_NOTIFY_EMAIL`), rollback
+  (code-only revert, or SQLite-backup-API restore). Every PHP command was run against a fake `$HOME`. One read-only
+  public GET to `https://dehini.com/impact/api.php?action=config` was made while testing the commands (200).
+- Not verified (no server access): the server's PHP CLI version and extensions, the real production schema, which
+  cron line is active, the Play Console fingerprints.
+- **Next step (owner)**: run steps 1–4 of the procedure on the server and post the `verifier-migration.php` output
+  on pull request #99; if « migration sans perte », fresh backup, merge, then the step 6 checks.
 
 ### 2026-12-09 — Claude Code — Impact 2.1.0: main merged in, `/admin` session cookie fixed for every platform
 - Branch `claude/impact-do-you-know-me` (local, **not pushed, not merged, not deployed**): merge of `origin/main`
