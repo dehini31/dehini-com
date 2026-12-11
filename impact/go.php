@@ -470,7 +470,7 @@ $sid = (int) ($_GET['s'] ?? 0);
             picked = p.id; btn.disabled = false;
             Array.prototype.forEach.call(packsBox.children, function (c) { c.classList.remove('picked'); });
             b.classList.add('picked');
-          } }, [p.name, el('small', { text: s.questions(p.size) })]);
+          } }, [p.name, p.name.indexOf(String(p.size)) === -1 ? el('small', { text: s.questions(p.size) }) : null]);
           packsBox.appendChild(b);
           if (i === 0) b.click();
         });
