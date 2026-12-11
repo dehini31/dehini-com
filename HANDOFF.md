@@ -4,21 +4,20 @@ Shared memory between **Claude Code** and **OpenAI Codex** (protocol: `AGENTS.md
 state » block short and true; add a log entry at the top of « Log » after every meaningful task. Never write
 secrets here. Mark anything you could not verify as *(unverified)*.
 
-## Current state — 2026-12-11
+## Current state — 2026-12-11 (updated, afternoon)
 
 | | |
 |---|---|
-| Latest work (other branch) | **dehini.com 2027 redesign** (2026-12-08) on **`claude/confident-hamilton-t99rbn`** (from `main` `31083fa`; pushed; no pull request — not asked): new server-rendered personal/consulting site `index.php` + `site/`, admin tabs (leads, diagnostics, articles, settings), `deploy.sh`, `tests/site/`. **Merged into `main`** (PR #98, `06668a4`, 2026-12-08, seen in `git log` on 2026-12-09); whether the cron line was switched to `deploy.sh` is *(unverified)* (see the Log entry of 2026-12-08). Touches no other platform |
-| Parallel work (other branch) | **ELBAHI FERTI multi-page site** (2026-12-03) on **`claude/el-bahi-com`** — since merged into `main` (PR #97, `740cb15`, seen in `git log` on 2026-12-08; see the Log entry of 2026-12-03): independent of Studioma, touches only `elbahiferti/`, `tests/elbahiferti/`, docs |
-| Parallel work (Impact) | **Impact « Do You Know Me? », circles, social profiles, shared-link page `impact/defi.php`** (2026-12-08), then **minimum age 16 from the full date of birth + legal pages** (2026-12-09), then **release 2.1.0 finalisation: `.well-known/assetlinks.json`, social-report moderation queue in the admin, terms (moderation, protection of minors), v7 → v8 migration test, backup and migration-check tools**, then **`main` merged in and the `/admin` cookie path fixed for every platform (D7)** (2026-12-09), on branch **`claude/impact-do-you-know-me`** (from `main` `31083fa`, now includes `main` `06668a4`): imported from the owner's bundle and **pushed on 2026-12-11** (code head `02e3f2f`), **pull request #99 merged into `main` by the owner on 2026-12-11 08:47 UTC (`0755764`) and deployed** (live checks below); whether the backup and the rehearsal on a copy (`docs/impact-2.1.0-migration-v8.md` steps 1–4) were done before the merge is *(unverified)*; touches only `impact/`, `tests/impact/`, `.well-known/`, `tools/impact/`, `admin/api.php` (cookie path), docs. See the Log entries of 2026-12-08 to 2026-12-11 |
+| Latest work | **dehini.com 2027 redesign** — merged into `main` (PR #98, `06668a4`, 2026-12-08). **ELBAHI FERTI multi-page site** — merged into `main` (PR #97, `740cb15`, 2026-12-03). **Impact 2.1.0** (« Do You Know Me? », circles, social profiles, min. age 16, moderation, `.well-known/assetlinks.json`, admin cookie fix) — PR #99 merged by the owner on 2026-12-11 08:47 UTC (`0755764`) and **deployed**; follow-up handoff checkpoints merged via PR #100 (`cc7479f`, current `main` tip). All four are history now — see the Log for detail, not « in progress » |
 | Last agent | Claude Code (cloud session) |
-| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): fast-forwarded to `main` `4aba1c1` (M3 merged, PR #95), then the **M4 Onboarding commits** on top. **No open pull request** for M4 (not asked yet) |
-| Base code | `main` @ `4aba1c1` (Studioma M1 + M2 + M3, DB **v17**). **`main` = production, deployed automatically**: the README « Installation › 4 » cron runs every 5 minutes on the server (verified 2026-12-02 in the owner's `crontab -l`; errors in `~/deploy-dehini.log`), so **a merge into `main` is live within 5 minutes, migrations included, for every user**. Nightly SQLite backup at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days). M2/M3 live state after PR #93/#95: *(unverified from this session)* |
+| Branch | **`claude/compassionate-goldberg-186fhn`** (this session), based on `main` @ `cc7479f` (no divergence at session start) |
+| Base code | `main` @ `cc7479f`. Studioma **M1, M2, M6 and M8 (Onboarding) are all merged and live** (DB **v18**): M8/« Module 04 » was previously logged here as "done, not merged" — that was stale; it merged as **PR #96** (`774ac1a`, 2026-12-02) and is included in every commit since, `cc7479f` included. `docs/studioma-evolution.md` § 12 and `docs/ROADMAP.md` still say M8 is "not merged" — **also stale, not yet corrected** (next agent: fix those two docs to match). **`main` = production, deployed automatically**: the README « Installation › 4 » cron runs every 5 minutes on the server, so **a merge into `main` is live within 5 minutes, migrations included**. Nightly SQLite backup at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days) |
 | Checkpoint | the commit that last changed this file: `git log -1 --format='%H %s' -- HANDOFF.md` |
 | Uncommitted work at checkpoint | none |
-| In progress | **Studioma evolution program** (decision S42): M1, M2, M6 (« Module 03 ») done and merged; **M8 Onboarding = owner's « Module 04 » done** (decision S46, DB **v18**) — committed and pushed on the branch, **not merged, not deployed**. Stopped as the program requires; waiting for the owner's review (merging deploys it within 5 minutes) and the next module prompt (recommended order: M7 Reports) |
-| Last task changed application code? | **yes** — Studioma (onboarding server + UI, migration v18, welcome replaced, admin funnel, tests, docs) |
+| In progress | **Studioma evolution program** (decision S42): M1, M2, M6, M8 done and merged; nothing currently in progress. Next module recommended by the program: **M7 Reports** — only on the owner's explicit request (see `CLAUDE.md` « Studioma evolution program »). **Impact Challenge Android**: the owner transferred the native Android app to its own GitHub repository, **`dehini31/impact-challenge-android`** (previously developed as a local, remote-less checkout and handed over as a git bundle — that is now done). This session attached both `dehini31/dehini-com` and `dehini31/impact-challenge-android`, indexed both with Codebase Memory MCP, and is preparing the Android repo (see its own `HANDOFF.md`) for **Between Us**, model questions, admin and notifications work ahead of Android release **2.2.0** |
+| Last task changed application code? | **no** — this session only re-attached repositories, indexed them, and corrected stale status in this file |
 | Codex access | **not verified** — Codex has not been run on this repository from this session |
+| Tooling | **Codebase Memory MCP** (knowledge-graph search over the code: `search_graph`, `trace_path`, `get_code_snippet`, `get_architecture`) and **RTK** (condensed command output) are available in Claude Code cloud sessions on this account. Both `home-user-dehini-com` and `home-user-impact-challenge-android` are indexed; use the graph first for structural lookups before grepping, to limit token use, per the owner's instruction |
 
 **Start here (Codex or Claude)**
 
@@ -157,6 +156,29 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   machine); that check passed in every other run, including this final one run alone.
 
 ## Log (newest first)
+
+### 2026-12-11 — Claude Code (this session) — repos re-attached, both indexed, stale status corrected
+- Owner's request: attach `dehini31/dehini-com` and the new `dehini31/impact-challenge-android` (the Android app,
+  previously developed here as a local, remote-less checkout and handed over as a git bundle, is now its own
+  repository), finalise the Codebase Memory MCP / RTK setup, index both projects, correct outdated HANDOFF.md
+  entries about the server deployment and the Android transfer, and prepare both repos for **Between Us**, model
+  questions, admin and notifications work ahead of Android **2.2.0**.
+- Attached `dehini31/dehini-com` (already present) and cloned `dehini31/impact-challenge-android` fresh to
+  `/home/user/impact-challenge-android` (HEAD `5d75173`, branch `main`); registered both repo roots.
+- Indexed both with Codebase Memory MCP: `home-user-dehini-com` (already indexed, 7,740 nodes / 31,503 edges,
+  `status: ready`, watched) and newly indexed `home-user-impact-challenge-android` (161 files, 2,168 nodes,
+  11,988 edges, `status: indexed`).
+- Found this file's « Current state » table stale: it still read as if `claude/trusting-keller-rynk1j` (Studioma
+  M8 Onboarding) were the active, unmerged branch, when **PR #96** (`774ac1a`, 2026-12-02) merged it long ago —
+  confirmed `774ac1a` is an ancestor of the current `main` tip `cc7479f`. Rewrote the table to the true current
+  state. **Not fixed in this pass**: `docs/studioma-evolution.md` § 12 and `docs/ROADMAP.md` still say M8 is "done,
+  not merged" — left alone per the owner's "no unnecessary rewrite" instruction; flag for whoever next touches the
+  Studioma evolution docs.
+- Updated `impact-challenge-android/HANDOFF.md` and `docs/HANDOFF.md`: removed the "repository to be created from
+  a bundle" and "server branch not merged" language (both are now done — the repo exists on GitHub, and the
+  server branch is `main` `0755764`/`cc7479f`, live).
+- No application code touched. Nothing pushed yet as of writing this entry (see the end of this session's work
+  for the actual push outcome before relying on it elsewhere).
 
 ### 2026-12-11 — Claude Code — Impact 2.1.0 merged and live (pull request #99)
 - The owner merged pull request #99 at 08:47:48 UTC (merge commit `0755764`; code head `02e3f2f` + two doc commits).
