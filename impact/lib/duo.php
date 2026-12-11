@@ -193,10 +193,28 @@ function duo_my(PDO $pdo, int $uid): void
 
 /* ---------------------------------------------------------------------- invitations */
 
+/** Une session « invited » sans invitation interne/externe encore valable (révoquée, refusée, ou
+ * simplement expirée faute d'action) redevient « draft » : l'hôte doit toujours pouvoir réinviter sans
+ * être bloqué indéfiniment par une invitation morte. Appelée avant chaque nouvelle invitation et après
+ * toute action qui peut faire disparaître la dernière invitation en attente (revoke, decline). */
+function duo_release_if_no_pending_invite(PDO $pdo, int $sessionId): void
+{
+    $s = $pdo->prepare("SELECT 1 FROM duo_sessions WHERE id = ? AND status = 'invited'");
+    $s->execute([$sessionId]);
+    if (!$s->fetchColumn()) return;
+    $s = $pdo->prepare("SELECT 1 FROM duo_invites WHERE session_id = ? AND status = 'pending' AND expires_at > ?");
+    $s->execute([$sessionId, time()]);
+    if (!$s->fetchColumn()) {
+        $pdo->prepare("UPDATE duo_sessions SET status = 'draft', updated = ? WHERE id = ?")->execute([time(), $sessionId]);
+    }
+}
+
 function duo_invite_internal(PDO $pdo, int $uid, array $b): void
 {
     $session = duo_find($pdo, $b['session'] ?? 0);
     if ((int) $session['host_uid'] !== $uid) fail('auth', 403);
+    duo_release_if_no_pending_invite($pdo, (int) $session['id']);
+    $session = duo_find($pdo, $session['id']);
     if ($session['status'] !== 'draft') fail('invalid', 400);
     $target = (int) ($b['target_uid'] ?? 0);
     if (!$target || $target === $uid) duo_fail_fields(['target_uid' => 'Destinataire invalide.']);
@@ -218,6 +236,8 @@ function duo_invite_external(PDO $pdo, int $uid, array $b): void
 {
     $session = duo_find($pdo, $b['session'] ?? 0);
     if ((int) $session['host_uid'] !== $uid) fail('auth', 403);
+    duo_release_if_no_pending_invite($pdo, (int) $session['id']);
+    $session = duo_find($pdo, $session['id']);
     if ($session['status'] !== 'draft') fail('invalid', 400);
 
     $raw = token(20);
@@ -238,6 +258,7 @@ function duo_invite_revoke(PDO $pdo, int $uid, array $b): void
     if (!$inv) fail('not_found', 404);
     if ((int) $inv['host_uid'] !== $uid) fail('auth', 403);
     $pdo->prepare("UPDATE duo_invites SET status = 'revoked' WHERE id = ? AND status = 'pending'")->execute([$id]);
+    duo_release_if_no_pending_invite($pdo, (int) $inv['session_id']);
     ok();
 }
 
@@ -316,6 +337,7 @@ function duo_decline(PDO $pdo, int $uid, array $b): void
     }
     if (!$inv) fail('not_found', 404);
     $pdo->prepare("UPDATE duo_invites SET status = 'declined', used_at = ? WHERE id = ?")->execute([time(), $inv['id']]);
+    duo_release_if_no_pending_invite($pdo, (int) $inv['session_id']);
     ok();
 }
 
@@ -451,9 +473,22 @@ function duo_state_action(PDO $pdo, int $uid): void
     $s->execute([$sessionId, $uid]);
     foreach ($s->fetchAll(PDO::FETCH_COLUMN) as $ord) $questions[] = duo_question_for($pdo, $sessionId, (int) $ord, $lang, $uid, $partnerUid);
 
-    $completed = $partnerUid > 0 && $nextOrd === 0;
-    if ($completed && $session['status'] !== 'completed') {
-        $pdo->prepare("UPDATE duo_sessions SET status = 'completed', ended_at = ?, updated = ? WHERE id = ?")->execute([time(), time(), $sessionId]);
+    // Jamais « completed » tant qu'un des deux n'a pas fini : sinon la première personne à finir ses 5
+    // questions bloquerait l'autre (duo_answer refuse toute réponse hors du statut in_progress).
+    if ($partnerUid > 0 && $nextOrd === 0 && $session['status'] !== 'completed') {
+        // $total lié en PDO::PARAM_INT : SQLite compare un entier et un texte par type (le numérique est
+        // toujours « avant » le texte, quelle que soit sa valeur), donc un paramètre texte ici ferait
+        // toujours échouer HAVING COUNT(...) >= $total — comparer deux entiers l'exige.
+        $s = $pdo->prepare('SELECT uid FROM duo_answers WHERE session_id = ? AND locked = 1 AND uid IN (?, ?) AND ord IN (SELECT ord FROM duo_questions WHERE session_id = ?) GROUP BY uid HAVING COUNT(DISTINCT ord) >= ?');
+        $s->bindValue(1, $sessionId, PDO::PARAM_INT);
+        $s->bindValue(2, $uid, PDO::PARAM_INT);
+        $s->bindValue(3, $partnerUid, PDO::PARAM_INT);
+        $s->bindValue(4, $sessionId, PDO::PARAM_INT);
+        $s->bindValue(5, $total, PDO::PARAM_INT);
+        $s->execute();
+        if (count($s->fetchAll()) >= 2) {
+            $pdo->prepare("UPDATE duo_sessions SET status = 'completed', ended_at = ?, updated = ? WHERE id = ?")->execute([time(), time(), $sessionId]);
+        }
     }
     ok(['session' => duo_session_public($pdo, $sessionId, $uid), 'questions' => $questions, 'total' => $total]);
 }
@@ -465,10 +500,11 @@ function duo_answer(PDO $pdo, int $uid, array $b): void
     $role = duo_require_participant($pdo, $sessionId, $uid);
     if (!in_array($session['status'], ['in_progress'], true)) fail('invalid', 400);
     $ord = (int) ($b['ord'] ?? 0);
-    $s = $pdo->prepare('SELECT t.type FROM duo_questions q JOIN lib_templates t ON t.id = q.template_id WHERE q.session_id = ? AND q.ord = ?');
+    $s = $pdo->prepare('SELECT t.type, q.version_id FROM duo_questions q JOIN lib_templates t ON t.id = q.template_id WHERE q.session_id = ? AND q.ord = ?');
     $s->execute([$sessionId, $ord]);
-    $type = $s->fetchColumn();
-    if ($type === false) fail('not_found', 404);
+    $q = $s->fetch();
+    if (!$q) fail('not_found', 404);
+    $type = $q['type'];
 
     // K : A répond pour elle-même (« answer »), B devine (« guess »). Les autres expériences : chacun
     // répond pour lui-même (« answer »). Jamais l'inverse : une tentative de deviner alors qu'on est A
@@ -480,9 +516,17 @@ function duo_answer(PDO $pdo, int $uid, array $b): void
     if (!in_array($share, ['private', 'shared'], true)) $share = 'shared';
     $optionKey = (string) ($b['option_key'] ?? '');
     $text = str_clean((string) ($b['text'] ?? ''), 2000);
-    if ($type === 'single_choice' && $optionKey === '') duo_fail_fields(['option_key' => 'Choix requis.']);
-    if ($type !== 'single_choice' && $optionKey !== '') $optionKey = '';
-    if (($type === 'open' || $type === 'impact') && $text === '') duo_fail_fields(['text' => 'Réponse requise (ou utilise duo_skip).']);
+    // single_choice : choix obligatoire. impact : catégorie obligatoire (positive/négative/neutre/mixte,
+    // § 2), texte toujours optionnel. open : texte obligatoire, pas de choix.
+    $needsOption = in_array($type, ['single_choice', 'impact'], true);
+    if ($needsOption && $optionKey === '') duo_fail_fields(['option_key' => 'Choix requis.']);
+    if (!$needsOption) $optionKey = '';
+    if ($needsOption) {
+        $ok = $pdo->prepare('SELECT 1 FROM lib_options WHERE version_id = ? AND option_key = ?');
+        $ok->execute([(int) $q['version_id'], $optionKey]);
+        if (!$ok->fetchColumn()) duo_fail_fields(['option_key' => 'Choix inconnu pour cette question.']);
+    }
+    if ($type === 'open' && $text === '') duo_fail_fields(['text' => 'Réponse requise (ou utilise duo_skip).']);
 
     $now = time();
     $s = $pdo->prepare('SELECT locked FROM duo_answers WHERE session_id = ? AND ord = ? AND uid = ? AND kind = ?');

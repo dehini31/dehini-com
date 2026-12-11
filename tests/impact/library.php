@@ -50,7 +50,7 @@ check((int) $db->query('PRAGMA user_version')->fetchColumn() >= 9, 'migration : 
 $counts = [
     'lib_templates'  => 150,
     'lib_versions'   => 150,
-    'lib_options'    => 460,
+    'lib_options'    => 536, // 460 (K/C/G) + 76 : les 19 modèles "impact" partagent le catalogue impactOptions (4 chacun)
     'lib_packs'      => 25,
     'lib_pack_items' => 225,
 ];
@@ -75,6 +75,13 @@ foreach (['K' => 4, 'C' => 4, 'G' => 6] as $prefix => $n) {
     ")->fetchColumn();
     check($bad === 0, "import : tous les modèles $prefix ont $n options");
 }
+// Les modèles « impact » (préfixe I, 19 des 20 — le 20e est en texte libre) partagent le catalogue
+// impactOptions : 4 options chacun (positive/négative/neutre/mixte), jamais répétées par question.
+$badImpact = (int) $db->query("
+    SELECT COUNT(*) FROM lib_templates t WHERE t.type = 'impact'
+    AND (SELECT COUNT(*) FROM lib_options o JOIN lib_versions v ON v.id = o.version_id WHERE v.template_id = t.id) != 4
+")->fetchColumn();
+check($badImpact === 0, 'import : tous les modèles de type impact ont les 4 catégories (positive/négative/neutre/mixte)');
 $badPacks = (int) $db->query('
     SELECT COUNT(*) FROM lib_packs p WHERE p.size != (SELECT COUNT(*) FROM lib_pack_items WHERE pack_id = p.id)
 ')->fetchColumn();

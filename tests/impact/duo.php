@@ -259,6 +259,95 @@ check($r['code'] === 200, 'duo_cancel : l’invitée peut annuler la session');
 $r = req($A, 'duo_answer', ['session' => $sidExt, 'ord' => $ordC, 'option_key' => $optC]);
 check($r['code'] === 400, '… une session annulée refuse toute nouvelle réponse');
 
+/* ------------------------------------------------- achèvement asynchrone : ne bloque pas le plus lent */
+
+$pack5 = packId('do_you_remember-5');
+$r = req($A, 'duo_create', ['mode' => 'do_you_remember', 'play_mode' => 'async', 'pack_id' => $pack5]);
+$sidAsync = $r['session']['id'];
+$r = req($A, 'duo_invite_internal', ['session' => $sidAsync, 'target_uid' => $B['id']]);
+$r = req($B, 'duo_accept', ['invite_id' => $r['invite_id']]);
+for ($i = 0; $i < 5; $i++) {
+    $r = req($A, 'duo_state', null, ['session' => $sidAsync]);
+    $o = $r['questions'][0]['ord'];
+    req($A, 'duo_skip', ['session' => $sidAsync, 'ord' => $o]);
+}
+$r = req($A, 'duo_state', null, ['session' => $sidAsync]);
+check(($r['session']['status'] ?? '') !== 'completed', 'async : Amina finit ses 5 questions avant Yacine — session pas encore complétée pour autant');
+$r = req($B, 'duo_state', null, ['session' => $sidAsync]);
+check(($r['questions'][0]['ord'] ?? 0) === 1, 'async : Yacine, parti après, peut toujours répondre au rang 1');
+$r = req($B, 'duo_answer', ['session' => $sidAsync, 'ord' => 1, 'text' => 'Je me souviens.']);
+check($r['code'] === 200, '… et sa réponse est acceptée (la session ne s’est pas refermée sous elle)');
+for ($i = 0; $i < 4; $i++) {
+    $r = req($B, 'duo_state', null, ['session' => $sidAsync]);
+    $o = $r['questions'][0]['ord'];
+    req($B, 'duo_skip', ['session' => $sidAsync, 'ord' => $o]);
+}
+$r = req($B, 'duo_state', null, ['session' => $sidAsync]);
+check(($r['session']['status'] ?? '') === 'completed', 'async : une fois les deux côtés terminés, la session passe bien à completed');
+
+/* ----------------------------------------------- invitation : révocation puis réinvitation, expiration */
+
+$r = req($A, 'duo_create', ['mode' => 'do_you_remember', 'play_mode' => 'async', 'pack_id' => $pack5]);
+$sidReinvite = $r['session']['id'];
+$r = req($A, 'duo_invite_internal', ['session' => $sidReinvite, 'target_uid' => $B['id']]);
+req($A, 'duo_invite_revoke', ['invite_id' => $r['invite_id']]);
+$r = req($A, 'duo_invite_internal', ['session' => $sidReinvite, 'target_uid' => $C['id']]);
+check($r['code'] === 200, 'invite_revoke : la session redevient draft, Amina peut inviter quelqu’un d’autre juste après');
+
+$r = req($A, 'duo_create', ['mode' => 'do_you_remember', 'play_mode' => 'async', 'pack_id' => $pack5]);
+$sidExpire = $r['session']['id'];
+$r = req($A, 'duo_invite_external', ['session' => $sidExpire]);
+$tokExpired = $r['token'];
+$db->prepare("UPDATE duo_invites SET expires_at = ? WHERE session_id = ? AND kind = 'external'")->execute([time() - 10, $sidExpire]);
+$r = req(null, 'duo_invite_peek', null, ['token' => $tokExpired]);
+check($r['code'] === 404, 'invitation expirée : peek refusé');
+$r = req(null, 'duo_guest_join', ['token' => $tokExpired, 'pseudonym' => 'Trop tard', 'birth_date' => '2000-01-01', 'terms' => true]);
+check($r['code'] === 404, 'invitation expirée : guest_join refusé');
+$r = req($A, 'duo_invite_internal', ['session' => $sidExpire, 'target_uid' => $B['id']]);
+check($r['code'] === 200, 'invitation expirée : la session redevient draft dès la prochaine invitation (pas bloquée indéfiniment)');
+
+/* --------------------------------------------------------------- option_key validé contre lib_options */
+
+$r = req($A, 'duo_create', ['mode' => 'what_connects_us', 'play_mode' => 'direct', 'pack_id' => $cPack]);
+$sidBad = $r['session']['id'];
+$r = req($A, 'duo_invite_internal', ['session' => $sidBad, 'target_uid' => $B['id']]);
+req($B, 'duo_accept', ['invite_id' => $r['invite_id']]);
+$r = req($A, 'duo_answer', ['session' => $sidBad, 'ord' => 1, 'option_key' => 'ne-existe-pas']);
+check($r['code'] === 400 && isset($r['fields']['option_key']), 'duo_answer : option_key inconnu de la question refusé');
+
+/* --------------------------------------------- mode « notre impact l'un sur l'autre » (catégorie + texte) */
+
+$iPack = packId('our_impact_on_each_other-5');
+$r = req($A, 'duo_create', ['mode' => 'our_impact_on_each_other', 'play_mode' => 'direct', 'pack_id' => $iPack]);
+$sidImpact = $r['session']['id'];
+$r = req($A, 'duo_invite_internal', ['session' => $sidImpact, 'target_uid' => $B['id']]);
+req($B, 'duo_accept', ['invite_id' => $r['invite_id']]);
+$r = req($A, 'duo_state', null, ['session' => $sidImpact]);
+check(count($r['questions'][0]['options'] ?? []) === 4, "mode impact : catégorie positive/négative/neutre/mixte résolue (4 options), pas de texte libre par question");
+$catKey = $r['questions'][0]['options'][0]['id'] ?? '';
+$r = req($A, 'duo_answer', ['session' => $sidImpact, 'ord' => 1]);
+check($r['code'] === 400 && isset($r['fields']['option_key']), 'mode impact : catégorie obligatoire, refusé sans option_key');
+$r = req($A, 'duo_answer', ['session' => $sidImpact, 'ord' => 1, 'option_key' => $catKey]);
+check($r['code'] === 200 && ($r['question']['mine'][0]['option_key'] ?? '') === $catKey, 'mode impact : catégorie seule acceptée, texte facultatif');
+$r = req($B, 'duo_answer', ['session' => $sidImpact, 'ord' => 1, 'option_key' => $catKey, 'text' => 'Et un mot en plus.']);
+check($r['code'] === 200 && ($r['question']['mine'][0]['text'] ?? '') === 'Et un mot en plus.', 'mode impact : catégorie + texte optionnel acceptés ensemble');
+
+/* ------------------------------------------------- préservation des versions historiques (par session) */
+
+$tplRow = $db->query("SELECT template_id, version_id FROM duo_questions WHERE session_id = $sid AND ord = $ord1")->fetch();
+$origText = $db->prepare('SELECT text_fr FROM lib_versions WHERE id = ?');
+$origText->execute([$tplRow['version_id']]);
+$origTextFr = $origText->fetchColumn();
+$now = time();
+// $tplRow['template_id'] peut déjà avoir une v2 (le test de library.php en ajoute une sur K01, même base).
+$nextVersion = 1 + (int) $db->query("SELECT MAX(version) FROM lib_versions WHERE template_id = {$tplRow['template_id']}")->fetchColumn();
+$db->prepare('INSERT INTO lib_versions (template_id, version, origin, text_fr, text_ar, text_en, created) VALUES (?, ?, \'admin\', ?, ?, ?, ?)')
+    ->execute([$tplRow['template_id'], $nextVersion, 'Texte modifié par un·e admin après coup', 'نص معدّل', 'Admin-edited text', $now]);
+$r = req($A, 'duo_state', null, ['session' => $sid]);
+$after = null;
+foreach ($r['questions'] as $q) if ($q['ord'] === $ord1) $after = $q;
+check($after !== null && $after['text'] === $origTextFr, 'préservation des versions : une session déjà créée garde le texte figé à sa version d’origine, même après l’ajout d’une v2 admin');
+
 if ($pid2) { shell_exec("kill $pid2 2>/dev/null"); }
 
 echo "\n$pass vérifications réussies, " . count($failed) . " en échec\n";

@@ -1073,8 +1073,12 @@ function impact_seed_library(PDO $pdo): array
         $versionId = (int) $pdo->lastInsertId();
         $stats['versions']++;
 
+        // « impact » (catégorie positive/négative/neutre/mixte, § 2) : les options sont un catalogue
+        // partagé par toutes les questions de ce type (impactOptions), jamais répétées par question.
+        $opts = (array) ($q['options'] ?? []);
+        if ((string) $q['type'] === 'impact' && !$opts) $opts = (array) ($data['impactOptions'] ?? []);
         $ord = 0;
-        foreach ((array) ($q['options'] ?? []) as $opt) {
+        foreach ($opts as $opt) {
             $ot = (array) $opt['text'];
             $insOption->execute([$versionId, (string) $opt['id'], $ord++, (string) ($ot['fr'] ?? ''), (string) ($ot['ar'] ?? ''), (string) ($ot['en'] ?? '')]);
             $stats['options']++;
