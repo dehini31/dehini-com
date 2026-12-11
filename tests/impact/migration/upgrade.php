@@ -6,7 +6,7 @@ $before = json_decode(file_get_contents($SNAP), true);
 $r = req($API, null, 'config');
 check(($r['code'] ?? 0) === 200, 'premier appel v8 ' . $r['raw']);
 $db = pdo($DBP);
-check((int) $db->query('PRAGMA user_version')->fetchColumn() === 8, 'user_version = 8');
+check((int) $db->query('PRAGMA user_version')->fetchColumn() === 9, 'user_version = 9');
 check($db->query('PRAGMA integrity_check')->fetchColumn() === 'ok', 'integrity_check');
 check(count($db->query('PRAGMA foreign_key_check')->fetchAll()) === 0, 'foreign_key_check vide');
 $after = snapshot($db, ['rate', 'sessions', 'meta']);
@@ -39,5 +39,5 @@ check($db->query('PRAGMA integrity_check')->fetchColumn() === 'ok', 'integrity_c
 check(count($db->query('PRAGMA foreign_key_check')->fetchAll()) === 0, 'foreign_key_check après usage');
 // Migration idempotente : un second passage ne change rien.
 $r = req($API, null, 'config');
-check((int) $db->query('PRAGMA user_version')->fetchColumn() === 8, 'second passage : toujours v8');
+check((int) $db->query('PRAGMA user_version')->fetchColumn() === 9, 'second passage : toujours v9');
 done('Migration v7 → v8');

@@ -1,0 +1,5553 @@
+{
+  "source": "https://github.com/dehini31/impact-challenge-android/issues/2",
+  "schemaVersion": 1,
+  "release": "2.2.0",
+  "status": "editorial_seed_proposal",
+  "notes": "Transcription des 150 modèles. Ajouter les métadonnées métier, packs, contraintes d'âge et validation selon le cahier des charges. Aucune bonne réponse préremplie. Les actions skip/consentement ne sont pas des réponses.",
+  "impactOptions": [
+    {
+      "id": "positive",
+      "text": {
+        "ar": "إيجابي",
+        "fr": "Positif",
+        "en": "Positive"
+      }
+    },
+    {
+      "id": "negative",
+      "text": {
+        "ar": "سلبي",
+        "fr": "Négatif",
+        "en": "Negative"
+      }
+    },
+    {
+      "id": "neutral",
+      "text": {
+        "ar": "محايد",
+        "fr": "Neutre",
+        "en": "Neutral"
+      }
+    },
+    {
+      "id": "mixed",
+      "text": {
+        "ar": "مختلط",
+        "fr": "Mitigé",
+        "en": "Mixed"
+      }
+    }
+  ],
+  "questions": [
+    {
+      "id": "K01",
+      "version": 1,
+      "mode": "how_well_do_you_know_me",
+      "type": "single_choice",
+      "text": {
+        "ar": "ما هو الوقت الذي أفضّل فيه إنجاز أعمالي؟",
+        "fr": "À quel moment suis-je le plus productif ?",
+        "en": "When am I most productive?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "الصباح",
+            "fr": "Le matin",
+            "en": "Morning"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "الظهيرة",
+            "fr": "Midi",
+            "en": "Midday"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "المساء",
+            "fr": "Le soir",
+            "en": "Evening"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "الليل",
+            "fr": "La nuit",
+            "en": "Night"
+          }
+        }
+      ]
+    },
+    {
+      "id": "K02",
+      "version": 1,
+      "mode": "how_well_do_you_know_me",
+      "type": "single_choice",
+      "text": {
+        "ar": "كيف أحب أن أقضي يوم عطلة؟",
+        "fr": "Comment est-ce que j'aime passer un jour libre ?",
+        "en": "How do I like to spend a day off?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "في المنزل",
+            "fr": "À la maison",
+            "en": "At home"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "في الطبيعة",
+            "fr": "Dans la nature",
+            "en": "In nature"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "مع الأصدقاء",
+            "fr": "Avec des amis",
+            "en": "With friends"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "في اكتشاف مكان جديد",
+            "fr": "En découvrant un lieu",
+            "en": "Exploring somewhere new"
+          }
+        }
+      ]
+    },
+    {
+      "id": "K03",
+      "version": 1,
+      "mode": "how_well_do_you_know_me",
+      "type": "single_choice",
+      "text": {
+        "ar": "ما الذي يساعدني أكثر على التركيز؟",
+        "fr": "Qu'est-ce qui m'aide le plus à me concentrer ?",
+        "en": "What helps me focus most?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "الصمت",
+            "fr": "Le silence",
+            "en": "Silence"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "موسيقى هادئة",
+            "fr": "Musique douce",
+            "en": "Soft music"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "قائمة مهام",
+            "fr": "Liste de tâches",
+            "en": "Task list"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "تغيير المكان",
+            "fr": "Changer de lieu",
+            "en": "Change of scenery"
+          }
+        }
+      ]
+    },
+    {
+      "id": "K04",
+      "version": 1,
+      "mode": "how_well_do_you_know_me",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي نوع من الهدايا يفرحني أكثر؟",
+        "fr": "Quel type de cadeau me fait le plus plaisir ?",
+        "en": "What kind of gift makes me happiest?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "شيء عملي",
+            "fr": "Un objet utile",
+            "en": "Something useful"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "شيء مصنوع يدوياً",
+            "fr": "Fait main",
+            "en": "Handmade item"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "تجربة مشتركة",
+            "fr": "Une expérience partagée",
+            "en": "A shared experience"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "رسالة شخصية",
+            "fr": "Une lettre personnelle",
+            "en": "A personal letter"
+          }
+        }
+      ]
+    },
+    {
+      "id": "K05",
+      "version": 1,
+      "mode": "how_well_do_you_know_me",
+      "type": "single_choice",
+      "text": {
+        "ar": "ماذا أختار عادة عندما أحتاج إلى الاسترخاء؟",
+        "fr": "Que choisis-je pour me détendre ?",
+        "en": "What do I usually choose to unwind?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "المشي",
+            "fr": "Une promenade",
+            "en": "A walk"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "القراءة",
+            "fr": "La lecture",
+            "en": "Reading"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "مشاهدة شيء",
+            "fr": "Regarder quelque chose",
+            "en": "Watching something"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "الاستماع للموسيقى",
+            "fr": "Écouter de la musique",
+            "en": "Listening to music"
+          }
+        }
+      ]
+    },
+    {
+      "id": "K06",
+      "version": 1,
+      "mode": "how_well_do_you_know_me",
+      "type": "single_choice",
+      "text": {
+        "ar": "كيف أفضل أن أتعلّم مهارة جديدة؟",
+        "fr": "Comment est-ce que je préfère apprendre une compétence ?",
+        "en": "How do I prefer to learn a skill?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "بالتجربة",
+            "fr": "En pratiquant",
+            "en": "By doing"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "بالفيديو",
+            "fr": "Par vidéo",
+            "en": "By video"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "بالقراءة",
+            "fr": "En lisant",
+            "en": "By reading"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "مع شخص آخر",
+            "fr": "Avec quelqu'un",
+            "en": "With someone"
+          }
+        }
+      ]
+    },
+    {
+      "id": "K07",
+      "version": 1,
+      "mode": "how_well_do_you_know_me",
+      "type": "single_choice",
+      "text": {
+        "ar": "كيف أتعامل عادة مع مهمة صعبة؟",
+        "fr": "Comment est-ce que j'aborde une tâche difficile ?",
+        "en": "How do I usually tackle a difficult task?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "أقسّمها",
+            "fr": "Je la découpe",
+            "en": "Break it down"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "أبحث أولاً",
+            "fr": "Je me renseigne",
+            "en": "Research first"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "أطلب رأياً",
+            "fr": "Je demande un avis",
+            "en": "Ask for advice"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "أبدأ مباشرة",
+            "fr": "Je commence directement",
+            "en": "Start right away"
+          }
+        }
+      ]
+    },
+    {
+      "id": "K08",
+      "version": 1,
+      "mode": "how_well_do_you_know_me",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي فصل من السنة أستمتع به أكثر؟",
+        "fr": "Quelle saison est-ce que j'apprécie le plus ?",
+        "en": "Which season do I enjoy most?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "الربيع",
+            "fr": "Printemps",
+            "en": "Spring"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "الصيف",
+            "fr": "Été",
+            "en": "Summer"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "الخريف",
+            "fr": "Automne",
+            "en": "Autumn"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "الشتاء",
+            "fr": "Hiver",
+            "en": "Winter"
+          }
+        }
+      ]
+    },
+    {
+      "id": "K09",
+      "version": 1,
+      "mode": "how_well_do_you_know_me",
+      "type": "single_choice",
+      "text": {
+        "ar": "ما نوع الأماكن التي أحب زيارتها؟",
+        "fr": "Quel type de lieu est-ce que j'aime visiter ?",
+        "en": "What kind of place do I like visiting?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "متحف",
+            "fr": "Un musée",
+            "en": "A museum"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "شاطئ",
+            "fr": "Une plage",
+            "en": "A beach"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "مدينة قديمة",
+            "fr": "Une vieille ville",
+            "en": "An old town"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "حديقة",
+            "fr": "Un jardin",
+            "en": "A garden"
+          }
+        }
+      ]
+    },
+    {
+      "id": "K10",
+      "version": 1,
+      "mode": "how_well_do_you_know_me",
+      "type": "single_choice",
+      "text": {
+        "ar": "كيف أفضّل الاحتفال بإنجاز صغير؟",
+        "fr": "Comment est-ce que je préfère fêter un petit succès ?",
+        "en": "How do I prefer to celebrate a small win?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "وجبة جميلة",
+            "fr": "Un bon repas",
+            "en": "A nice meal"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "إخبار شخص قريب",
+            "fr": "En parler à un proche",
+            "en": "Tell someone close"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "وقت لنفسي",
+            "fr": "Du temps pour moi",
+            "en": "Time to myself"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "مواصلة التحدي",
+            "fr": "Continuer le défi",
+            "en": "Keep going"
+          }
+        }
+      ]
+    },
+    {
+      "id": "K11",
+      "version": 1,
+      "mode": "how_well_do_you_know_me",
+      "type": "single_choice",
+      "text": {
+        "ar": "ما الذي أقدّره أكثر في محادثة؟",
+        "fr": "Qu'est-ce que j'apprécie le plus dans une conversation ?",
+        "en": "What do I value most in a conversation?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "الإنصات",
+            "fr": "L'écoute",
+            "en": "Listening"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "الفكاهة",
+            "fr": "L'humour",
+            "en": "Humor"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "الأفكار الجديدة",
+            "fr": "Les idées nouvelles",
+            "en": "New ideas"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "الصراحة باحترام",
+            "fr": "La franchise respectueuse",
+            "en": "Respectful honesty"
+          }
+        }
+      ]
+    },
+    {
+      "id": "K12",
+      "version": 1,
+      "mode": "how_well_do_you_know_me",
+      "type": "single_choice",
+      "text": {
+        "ar": "ما نوع الصور الذي أميل إلى التقاطه؟",
+        "fr": "Quel genre de photos ai-je tendance à prendre ?",
+        "en": "What kind of photos do I tend to take?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "المناظر",
+            "fr": "Paysages",
+            "en": "Landscapes"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "الأشخاص",
+            "fr": "Portraits",
+            "en": "People"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "التفاصيل اليومية",
+            "fr": "Détails du quotidien",
+            "en": "Everyday details"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "الهندسة",
+            "fr": "Architecture",
+            "en": "Architecture"
+          }
+        }
+      ]
+    },
+    {
+      "id": "K13",
+      "version": 1,
+      "mode": "how_well_do_you_know_me",
+      "type": "single_choice",
+      "text": {
+        "ar": "كيف أفضل تنظيم رحلتي؟",
+        "fr": "Comment est-ce que je préfère organiser un voyage ?",
+        "en": "How do I prefer to plan a trip?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "خطة دقيقة",
+            "fr": "Plan détaillé",
+            "en": "Detailed plan"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "خطة مرنة",
+            "fr": "Plan flexible",
+            "en": "Flexible plan"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "اختيار في اللحظة",
+            "fr": "Au dernier moment",
+            "en": "Decide on the spot"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "مع شخص يخطط",
+            "fr": "Avec quelqu'un qui organise",
+            "en": "With a planner"
+          }
+        }
+      ]
+    },
+    {
+      "id": "K14",
+      "version": 1,
+      "mode": "how_well_do_you_know_me",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي شيء أنسى أخذه معي أكثر؟",
+        "fr": "Qu'est-ce que j'oublie le plus souvent d'emporter ?",
+        "en": "What am I most likely to forget to take?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "الشاحن",
+            "fr": "Chargeur",
+            "en": "Charger"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "المفاتيح",
+            "fr": "Clés",
+            "en": "Keys"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "قارورة الماء",
+            "fr": "Bouteille d'eau",
+            "en": "Water bottle"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "لا شيء عادة",
+            "fr": "Rien en général",
+            "en": "Usually nothing"
+          }
+        }
+      ]
+    },
+    {
+      "id": "K15",
+      "version": 1,
+      "mode": "how_well_do_you_know_me",
+      "type": "single_choice",
+      "text": {
+        "ar": "ما الذي يشجعني على البدء في مشروع؟",
+        "fr": "Qu'est-ce qui me motive à commencer un projet ?",
+        "en": "What motivates me to start a project?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "فكرة جديدة",
+            "fr": "Une idée nouvelle",
+            "en": "A new idea"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "هدف واضح",
+            "fr": "Un objectif clair",
+            "en": "A clear goal"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "مساندة شخص",
+            "fr": "Un soutien",
+            "en": "Someone's support"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "حب التحدي",
+            "fr": "Le défi",
+            "en": "The challenge"
+          }
+        }
+      ]
+    },
+    {
+      "id": "K16",
+      "version": 1,
+      "mode": "how_well_do_you_know_me",
+      "type": "single_choice",
+      "text": {
+        "ar": "ما نوع القصص الذي يجذبني؟",
+        "fr": "Quel type d'histoire m'attire ?",
+        "en": "What kind of story draws me in?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "المغامرة",
+            "fr": "Aventure",
+            "en": "Adventure"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "الفكاهة",
+            "fr": "Comédie",
+            "en": "Comedy"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "الحياة الواقعية",
+            "fr": "Vie réelle",
+            "en": "Real life"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "الغموض",
+            "fr": "Mystère",
+            "en": "Mystery"
+          }
+        }
+      ]
+    },
+    {
+      "id": "K17",
+      "version": 1,
+      "mode": "how_well_do_you_know_me",
+      "type": "single_choice",
+      "text": {
+        "ar": "ما الطريقة التي أفضّلها لتلقي خبر جيد؟",
+        "fr": "Comment est-ce que je préfère recevoir une bonne nouvelle ?",
+        "en": "How do I prefer to receive good news?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "مكالمة",
+            "fr": "Appel",
+            "en": "Call"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "رسالة",
+            "fr": "Message",
+            "en": "Message"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "وجهاً لوجه",
+            "fr": "En face à face",
+            "en": "In person"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "مفاجأة",
+            "fr": "Surprise",
+            "en": "Surprise"
+          }
+        }
+      ]
+    },
+    {
+      "id": "K18",
+      "version": 1,
+      "mode": "how_well_do_you_know_me",
+      "type": "single_choice",
+      "text": {
+        "ar": "ما الذي أفعله أولاً عند دخول مكان جديد؟",
+        "fr": "Que fais-je d'abord dans un lieu nouveau ?",
+        "en": "What do I do first in a new place?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "ألاحظ المكان",
+            "fr": "J'observe",
+            "en": "Look around"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "أبحث عن مكان للجلوس",
+            "fr": "Je cherche où m'asseoir",
+            "en": "Find a seat"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "أتحدث مع شخص",
+            "fr": "Je parle à quelqu'un",
+            "en": "Talk to someone"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "ألتقط صورة",
+            "fr": "Je prends une photo",
+            "en": "Take a picture"
+          }
+        }
+      ]
+    },
+    {
+      "id": "K19",
+      "version": 1,
+      "mode": "how_well_do_you_know_me",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي نوع من المواعيد أفضّل؟",
+        "fr": "Quel type de rendez-vous est-ce que je préfère ?",
+        "en": "What kind of get-together do I prefer?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "فطور",
+            "fr": "Petit-déjeuner",
+            "en": "Breakfast"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "قهوة",
+            "fr": "Café",
+            "en": "Coffee"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "نزهة",
+            "fr": "Balade",
+            "en": "Walk"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "عشاء",
+            "fr": "Dîner",
+            "en": "Dinner"
+          }
+        }
+      ]
+    },
+    {
+      "id": "K20",
+      "version": 1,
+      "mode": "how_well_do_you_know_me",
+      "type": "single_choice",
+      "text": {
+        "ar": "ما الذي أحب الاحتفاظ به من رحلة؟",
+        "fr": "Qu'est-ce que j'aime garder d'un voyage ?",
+        "en": "What do I like keeping from a trip?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "صور",
+            "fr": "Des photos",
+            "en": "Photos"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "تذكار",
+            "fr": "Un souvenir",
+            "en": "A souvenir"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "ملاحظات",
+            "fr": "Des notes",
+            "en": "Notes"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "الذكريات فقط",
+            "fr": "Les souvenirs en tête",
+            "en": "Just memories"
+          }
+        }
+      ]
+    },
+    {
+      "id": "C01",
+      "version": 1,
+      "mode": "what_connects_us",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي طريقة تفضلها لقضاء وقت مع شخص قريب؟",
+        "fr": "Comment préfères-tu passer du temps avec un proche ?",
+        "en": "How do you prefer to spend time with someone close?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "حديث هادئ",
+            "fr": "Discussion calme",
+            "en": "Quiet conversation"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "نشاط مشترك",
+            "fr": "Activité commune",
+            "en": "Shared activity"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "وجبة",
+            "fr": "Repas",
+            "en": "Meal"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "نزهة",
+            "fr": "Promenade",
+            "en": "Walk"
+          }
+        }
+      ]
+    },
+    {
+      "id": "C02",
+      "version": 1,
+      "mode": "what_connects_us",
+      "type": "single_choice",
+      "text": {
+        "ar": "ما القيمة التي تقدّرها أكثر في علاقة إنسانية؟",
+        "fr": "Quelle valeur privilégies-tu dans une relation ?",
+        "en": "Which value matters most to you in a relationship?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "الثقة",
+            "fr": "Confiance",
+            "en": "Trust"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "الاحترام",
+            "fr": "Respect",
+            "en": "Respect"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "الوفاء",
+            "fr": "Fidélité",
+            "en": "Loyalty"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "الحرية",
+            "fr": "Liberté",
+            "en": "Freedom"
+          }
+        }
+      ]
+    },
+    {
+      "id": "C03",
+      "version": 1,
+      "mode": "what_connects_us",
+      "type": "single_choice",
+      "text": {
+        "ar": "كيف تفضّل التعامل مع اختلاف الرأي؟",
+        "fr": "Comment préfères-tu aborder un désaccord ?",
+        "en": "How do you prefer to handle disagreement?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "نناقش بهدوء",
+            "fr": "Discuter calmement",
+            "en": "Talk calmly"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "نأخذ وقتاً",
+            "fr": "Prendre du temps",
+            "en": "Take time"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "نكتب أفكارنا",
+            "fr": "Écrire nos idées",
+            "en": "Write our thoughts"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "نبحث عن حل وسط",
+            "fr": "Chercher un compromis",
+            "en": "Find compromise"
+          }
+        }
+      ]
+    },
+    {
+      "id": "C04",
+      "version": 1,
+      "mode": "what_connects_us",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي نشاط مشترك ترغب في تجربته؟",
+        "fr": "Quelle activité aimerais-tu essayer ensemble ?",
+        "en": "Which shared activity would you like to try?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "الطبخ",
+            "fr": "Cuisine",
+            "en": "Cooking"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "الرسم",
+            "fr": "Dessin",
+            "en": "Drawing"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "رياضة",
+            "fr": "Sport",
+            "en": "Sport"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "التطوع",
+            "fr": "Bénévolat",
+            "en": "Volunteering"
+          }
+        }
+      ]
+    },
+    {
+      "id": "C05",
+      "version": 1,
+      "mode": "what_connects_us",
+      "type": "single_choice",
+      "text": {
+        "ar": "كيف تفضّل التواصل عندما تكون بعيداً؟",
+        "fr": "Comment préfères-tu garder le contact à distance ?",
+        "en": "How do you prefer to keep in touch from afar?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "رسائل قصيرة",
+            "fr": "Messages courts",
+            "en": "Short texts"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "مكالمات",
+            "fr": "Appels",
+            "en": "Calls"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "رسائل صوتية",
+            "fr": "Vocaux",
+            "en": "Voice notes"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "محادثات متباعدة طويلة",
+            "fr": "Longues discussions espacées",
+            "en": "Occasional long chats"
+          }
+        }
+      ]
+    },
+    {
+      "id": "C06",
+      "version": 1,
+      "mode": "what_connects_us",
+      "type": "single_choice",
+      "text": {
+        "ar": "ما الذي يجعل يوماً عادياً جميلاً؟",
+        "fr": "Qu'est-ce qui embellit une journée ordinaire ?",
+        "en": "What makes an ordinary day special?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "الهدوء",
+            "fr": "Le calme",
+            "en": "Calm"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "ضحكة",
+            "fr": "Un rire",
+            "en": "Laughter"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "إنجاز صغير",
+            "fr": "Petite réussite",
+            "en": "A small win"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "لحظة مشتركة",
+            "fr": "Moment partagé",
+            "en": "A shared moment"
+          }
+        }
+      ]
+    },
+    {
+      "id": "C07",
+      "version": 1,
+      "mode": "what_connects_us",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي هدف مشترك يلهمك أكثر؟",
+        "fr": "Quel objectif commun t'inspire le plus ?",
+        "en": "Which shared goal inspires you most?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "التعلم",
+            "fr": "Apprendre",
+            "en": "Learning"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "الصحة والعادات",
+            "fr": "Bonnes habitudes",
+            "en": "Healthy habits"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "اكتشاف أماكن",
+            "fr": "Découvrir des lieux",
+            "en": "Exploring places"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "مساعدة الآخرين",
+            "fr": "Aider autrui",
+            "en": "Helping others"
+          }
+        }
+      ]
+    },
+    {
+      "id": "C08",
+      "version": 1,
+      "mode": "what_connects_us",
+      "type": "single_choice",
+      "text": {
+        "ar": "كيف تفضّل تقديم الدعم؟",
+        "fr": "Comment préfères-tu apporter ton soutien ?",
+        "en": "How do you prefer to offer support?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "الإنصات",
+            "fr": "Écouter",
+            "en": "Listen"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "المساعدة العملية",
+            "fr": "Aider concrètement",
+            "en": "Practical help"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "التشجيع",
+            "fr": "Encourager",
+            "en": "Encourage"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "منح مساحة",
+            "fr": "Laisser de l'espace",
+            "en": "Give space"
+          }
+        }
+      ]
+    },
+    {
+      "id": "C09",
+      "version": 1,
+      "mode": "what_connects_us",
+      "type": "single_choice",
+      "text": {
+        "ar": "ما نوع التقاليد المشتركة الذي تحبه؟",
+        "fr": "Quel rituel commun te plairait ?",
+        "en": "What kind of shared tradition would you enjoy?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "قهوة أسبوعية",
+            "fr": "Café hebdomadaire",
+            "en": "Weekly coffee"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "رسالة صباحية",
+            "fr": "Message du matin",
+            "en": "Morning message"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "نزهة شهرية",
+            "fr": "Sortie mensuelle",
+            "en": "Monthly outing"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "تجربة جديدة كل فترة",
+            "fr": "Essayer une nouveauté",
+            "en": "Try something new"
+          }
+        }
+      ]
+    },
+    {
+      "id": "C10",
+      "version": 1,
+      "mode": "what_connects_us",
+      "type": "single_choice",
+      "text": {
+        "ar": "ما مدى التخطيط الذي تفضّله لنشاط مشترك؟",
+        "fr": "Comment préfères-tu préparer une activité commune ?",
+        "en": "How do you prefer to plan a shared activity?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "كل التفاصيل",
+            "fr": "Tout prévoir",
+            "en": "Plan every detail"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "بعض التفاصيل",
+            "fr": "Quelques détails",
+            "en": "Some details"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "قرار مشترك سريع",
+            "fr": "Décider vite ensemble",
+            "en": "Quick joint decision"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "بشكل عفوي",
+            "fr": "Spontanément",
+            "en": "Spontaneously"
+          }
+        }
+      ]
+    },
+    {
+      "id": "C11",
+      "version": 1,
+      "mode": "what_connects_us",
+      "type": "single_choice",
+      "text": {
+        "ar": "ما نوع المساحة التي تحب مشاركتها؟",
+        "fr": "Quel cadre aimes-tu partager ?",
+        "en": "What kind of setting do you enjoy sharing?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "مكان هادئ",
+            "fr": "Endroit calme",
+            "en": "Quiet place"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "مكان حيوي",
+            "fr": "Endroit animé",
+            "en": "Lively place"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "فضاء مفتوح",
+            "fr": "Plein air",
+            "en": "Outdoors"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "المنزل",
+            "fr": "À la maison",
+            "en": "Home"
+          }
+        }
+      ]
+    },
+    {
+      "id": "C12",
+      "version": 1,
+      "mode": "what_connects_us",
+      "type": "single_choice",
+      "text": {
+        "ar": "كيف تحب توثيق اللحظات المشتركة؟",
+        "fr": "Comment aimes-tu garder une trace des moments partagés ?",
+        "en": "How do you like recording shared moments?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "صور",
+            "fr": "Photos",
+            "en": "Photos"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "كتابة",
+            "fr": "Écriture",
+            "en": "Writing"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "صوت",
+            "fr": "Audio",
+            "en": "Audio"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "بدون توثيق",
+            "fr": "Sans enregistrement",
+            "en": "No recording"
+          }
+        }
+      ]
+    },
+    {
+      "id": "C13",
+      "version": 1,
+      "mode": "what_connects_us",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي وتيرة تفضّلها لتعلم شيء معاً؟",
+        "fr": "Quel rythme préfères-tu pour apprendre ensemble ?",
+        "en": "What pace do you prefer for learning together?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "قليل يومياً",
+            "fr": "Un peu chaque jour",
+            "en": "A little daily"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "مرة أسبوعياً",
+            "fr": "Chaque semaine",
+            "en": "Weekly"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "حسب الوقت",
+            "fr": "Quand on peut",
+            "en": "When we can"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "مشروع قصير",
+            "fr": "Projet court",
+            "en": "Short project"
+          }
+        }
+      ]
+    },
+    {
+      "id": "C14",
+      "version": 1,
+      "mode": "what_connects_us",
+      "type": "single_choice",
+      "text": {
+        "ar": "ما نوع المفاجآت الذي يعجبك؟",
+        "fr": "Quel genre de surprise apprécies-tu ?",
+        "en": "What sort of surprise do you enjoy?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "رسالة لطيفة",
+            "fr": "Un mot gentil",
+            "en": "A kind note"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "دعوة للخروج",
+            "fr": "Une invitation",
+            "en": "An invitation"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "عمل يدوي",
+            "fr": "Fait main",
+            "en": "Handmade gift"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "لا أحب المفاجآت",
+            "fr": "Pas de surprise",
+            "en": "No surprises"
+          }
+        }
+      ]
+    },
+    {
+      "id": "C15",
+      "version": 1,
+      "mode": "what_connects_us",
+      "type": "single_choice",
+      "text": {
+        "ar": "كيف تفضّل أن يتذكرك الآخرون؟",
+        "fr": "Comment aimerais-tu qu'on se souvienne de toi ?",
+        "en": "How would you like people to remember you?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "باللطف",
+            "fr": "Pour ta gentillesse",
+            "en": "For kindness"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "بالإبداع",
+            "fr": "Pour ta créativité",
+            "en": "For creativity"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "بالاعتمادية",
+            "fr": "Pour ta fiabilité",
+            "en": "For reliability"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "بالمرح",
+            "fr": "Pour ta joie",
+            "en": "For joy"
+          }
+        }
+      ]
+    },
+    {
+      "id": "C16",
+      "version": 1,
+      "mode": "what_connects_us",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي مكان تختاره لمحادثة طويلة؟",
+        "fr": "Quel lieu choisirais-tu pour une longue discussion ?",
+        "en": "Where would you choose to have a long conversation?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "حديقة",
+            "fr": "Parc",
+            "en": "Park"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "مقهى",
+            "fr": "Café",
+            "en": "Café"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "شرفة",
+            "fr": "Terrasse",
+            "en": "Terrace"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "مكان خاص",
+            "fr": "Endroit privé",
+            "en": "Private place"
+          }
+        }
+      ]
+    },
+    {
+      "id": "C17",
+      "version": 1,
+      "mode": "what_connects_us",
+      "type": "single_choice",
+      "text": {
+        "ar": "ما الذي تفضّله عند اتخاذ قرار مشترك؟",
+        "fr": "Que privilégies-tu dans une décision à deux ?",
+        "en": "What do you prioritize when deciding together?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "جمع المعلومات",
+            "fr": "S'informer",
+            "en": "Gather information"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "استماع متبادل",
+            "fr": "S'écouter",
+            "en": "Listen to each other"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "تجربة خيار",
+            "fr": "Essayer une option",
+            "en": "Try an option"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "مهلة للتفكير",
+            "fr": "Délai de réflexion",
+            "en": "Time to think"
+          }
+        }
+      ]
+    },
+    {
+      "id": "C18",
+      "version": 1,
+      "mode": "what_connects_us",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي نوع من المشاريع المشتركة يعجبك؟",
+        "fr": "Quel type de projet commun te plaît ?",
+        "en": "What kind of joint project appeals to you?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "إبداعي",
+            "fr": "Créatif",
+            "en": "Creative"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "تعليمي",
+            "fr": "Éducatif",
+            "en": "Educational"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "جمعوي",
+            "fr": "Associatif",
+            "en": "Community"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "يومي",
+            "fr": "Pratique",
+            "en": "Practical"
+          }
+        }
+      ]
+    },
+    {
+      "id": "C19",
+      "version": 1,
+      "mode": "what_connects_us",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي طريقة تختار للاحتفاء بتقدم مشترك؟",
+        "fr": "Comment célébrerais-tu un progrès commun ?",
+        "en": "How would you celebrate shared progress?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "كلمات تشجيع",
+            "fr": "Mots d'encouragement",
+            "en": "Encouraging words"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "نشاط ممتع",
+            "fr": "Activité plaisante",
+            "en": "Fun activity"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "تسجيل ذكرى",
+            "fr": "Noter le souvenir",
+            "en": "Record the memory"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "تحديد خطوة قادمة",
+            "fr": "Fixer la suite",
+            "en": "Set the next step"
+          }
+        }
+      ]
+    },
+    {
+      "id": "C20",
+      "version": 1,
+      "mode": "what_connects_us",
+      "type": "single_choice",
+      "text": {
+        "ar": "ما الذي يساعدك على فهم منظور مختلف؟",
+        "fr": "Qu'est-ce qui t'aide à comprendre un autre point de vue ?",
+        "en": "What helps you understand another perspective?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "سؤال واضح",
+            "fr": "Question claire",
+            "en": "A clear question"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "مثال واقعي",
+            "fr": "Exemple concret",
+            "en": "A concrete example"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "وقت للتفكير",
+            "fr": "Temps de réflexion",
+            "en": "Time to think"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "محادثة مفتوحة",
+            "fr": "Discussion ouverte",
+            "en": "Open discussion"
+          }
+        }
+      ]
+    },
+    {
+      "id": "R01",
+      "version": 1,
+      "mode": "do_you_remember",
+      "type": "open",
+      "text": {
+        "ar": "كيف تتذكر أول مرة التقينا فيها؟",
+        "fr": "Comment te souviens-tu de notre première rencontre ?",
+        "en": "How do you remember our first meeting?"
+      }
+    },
+    {
+      "id": "R02",
+      "version": 1,
+      "mode": "do_you_remember",
+      "type": "open",
+      "text": {
+        "ar": "ما أول موقف ضحكنا فيه معاً وتتذكره؟",
+        "fr": "Quel est le premier fou rire ensemble dont tu te souviens ?",
+        "en": "What is the first time we laughed together that you remember?"
+      }
+    },
+    {
+      "id": "R03",
+      "version": 1,
+      "mode": "do_you_remember",
+      "type": "open",
+      "text": {
+        "ar": "ما المكان الذي يذكرك بلحظة مشتركة جميلة؟",
+        "fr": "Quel lieu te rappelle un beau moment partagé ?",
+        "en": "What place reminds you of a good moment together?"
+      }
+    },
+    {
+      "id": "R04",
+      "version": 1,
+      "mode": "do_you_remember",
+      "type": "open",
+      "text": {
+        "ar": "ما الحوار الذي بقي في ذاكرتك بيننا؟",
+        "fr": "Quelle conversation entre nous t'est restée en mémoire ?",
+        "en": "Which conversation between us has stayed with you?"
+      }
+    },
+    {
+      "id": "R05",
+      "version": 1,
+      "mode": "do_you_remember",
+      "type": "open",
+      "text": {
+        "ar": "ما النشاط الذي جربناه معاً لأول مرة؟",
+        "fr": "Quelle activité avons-nous essayée ensemble pour la première fois ?",
+        "en": "What activity did we try together for the first time?"
+      }
+    },
+    {
+      "id": "R06",
+      "version": 1,
+      "mode": "do_you_remember",
+      "type": "open",
+      "text": {
+        "ar": "ما الوجبة أو المشروب الذي يذكرك بنا؟",
+        "fr": "Quel repas ou quelle boisson te rappelle un moment ensemble ?",
+        "en": "What meal or drink reminds you of a time together?"
+      }
+    },
+    {
+      "id": "R07",
+      "version": 1,
+      "mode": "do_you_remember",
+      "type": "open",
+      "text": {
+        "ar": "ما الموقف الذي تعاونّا فيه وتتذكره جيداً؟",
+        "fr": "De quel moment de coopération te souviens-tu bien ?",
+        "en": "What moment of working together do you remember well?"
+      }
+    },
+    {
+      "id": "R08",
+      "version": 1,
+      "mode": "do_you_remember",
+      "type": "open",
+      "text": {
+        "ar": "هل تتذكر مفاجأة لطيفة حصلت بيننا؟",
+        "fr": "Te souviens-tu d'une surprise agréable entre nous ?",
+        "en": "Do you remember a pleasant surprise between us?"
+      }
+    },
+    {
+      "id": "R09",
+      "version": 1,
+      "mode": "do_you_remember",
+      "type": "open",
+      "text": {
+        "ar": "ما الشيء الصغير الذي جعل يوماً مشتركاً مميزاً؟",
+        "fr": "Quel petit détail a rendu une journée ensemble spéciale ?",
+        "en": "What small detail made a day together special?"
+      }
+    },
+    {
+      "id": "R10",
+      "version": 1,
+      "mode": "do_you_remember",
+      "type": "open",
+      "text": {
+        "ar": "ما ذكرى الرحلة أو التنقل المشترك التي تخطر ببالك؟",
+        "fr": "Quel souvenir de voyage ou de trajet ensemble te vient à l'esprit ?",
+        "en": "What memory of a journey or outing together comes to mind?"
+      }
+    },
+    {
+      "id": "R11",
+      "version": 1,
+      "mode": "do_you_remember",
+      "type": "open",
+      "text": {
+        "ar": "ما القرار الذي اتخذناه معاً وتتذكره؟",
+        "fr": "De quelle décision prise ensemble te souviens-tu ?",
+        "en": "What decision we made together do you remember?"
+      }
+    },
+    {
+      "id": "R12",
+      "version": 1,
+      "mode": "do_you_remember",
+      "type": "open",
+      "text": {
+        "ar": "ما الشيء الذي تعلمناه أو اكتشفناه معاً؟",
+        "fr": "Qu'avons-nous appris ou découvert ensemble ?",
+        "en": "What did we learn or discover together?"
+      }
+    },
+    {
+      "id": "R13",
+      "version": 1,
+      "mode": "do_you_remember",
+      "type": "open",
+      "text": {
+        "ar": "ما العبارة الطريفة التي تتذكرها من حديثنا؟",
+        "fr": "Quelle phrase amusante de nos échanges te revient ?",
+        "en": "What funny phrase from our conversations comes back to you?"
+      }
+    },
+    {
+      "id": "R14",
+      "version": 1,
+      "mode": "do_you_remember",
+      "type": "open",
+      "text": {
+        "ar": "هل هناك صورة مشتركة تحب العودة إليها؟ ولماذا؟",
+        "fr": "Y a-t-il une photo commune que tu aimes revoir ? Pourquoi ?",
+        "en": "Is there a photo together you like revisiting? Why?"
+      }
+    },
+    {
+      "id": "R15",
+      "version": 1,
+      "mode": "do_you_remember",
+      "type": "open",
+      "text": {
+        "ar": "ما لحظة الانتظار التي حولناها إلى وقت ممتع؟",
+        "fr": "Quel moment d'attente avons-nous rendu agréable ?",
+        "en": "What waiting time did we turn into a pleasant moment?"
+      }
+    },
+    {
+      "id": "R16",
+      "version": 1,
+      "mode": "do_you_remember",
+      "type": "open",
+      "text": {
+        "ar": "ما الإنجاز المشترك الذي تتذكره بفخر؟",
+        "fr": "De quelle réussite commune te souviens-tu avec fierté ?",
+        "en": "What shared achievement do you remember with pride?"
+      }
+    },
+    {
+      "id": "R17",
+      "version": 1,
+      "mode": "do_you_remember",
+      "type": "open",
+      "text": {
+        "ar": "ما موقف صغير ساعد فيه أحدنا الآخر؟",
+        "fr": "Quel petit moment d'entraide te revient ?",
+        "en": "What small moment of helping each other comes to mind?"
+      }
+    },
+    {
+      "id": "R18",
+      "version": 1,
+      "mode": "do_you_remember",
+      "type": "open",
+      "text": {
+        "ar": "هل تتذكر أغنية أو صوتاً مرتبطاً بوقت قضيناه معاً؟",
+        "fr": "Te souviens-tu d'une chanson ou d'un son lié à un moment ensemble ?",
+        "en": "Do you remember a song or sound tied to a time together?"
+      }
+    },
+    {
+      "id": "R19",
+      "version": 1,
+      "mode": "do_you_remember",
+      "type": "open",
+      "text": {
+        "ar": "ما نشاط عفوي قمنا به دون تخطيط وبقي في ذاكرتك؟",
+        "fr": "Quelle activité improvisée ensemble t'est restée en mémoire ?",
+        "en": "What spontaneous activity together has stayed in your memory?"
+      }
+    },
+    {
+      "id": "R20",
+      "version": 1,
+      "mode": "do_you_remember",
+      "type": "open",
+      "text": {
+        "ar": "ما الذكرى المشتركة التي تحب أن نحافظ عليها؟",
+        "fr": "Quel souvenir commun aimerais-tu préserver ?",
+        "en": "Which shared memory would you like to preserve?"
+      }
+    },
+    {
+      "id": "T01",
+      "version": 1,
+      "mode": "things_i_never_told_you",
+      "type": "open",
+      "text": {
+        "ar": "ما شيء بسيط تقدّره فيّ ولم تتح لك فرصة قوله؟",
+        "fr": "Quel petit détail apprécies-tu chez moi sans avoir eu l'occasion de le dire ?",
+        "en": "What small thing do you appreciate about me that you haven't had a chance to say?"
+      }
+    },
+    {
+      "id": "T02",
+      "version": 1,
+      "mode": "things_i_never_told_you",
+      "type": "open",
+      "text": {
+        "ar": "ما نشاط تود أن تقترحه علينا يوماً ما؟",
+        "fr": "Quelle activité aimerais-tu nous proposer un jour ?",
+        "en": "What activity would you like to suggest for us someday?"
+      }
+    },
+    {
+      "id": "T03",
+      "version": 1,
+      "mode": "things_i_never_told_you",
+      "type": "open",
+      "text": {
+        "ar": "ما كلمة تشجيع تود أن توجهها لي؟",
+        "fr": "Quel mot d'encouragement aimerais-tu m'adresser ?",
+        "en": "What words of encouragement would you like to offer me?"
+      }
+    },
+    {
+      "id": "T04",
+      "version": 1,
+      "mode": "things_i_never_told_you",
+      "type": "open",
+      "text": {
+        "ar": "ما الشيء الذي ترغب أن أفهمه أكثر عن طريقة تواصلك؟",
+        "fr": "Qu'aimerais-tu que je comprenne mieux de ta façon de communiquer ?",
+        "en": "What would you like me to understand better about how you communicate?"
+      }
+    },
+    {
+      "id": "T05",
+      "version": 1,
+      "mode": "things_i_never_told_you",
+      "type": "open",
+      "text": {
+        "ar": "ما موضوع تحب أن نتحدث عنه أكثر إذا أردنا ذلك معاً؟",
+        "fr": "De quel sujet aimerais-tu que nous parlions davantage, si nous en avons tous les deux envie ?",
+        "en": "What topic would you like us to talk about more, if we both want to?"
+      }
+    },
+    {
+      "id": "T06",
+      "version": 1,
+      "mode": "things_i_never_told_you",
+      "type": "open",
+      "text": {
+        "ar": "ما عادة مشتركة صغيرة ترغب في بنائها؟",
+        "fr": "Quelle petite habitude commune aimerais-tu créer ?",
+        "en": "What small shared habit would you like to build?"
+      }
+    },
+    {
+      "id": "T07",
+      "version": 1,
+      "mode": "things_i_never_told_you",
+      "type": "open",
+      "text": {
+        "ar": "ما الطريقة التي تحب أن نحتفل بها بنجاحاتنا؟",
+        "fr": "Comment aimerais-tu que nous célébrions nos réussites ?",
+        "en": "How would you like us to celebrate our successes?"
+      }
+    },
+    {
+      "id": "T08",
+      "version": 1,
+      "mode": "things_i_never_told_you",
+      "type": "open",
+      "text": {
+        "ar": "ما نوع المساعدة الذي يسعدك تلقيه عندما تطلبه؟",
+        "fr": "Quel type d'aide apprécies-tu quand tu en fais la demande ?",
+        "en": "What kind of help do you appreciate when you ask for it?"
+      }
+    },
+    {
+      "id": "T09",
+      "version": 1,
+      "mode": "things_i_never_told_you",
+      "type": "open",
+      "text": {
+        "ar": "ما الشيء الجميل الذي لاحظته فيّ مؤخراً؟",
+        "fr": "Quelle qualité ou attention as-tu remarquée chez moi récemment ?",
+        "en": "What good quality or thoughtful action have you noticed in me recently?"
+      }
+    },
+    {
+      "id": "T10",
+      "version": 1,
+      "mode": "things_i_never_told_you",
+      "type": "open",
+      "text": {
+        "ar": "ما مكان تحب أن نكتشفه معاً؟",
+        "fr": "Quel lieu aimerais-tu que nous découvrions ensemble ?",
+        "en": "What place would you like us to discover together?"
+      }
+    },
+    {
+      "id": "T11",
+      "version": 1,
+      "mode": "things_i_never_told_you",
+      "type": "open",
+      "text": {
+        "ar": "ما الشيء الذي يسهل عليك التعبير عن رأيك؟",
+        "fr": "Qu'est-ce qui te permet d'exprimer ton avis plus facilement ?",
+        "en": "What makes it easier for you to express your opinion?"
+      }
+    },
+    {
+      "id": "T12",
+      "version": 1,
+      "mode": "things_i_never_told_you",
+      "type": "open",
+      "text": {
+        "ar": "ما طريقة لطيفة تحب أن نعبّر بها عن الامتنان؟",
+        "fr": "Quelle façon agréable aimerais-tu que nous ayons d'exprimer notre gratitude ?",
+        "en": "What kind way would you like us to express gratitude?"
+      }
+    },
+    {
+      "id": "T13",
+      "version": 1,
+      "mode": "things_i_never_told_you",
+      "type": "open",
+      "text": {
+        "ar": "هل هناك وقت تفضّل فيه أن تحصل على مساحة لنفسك؟",
+        "fr": "Y a-t-il des moments où tu préfères disposer de temps pour toi ?",
+        "en": "Are there times when you prefer some space for yourself?"
+      }
+    },
+    {
+      "id": "T14",
+      "version": 1,
+      "mode": "things_i_never_told_you",
+      "type": "open",
+      "text": {
+        "ar": "ما فكرة إبداعية تحب مشاركتها معي؟",
+        "fr": "Quelle idée créative aimerais-tu partager avec moi ?",
+        "en": "What creative idea would you like to share with me?"
+      }
+    },
+    {
+      "id": "T15",
+      "version": 1,
+      "mode": "things_i_never_told_you",
+      "type": "open",
+      "text": {
+        "ar": "ما الشيء الذي يجعلك تشعر بأن رأيك مسموع؟",
+        "fr": "Qu'est-ce qui te donne le sentiment que ton avis est entendu ?",
+        "en": "What helps you feel that your opinion is heard?"
+      }
+    },
+    {
+      "id": "T16",
+      "version": 1,
+      "mode": "things_i_never_told_you",
+      "type": "open",
+      "text": {
+        "ar": "ما اقتراحك لقضاء وقت أبسط وأكثر راحة معاً؟",
+        "fr": "Que proposerais-tu pour passer un moment plus simple et détendu ensemble ?",
+        "en": "What would you suggest for a simpler, more relaxed time together?"
+      }
+    },
+    {
+      "id": "T17",
+      "version": 1,
+      "mode": "things_i_never_told_you",
+      "type": "open",
+      "text": {
+        "ar": "ما المهارة التي تود أن نتبادل تعلمها؟",
+        "fr": "Quelle compétence aimerais-tu que nous nous transmettions ?",
+        "en": "What skill would you like us to teach each other?"
+      }
+    },
+    {
+      "id": "T18",
+      "version": 1,
+      "mode": "things_i_never_told_you",
+      "type": "open",
+      "text": {
+        "ar": "ما لفتة تقدير صغيرة تحمل معنى خاصاً بالنسبة إليك؟",
+        "fr": "Quel petit geste d'attention a une signification particulière pour toi ?",
+        "en": "What small gesture of appreciation means something special to you?"
+      }
+    },
+    {
+      "id": "T19",
+      "version": 1,
+      "mode": "things_i_never_told_you",
+      "type": "open",
+      "text": {
+        "ar": "كيف تحب أن نختار نشاطاً عندما تختلف رغباتنا؟",
+        "fr": "Comment aimerais-tu que nous choisissions une activité quand nos envies diffèrent ?",
+        "en": "How would you like us to choose an activity when we want different things?"
+      }
+    },
+    {
+      "id": "T20",
+      "version": 1,
+      "mode": "things_i_never_told_you",
+      "type": "open",
+      "text": {
+        "ar": "ما رسالة بسيطة تحب أن نحتفظ بها للمستقبل؟",
+        "fr": "Quel message simple aimerais-tu que nous gardions pour l'avenir ?",
+        "en": "What simple message would you like us to keep for the future?"
+      }
+    },
+    {
+      "id": "I01",
+      "version": 1,
+      "mode": "our_impact_on_each_other",
+      "type": "impact",
+      "text": {
+        "ar": "هل غيّر لقاؤنا نظرتك إلى نشاط أو هواية؟ كيف؟",
+        "fr": "Notre rencontre a-t-elle changé ton regard sur une activité ou un loisir ? Comment ?",
+        "en": "Has meeting me changed how you see an activity or hobby? How?"
+      }
+    },
+    {
+      "id": "I02",
+      "version": 1,
+      "mode": "our_impact_on_each_other",
+      "type": "impact",
+      "text": {
+        "ar": "ما شيء تعلمته من طريقة تفكيري؟",
+        "fr": "Qu'as-tu appris de ma façon de réfléchir ?",
+        "en": "What have you learned from how I think?"
+      }
+    },
+    {
+      "id": "I03",
+      "version": 1,
+      "mode": "our_impact_on_each_other",
+      "type": "impact",
+      "text": {
+        "ar": "هل أثرت إحدى عاداتنا المشتركة في يومك؟",
+        "fr": "Une de nos habitudes communes a-t-elle influencé ton quotidien ?",
+        "en": "Has one of our shared habits influenced your daily life?"
+      }
+    },
+    {
+      "id": "I04",
+      "version": 1,
+      "mode": "our_impact_on_each_other",
+      "type": "impact",
+      "text": {
+        "ar": "هل ألهمك حديث بيننا لتجربة شيء جديد؟",
+        "fr": "Un échange entre nous t'a-t-il inspiré à essayer quelque chose de nouveau ?",
+        "en": "Has a conversation between us inspired you to try something new?"
+      }
+    },
+    {
+      "id": "I05",
+      "version": 1,
+      "mode": "our_impact_on_each_other",
+      "type": "impact",
+      "text": {
+        "ar": "ما أثر التعاون بيننا على طريقة إنجازك للأمور؟",
+        "fr": "Quel effet notre coopération a-t-elle eu sur ta façon d'agir ?",
+        "en": "How has working together affected the way you do things?"
+      }
+    },
+    {
+      "id": "I06",
+      "version": 1,
+      "mode": "our_impact_on_each_other",
+      "type": "impact",
+      "text": {
+        "ar": "هل ساعدتك تجربة مشتركة على فهم وجهة نظر مختلفة؟",
+        "fr": "Une expérience commune t'a-t-elle aidé à comprendre un autre point de vue ?",
+        "en": "Has a shared experience helped you understand another perspective?"
+      }
+    },
+    {
+      "id": "I07",
+      "version": 1,
+      "mode": "our_impact_on_each_other",
+      "type": "impact",
+      "text": {
+        "ar": "ما أثر لحظات المرح المشتركة على أيامك؟",
+        "fr": "Quel effet nos moments de rire ont-ils eu sur tes journées ?",
+        "en": "What effect have our fun moments had on your days?"
+      }
+    },
+    {
+      "id": "I08",
+      "version": 1,
+      "mode": "our_impact_on_each_other",
+      "type": "impact",
+      "text": {
+        "ar": "هل أثرت فكرة شاركتها معك في اختيار من اختياراتك؟",
+        "fr": "Une idée partagée entre nous a-t-elle influencé l'un de tes choix ?",
+        "en": "Has an idea shared between us influenced a choice you made?"
+      }
+    },
+    {
+      "id": "I09",
+      "version": 1,
+      "mode": "our_impact_on_each_other",
+      "type": "impact",
+      "text": {
+        "ar": "ما الذي اكتشفته عن أسلوبك في التواصل من خلال تعاملنا؟",
+        "fr": "Qu'as-tu découvert sur ta manière de communiquer à travers nos échanges ?",
+        "en": "What have you discovered about your communication style through our interactions?"
+      }
+    },
+    {
+      "id": "I10",
+      "version": 1,
+      "mode": "our_impact_on_each_other",
+      "type": "impact",
+      "text": {
+        "ar": "هل غيّر وقت قضيناه معاً طريقة تقديرك للوقت؟",
+        "fr": "Le temps passé ensemble a-t-il changé ta façon d'apprécier le temps ?",
+        "en": "Has time together changed how you value time?"
+      }
+    },
+    {
+      "id": "I11",
+      "version": 1,
+      "mode": "our_impact_on_each_other",
+      "type": "impact",
+      "text": {
+        "ar": "ما أثر المساندة التي تبادلناها في موقف عادي؟",
+        "fr": "Quel impact a eu une aide que nous nous sommes apportée dans une situation ordinaire ?",
+        "en": "What impact did helping each other in an everyday situation have?"
+      }
+    },
+    {
+      "id": "I12",
+      "version": 1,
+      "mode": "our_impact_on_each_other",
+      "type": "impact",
+      "text": {
+        "ar": "هل تعلمت من اختلافنا شيئاً مفيداً؟",
+        "fr": "As-tu appris quelque chose d'utile de nos différences ?",
+        "en": "Have you learned something useful from our differences?"
+      }
+    },
+    {
+      "id": "I13",
+      "version": 1,
+      "mode": "our_impact_on_each_other",
+      "type": "impact",
+      "text": {
+        "ar": "ما أثر تجربة إبداعية مشتركة على أفكارك؟",
+        "fr": "Quel effet une expérience créative commune a-t-elle eu sur tes idées ?",
+        "en": "How has a shared creative experience affected your ideas?"
+      }
+    },
+    {
+      "id": "I14",
+      "version": 1,
+      "mode": "our_impact_on_each_other",
+      "type": "impact",
+      "text": {
+        "ar": "هل أثّر تعاوننا في استعدادك لتجربة تحديات صغيرة؟",
+        "fr": "Notre coopération a-t-elle influencé ton envie d'essayer de petits défis ?",
+        "en": "Has working together influenced your willingness to try small challenges?"
+      }
+    },
+    {
+      "id": "I15",
+      "version": 1,
+      "mode": "our_impact_on_each_other",
+      "type": "impact",
+      "text": {
+        "ar": "كيف أثرت معرفتك بي في اكتشاف اهتمام جديد، إن حدث ذلك؟",
+        "fr": "Me connaître t'a-t-il fait découvrir un nouvel intérêt, si c'est le cas ?",
+        "en": "Has knowing me helped you discover a new interest, if any?"
+      }
+    },
+    {
+      "id": "I16",
+      "version": 1,
+      "mode": "our_impact_on_each_other",
+      "type": "impact",
+      "text": {
+        "ar": "ما الذي تعلمته من لحظة اتخذنا فيها قراراً معاً؟",
+        "fr": "Qu'as-tu appris d'un moment où nous avons décidé ensemble ?",
+        "en": "What have you learned from a time we made a decision together?"
+      }
+    },
+    {
+      "id": "I17",
+      "version": 1,
+      "mode": "our_impact_on_each_other",
+      "type": "impact",
+      "text": {
+        "ar": "هل تغيرت نظرتك إلى قيمة الإنصات من خلال محادثاتنا؟",
+        "fr": "Nos conversations ont-elles changé ton regard sur la valeur de l'écoute ?",
+        "en": "Have our conversations changed how you value listening?"
+      }
+    },
+    {
+      "id": "I18",
+      "version": 1,
+      "mode": "our_impact_on_each_other",
+      "type": "impact",
+      "text": {
+        "ar": "ما أثر المبادرات الصغيرة التي قمنا بها معاً؟",
+        "fr": "Quel effet nos petites initiatives communes ont-elles eu ?",
+        "en": "What effect have our small shared initiatives had?"
+      }
+    },
+    {
+      "id": "I19",
+      "version": 1,
+      "mode": "our_impact_on_each_other",
+      "type": "impact",
+      "text": {
+        "ar": "هل هناك أثر مشترك ترغب أن نحافظ عليه؟",
+        "fr": "Y a-t-il un effet de nos expériences que tu aimerais préserver ?",
+        "en": "Is there an effect of our shared experiences you would like to preserve?"
+      }
+    },
+    {
+      "id": "I20",
+      "version": 1,
+      "mode": "our_impact_on_each_other",
+      "type": "open",
+      "text": {
+        "ar": "ما الشيء الذي ترغب أن نجرّبه لنترك أثراً إيجابياً معاً؟",
+        "fr": "Qu'aimerais-tu essayer pour créer un impact positif ensemble ?",
+        "en": "What would you like us to try to create a positive impact together?"
+      }
+    },
+    {
+      "id": "G01",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي مشروب أختار مع الفطور؟",
+        "fr": "Quelle boisson choisirais-je au petit-déjeuner ?",
+        "en": "Which drink would I choose with breakfast?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "قهوة",
+            "fr": "Café",
+            "en": "Coffee"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "شاي",
+            "fr": "Thé",
+            "en": "Tea"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "حليب",
+            "fr": "Lait",
+            "en": "Milk"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "عصير",
+            "fr": "Jus",
+            "en": "Juice"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "ماء",
+            "fr": "Eau",
+            "en": "Water"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "شوكولاتة ساخنة",
+            "fr": "Chocolat chaud",
+            "en": "Hot chocolate"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G02",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي نوع من الفطور أفضّل في عطلة؟",
+        "fr": "Quel petit-déjeuner choisirais-je en vacances ?",
+        "en": "What breakfast would I choose on holiday?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "خبز وجبن",
+            "fr": "Pain et fromage",
+            "en": "Bread and cheese"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "بيض",
+            "fr": "Œufs",
+            "en": "Eggs"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "فواكه",
+            "fr": "Fruits",
+            "en": "Fruit"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "شوفان",
+            "fr": "Avoine",
+            "en": "Oats"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "فطائر",
+            "fr": "Crêpes",
+            "en": "Pancakes"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "لبن",
+            "fr": "Yaourt",
+            "en": "Yogurt"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G03",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي مهمة منزلية أختار لإنهائها أولاً؟",
+        "fr": "Quelle tâche domestique finirais-je en premier ?",
+        "en": "Which household chore would I finish first?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "ترتيب الغرفة",
+            "fr": "Rangement",
+            "en": "Tidying"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "غسل الصحون",
+            "fr": "Vaisselle",
+            "en": "Dishes"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "غسل الملابس",
+            "fr": "Lessive",
+            "en": "Laundry"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "تحضير الطعام",
+            "fr": "Cuisine",
+            "en": "Cooking"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "تنظيف الأرض",
+            "fr": "Nettoyer le sol",
+            "en": "Cleaning floors"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "التسوق",
+            "fr": "Courses",
+            "en": "Groceries"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G04",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي وجبة خفيفة أختار في الطريق؟",
+        "fr": "Quel encas choisirais-je en chemin ?",
+        "en": "What snack would I choose on the go?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "تفاحة",
+            "fr": "Pomme",
+            "en": "Apple"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "مكسرات",
+            "fr": "Noix",
+            "en": "Nuts"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "بسكويت",
+            "fr": "Biscuits",
+            "en": "Cookies"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "تمر",
+            "fr": "Dattes",
+            "en": "Dates"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "ساندويتش",
+            "fr": "Sandwich",
+            "en": "Sandwich"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "لبن",
+            "fr": "Yaourt",
+            "en": "Yogurt"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G05",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "ما الغرض الذي أضعه أولاً في حقيبة يوم كامل؟",
+        "fr": "Quel objet mettrais-je en premier dans mon sac pour la journée ?",
+        "en": "What would I pack first for a full day out?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "ماء",
+            "fr": "Eau",
+            "en": "Water"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "شاحن",
+            "fr": "Chargeur",
+            "en": "Charger"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "دفتر",
+            "fr": "Carnet",
+            "en": "Notebook"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "سماعات",
+            "fr": "Écouteurs",
+            "en": "Headphones"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "مظلة",
+            "fr": "Parapluie",
+            "en": "Umbrella"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "وجبة خفيفة",
+            "fr": "Encas",
+            "en": "Snack"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G06",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي آلة موسيقية أرغب في تعلمها؟",
+        "fr": "Quel instrument aimerais-je apprendre ?",
+        "en": "Which musical instrument would I like to learn?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "بيانو",
+            "fr": "Piano",
+            "en": "Piano"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "غيتار",
+            "fr": "Guitare",
+            "en": "Guitar"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "عود",
+            "fr": "Oud",
+            "en": "Oud"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "كمان",
+            "fr": "Violon",
+            "en": "Violin"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "ناي",
+            "fr": "Flûte",
+            "en": "Flute"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "طبول",
+            "fr": "Batterie",
+            "en": "Drums"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G07",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي نشاط إبداعي أختار لتزيين غرفة؟",
+        "fr": "Quelle activité créative choisirais-je pour décorer une pièce ?",
+        "en": "Which creative activity would I choose to decorate a room?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "رسم لوحة",
+            "fr": "Peindre un tableau",
+            "en": "Painting"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "تركيب صور",
+            "fr": "Collage photo",
+            "en": "Photo collage"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "خزف",
+            "fr": "Céramique",
+            "en": "Ceramics"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "أوريغامي",
+            "fr": "Origami",
+            "en": "Origami"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "نباتات",
+            "fr": "Plantes",
+            "en": "Plants"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "حرف خشبية",
+            "fr": "Travail du bois",
+            "en": "Woodcraft"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G08",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي نوع من الموسيقى أختار أثناء رحلة طويلة؟",
+        "fr": "Quel style musical choisirais-je pour un long trajet ?",
+        "en": "What music would I choose for a long journey?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "هادئة",
+            "fr": "Douce",
+            "en": "Soft"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "تقليدية",
+            "fr": "Traditionnelle",
+            "en": "Traditional"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "كلاسيكية",
+            "fr": "Classique",
+            "en": "Classical"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "بوب",
+            "fr": "Pop",
+            "en": "Pop"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "موسيقى أفلام",
+            "fr": "Musiques de films",
+            "en": "Film scores"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "بدون موسيقى",
+            "fr": "Sans musique",
+            "en": "No music"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G09",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي شيء أختار لصنعه بيدي؟",
+        "fr": "Quel objet choisirais-je de fabriquer moi-même ?",
+        "en": "What object would I choose to make myself?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "شمعة",
+            "fr": "Bougie",
+            "en": "Candle"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "كوب",
+            "fr": "Tasse",
+            "en": "Mug"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "دفتر",
+            "fr": "Carnet",
+            "en": "Notebook"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "علبة",
+            "fr": "Coffret",
+            "en": "Box"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "وشاح",
+            "fr": "Écharpe",
+            "en": "Scarf"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "إطار",
+            "fr": "Cadre",
+            "en": "Frame"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G10",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي نوع من الألعاب أختار مع مجموعة أصدقاء؟",
+        "fr": "Quel type de jeu choisirais-je entre amis ?",
+        "en": "What kind of game would I choose with friends?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "أسئلة",
+            "fr": "Quiz",
+            "en": "Trivia"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "ورق",
+            "fr": "Cartes",
+            "en": "Card game"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "ألغاز",
+            "fr": "Puzzles",
+            "en": "Puzzles"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "تمثيل",
+            "fr": "Mimes",
+            "en": "Charades"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "استراتيجية",
+            "fr": "Stratégie",
+            "en": "Strategy"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "لعبة حركة",
+            "fr": "Jeu actif",
+            "en": "Active game"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G11",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي منظر أختار لنافذة في رحلة؟",
+        "fr": "Quel paysage choisirais-je pour la vue de ma fenêtre en voyage ?",
+        "en": "Which view would I choose from my travel window?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "جبال",
+            "fr": "Montagnes",
+            "en": "Mountains"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "بحر",
+            "fr": "Mer",
+            "en": "Sea"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "صحراء",
+            "fr": "Désert",
+            "en": "Desert"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "غابة",
+            "fr": "Forêt",
+            "en": "Forest"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "مدينة",
+            "fr": "Ville",
+            "en": "City"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "ريف",
+            "fr": "Campagne",
+            "en": "Countryside"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G12",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "بأي وسيلة أفضل اكتشاف مدينة جديدة؟",
+        "fr": "Comment préférerais-je découvrir une nouvelle ville ?",
+        "en": "How would I prefer to explore a new city?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "مشي",
+            "fr": "À pied",
+            "en": "Walking"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "دراجة",
+            "fr": "Vélo",
+            "en": "Bicycle"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "حافلة",
+            "fr": "Bus",
+            "en": "Bus"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "ترام",
+            "fr": "Tramway",
+            "en": "Tram"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "سيارة",
+            "fr": "Voiture",
+            "en": "Car"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "قطار سياحي",
+            "fr": "Train touristique",
+            "en": "Tourist train"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G13",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي شيء أزور أولاً في وجهة جديدة؟",
+        "fr": "Que visiterais-je en premier dans une nouvelle destination ?",
+        "en": "What would I visit first at a new destination?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "سوق",
+            "fr": "Marché",
+            "en": "Market"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "موقع تاريخي",
+            "fr": "Site historique",
+            "en": "Historic site"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "حديقة",
+            "fr": "Parc",
+            "en": "Park"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "مطعم محلي",
+            "fr": "Restaurant local",
+            "en": "Local restaurant"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "معرض",
+            "fr": "Galerie",
+            "en": "Gallery"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "نقطة مشاهدة",
+            "fr": "Point de vue",
+            "en": "Viewpoint"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G14",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "ما المدة التي أختارها لرحلة قصيرة؟",
+        "fr": "Quelle durée choisirais-je pour une petite escapade ?",
+        "en": "How long would I choose for a short getaway?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "نصف يوم",
+            "fr": "Demi-journée",
+            "en": "Half day"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "يوم",
+            "fr": "Une journée",
+            "en": "One day"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "يومان",
+            "fr": "Deux jours",
+            "en": "Two days"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "ثلاثة أيام",
+            "fr": "Trois jours",
+            "en": "Three days"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "خمسة أيام",
+            "fr": "Cinq jours",
+            "en": "Five days"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "أسبوع",
+            "fr": "Une semaine",
+            "en": "One week"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G15",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي نشاط أختاره في مكان طبيعي؟",
+        "fr": "Quelle activité choisirais-je dans un espace naturel ?",
+        "en": "What activity would I choose in a natural setting?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "تنزه",
+            "fr": "Randonnée",
+            "en": "Hiking"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "تصوير",
+            "fr": "Photo",
+            "en": "Photography"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "نزهة طعام",
+            "fr": "Pique-nique",
+            "en": "Picnic"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "مراقبة الطيور",
+            "fr": "Observer les oiseaux",
+            "en": "Birdwatching"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "رسم",
+            "fr": "Dessin",
+            "en": "Sketching"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "راحة في الظل",
+            "fr": "Se reposer à l'ombre",
+            "en": "Resting in shade"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G16",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي مهارة عملية أرغب في تحسينها هذا العام؟",
+        "fr": "Quelle compétence pratique voudrais-je améliorer cette année ?",
+        "en": "Which practical skill would I like to improve this year?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "الطبخ",
+            "fr": "Cuisine",
+            "en": "Cooking"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "اللغات",
+            "fr": "Langues",
+            "en": "Languages"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "إدارة الوقت",
+            "fr": "Gestion du temps",
+            "en": "Time management"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "التصوير",
+            "fr": "Photo",
+            "en": "Photography"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "الكتابة",
+            "fr": "Écriture",
+            "en": "Writing"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "الإصلاح اليدوي",
+            "fr": "Bricolage",
+            "en": "DIY"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G17",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي أداة أستخدم لتسجيل فكرة بسرعة؟",
+        "fr": "Quel outil utiliserais-je pour noter rapidement une idée ?",
+        "en": "What tool would I use to record an idea quickly?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "دفتر",
+            "fr": "Carnet",
+            "en": "Notebook"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "تطبيق ملاحظات",
+            "fr": "Notes sur téléphone",
+            "en": "Notes app"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "تسجيل صوتي",
+            "fr": "Note vocale",
+            "en": "Voice note"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "لوحة",
+            "fr": "Tableau",
+            "en": "Whiteboard"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "رسالة لنفسي",
+            "fr": "Message à moi-même",
+            "en": "Message to self"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "رسم تخطيطي",
+            "fr": "Schéma",
+            "en": "Sketch"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G18",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي مرحلة من مشروع صغير أستمتع بها أكثر؟",
+        "fr": "Quelle étape d'un petit projet apprécierais-je le plus ?",
+        "en": "Which stage of a small project would I enjoy most?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "ابتكار الفكرة",
+            "fr": "Idéation",
+            "en": "Ideation"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "البحث",
+            "fr": "Recherche",
+            "en": "Research"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "التصميم",
+            "fr": "Conception",
+            "en": "Design"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "البناء",
+            "fr": "Réalisation",
+            "en": "Building"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "التجربة",
+            "fr": "Test",
+            "en": "Testing"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "العرض",
+            "fr": "Présentation",
+            "en": "Presentation"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G19",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي موضوع أختار لعرض قصير أمام مجموعة؟",
+        "fr": "Quel sujet choisirais-je pour une courte présentation ?",
+        "en": "What topic would I choose for a short presentation?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "الطبيعة",
+            "fr": "Nature",
+            "en": "Nature"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "التكنولوجيا",
+            "fr": "Technologie",
+            "en": "Technology"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "الثقافة",
+            "fr": "Culture",
+            "en": "Culture"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "الحرف",
+            "fr": "Artisanat",
+            "en": "Crafts"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "العمل الجماعي",
+            "fr": "Travail d'équipe",
+            "en": "Teamwork"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "التاريخ",
+            "fr": "Histoire",
+            "en": "History"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G20",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "كيف أفضّل تتبع تقدمي في هدف شخصي؟",
+        "fr": "Comment préférerais-je suivre un objectif personnel ?",
+        "en": "How would I prefer to track a personal goal?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "قائمة",
+            "fr": "Checklist",
+            "en": "Checklist"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "تقويم",
+            "fr": "Calendrier",
+            "en": "Calendar"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "رسم بياني",
+            "fr": "Graphique",
+            "en": "Chart"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "مذكرات",
+            "fr": "Journal",
+            "en": "Journal"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "صور",
+            "fr": "Photos",
+            "en": "Photos"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "حديث أسبوعي",
+            "fr": "Discussion hebdomadaire",
+            "en": "Weekly check-in"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G21",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي نشاط أختار لتنظيم لقاء مع العائلة أو الأصدقاء؟",
+        "fr": "Quelle activité choisirais-je pour réunir mes proches ?",
+        "en": "What activity would I choose to bring loved ones together?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "وجبة",
+            "fr": "Repas",
+            "en": "Meal"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "مسابقة خفيفة",
+            "fr": "Petit quiz",
+            "en": "Quick quiz"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "زيارة",
+            "fr": "Visite",
+            "en": "Visit"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "نزهة",
+            "fr": "Sortie",
+            "en": "Outing"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "عمل تطوعي",
+            "fr": "Bénévolat",
+            "en": "Volunteering"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "أمسية قصص",
+            "fr": "Soirée de récits",
+            "en": "Story night"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G22",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي دور أفضّل في تنظيم مناسبة صغيرة؟",
+        "fr": "Quel rôle préférerais-je dans un petit événement ?",
+        "en": "What role would I prefer at a small event?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "استقبال",
+            "fr": "Accueil",
+            "en": "Welcome"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "تنسيق",
+            "fr": "Coordination",
+            "en": "Coordination"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "تزيين",
+            "fr": "Décoration",
+            "en": "Decoration"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "تصوير",
+            "fr": "Photo",
+            "en": "Photography"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "تنشيط",
+            "fr": "Animation",
+            "en": "Hosting"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "تحضير الطعام",
+            "fr": "Repas",
+            "en": "Food preparation"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G23",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي هدية جماعية أساهم في اختيارها؟",
+        "fr": "Quel cadeau collectif préférerais-je choisir ?",
+        "en": "Which group gift would I prefer to choose?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "كتاب",
+            "fr": "Livre",
+            "en": "Book"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "نبات",
+            "fr": "Plante",
+            "en": "Plant"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "ألبوم صور",
+            "fr": "Album photo",
+            "en": "Photo album"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "تذكرة نشاط",
+            "fr": "Billet d'activité",
+            "en": "Activity ticket"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "قطعة يدوية",
+            "fr": "Objet artisanal",
+            "en": "Handmade item"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "بطاقة شخصية",
+            "fr": "Carte personnalisée",
+            "en": "Personalized card"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G24",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي طريقة أختار لشكر فريق ساعدني؟",
+        "fr": "Comment remercierais-je une équipe qui m'a aidé ?",
+        "en": "How would I thank a team that helped me?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "رسالة مشتركة",
+            "fr": "Message collectif",
+            "en": "Group message"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "محادثة",
+            "fr": "Discussion",
+            "en": "Conversation"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "وجبة",
+            "fr": "Repas",
+            "en": "Meal"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "بطاقة",
+            "fr": "Carte",
+            "en": "Card"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "مساعدة بالمقابل",
+            "fr": "Coup de main en retour",
+            "en": "Help in return"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "احتفال صغير",
+            "fr": "Petite fête",
+            "en": "Small celebration"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G25",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي حدث محلي أفضل حضوره مع أصدقائي؟",
+        "fr": "À quel événement local préférerais-je aller avec mes amis ?",
+        "en": "Which local event would I prefer to attend with friends?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "معرض",
+            "fr": "Exposition",
+            "en": "Exhibition"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "سوق حرفي",
+            "fr": "Marché artisanal",
+            "en": "Craft market"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "مباراة",
+            "fr": "Match",
+            "en": "Sports match"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "عرض موسيقي",
+            "fr": "Concert",
+            "en": "Concert"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "مهرجان ثقافي",
+            "fr": "Festival culturel",
+            "en": "Cultural festival"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "ورشة",
+            "fr": "Atelier",
+            "en": "Workshop"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G26",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي لون أختار لدفتر جديد؟",
+        "fr": "Quelle couleur choisirais-je pour un nouveau carnet ?",
+        "en": "Which color would I choose for a new notebook?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "أخضر",
+            "fr": "Vert",
+            "en": "Green"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "أزرق",
+            "fr": "Bleu",
+            "en": "Blue"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "أصفر",
+            "fr": "Jaune",
+            "en": "Yellow"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "أحمر",
+            "fr": "Rouge",
+            "en": "Red"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "بني",
+            "fr": "Brun",
+            "en": "Brown"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "أبيض",
+            "fr": "Blanc",
+            "en": "White"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G27",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي نوع من الإضاءة أفضّل في مساحة العمل؟",
+        "fr": "Quel éclairage préférerais-je dans mon espace de travail ?",
+        "en": "What lighting would I prefer in my workspace?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "ضوء طبيعي",
+            "fr": "Lumière naturelle",
+            "en": "Natural light"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "دافئ",
+            "fr": "Chaud",
+            "en": "Warm"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "أبيض",
+            "fr": "Blanc",
+            "en": "White"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "خفيف",
+            "fr": "Tamisé",
+            "en": "Dim"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "مصباح مكتب",
+            "fr": "Lampe de bureau",
+            "en": "Desk lamp"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "إضاءة غير مباشرة",
+            "fr": "Indirect",
+            "en": "Indirect"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G28",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي مادة أختار لطاولة أو قطعة ديكور؟",
+        "fr": "Quel matériau choisirais-je pour un meuble ou un objet décoratif ?",
+        "en": "What material would I choose for furniture or decor?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "خشب",
+            "fr": "Bois",
+            "en": "Wood"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "معدن",
+            "fr": "Métal",
+            "en": "Metal"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "زجاج",
+            "fr": "Verre",
+            "en": "Glass"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "حجر",
+            "fr": "Pierre",
+            "en": "Stone"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "خزف",
+            "fr": "Céramique",
+            "en": "Ceramic"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "خيزران",
+            "fr": "Bambou",
+            "en": "Bamboo"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G29",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي تفصيل أضيفه لجعل المكان مريحاً؟",
+        "fr": "Quel détail ajouterais-je pour rendre un lieu agréable ?",
+        "en": "What detail would I add to make a space feel welcoming?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "نبات",
+            "fr": "Plante",
+            "en": "Plant"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "وسادة",
+            "fr": "Coussin",
+            "en": "Cushion"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "لوحة",
+            "fr": "Tableau",
+            "en": "Artwork"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "مصباح",
+            "fr": "Lampe",
+            "en": "Lamp"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "ستارة",
+            "fr": "Rideau",
+            "en": "Curtain"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "رف كتب",
+            "fr": "Étagère de livres",
+            "en": "Bookshelf"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G30",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي نمط بصري أختار لبطاقة تهنئة؟",
+        "fr": "Quel style visuel choisirais-je pour une carte de vœux ?",
+        "en": "What visual style would I choose for a greeting card?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "بسيط",
+            "fr": "Minimaliste",
+            "en": "Minimal"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "زهري",
+            "fr": "Floral",
+            "en": "Floral"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "خط يدوي",
+            "fr": "Calligraphie",
+            "en": "Hand lettering"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "هندسي",
+            "fr": "Géométrique",
+            "en": "Geometric"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "طبيعي",
+            "fr": "Nature",
+            "en": "Nature"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "مرسوم بالألوان",
+            "fr": "Illustré",
+            "en": "Illustrated"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G31",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي رياضة أختار لتجربتها لأول مرة؟",
+        "fr": "Quel sport choisirais-je d'essayer pour la première fois ?",
+        "en": "Which sport would I choose to try for the first time?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "سباحة",
+            "fr": "Natation",
+            "en": "Swimming"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "تنس",
+            "fr": "Tennis",
+            "en": "Tennis"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "دراجات",
+            "fr": "Vélo",
+            "en": "Cycling"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "تسلق",
+            "fr": "Escalade",
+            "en": "Climbing"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "كرة طائرة",
+            "fr": "Volley-ball",
+            "en": "Volleyball"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "تجديف",
+            "fr": "Aviron",
+            "en": "Rowing"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G32",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي طريقة أختار للتحرك خلال استراحة قصيرة؟",
+        "fr": "Comment choisirais-je de bouger pendant une courte pause ?",
+        "en": "How would I choose to move during a short break?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "مشي",
+            "fr": "Marche",
+            "en": "Walking"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "تمدد",
+            "fr": "Étirements",
+            "en": "Stretching"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "صعود درج",
+            "fr": "Escaliers",
+            "en": "Stairs"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "رقص",
+            "fr": "Danse",
+            "en": "Dancing"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "تمارين خفيفة",
+            "fr": "Exercices légers",
+            "en": "Light exercise"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "لا شيء",
+            "fr": "Rien",
+            "en": "Nothing"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G33",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي نوع من المسابقات الممتعة أفضّل؟",
+        "fr": "Quel type de concours amusant préférerais-je ?",
+        "en": "Which fun contest would I prefer?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "تصوير",
+            "fr": "Photo",
+            "en": "Photography"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "طبخ",
+            "fr": "Cuisine",
+            "en": "Cooking"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "رسم",
+            "fr": "Dessin",
+            "en": "Drawing"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "معلومات عامة",
+            "fr": "Culture générale",
+            "en": "General knowledge"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "ألغاز",
+            "fr": "Énigmes",
+            "en": "Riddles"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "حرف يدوية",
+            "fr": "Création manuelle",
+            "en": "Crafts"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G34",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي غرض أفضّل استعارته ليوم ترفيهي؟",
+        "fr": "Quel objet préférerais-je emprunter pour une journée de loisirs ?",
+        "en": "What would I prefer to borrow for a leisure day?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "دراجة",
+            "fr": "Vélo",
+            "en": "Bike"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "كاميرا",
+            "fr": "Appareil photo",
+            "en": "Camera"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "منظار",
+            "fr": "Jumelles",
+            "en": "Binoculars"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "كرة",
+            "fr": "Ballon",
+            "en": "Ball"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "كتاب",
+            "fr": "Livre",
+            "en": "Book"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "عدة رسم",
+            "fr": "Matériel de dessin",
+            "en": "Drawing kit"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G35",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي وقت أختار للخروج في نزهة؟",
+        "fr": "À quel moment choisirais-je de partir en promenade ?",
+        "en": "When would I choose to go for a walk?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "الفجر",
+            "fr": "Aube",
+            "en": "Dawn"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "الصباح",
+            "fr": "Matin",
+            "en": "Morning"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "قبل الظهر",
+            "fr": "Fin de matinée",
+            "en": "Late morning"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "بعد الظهر",
+            "fr": "Après-midi",
+            "en": "Afternoon"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "الغروب",
+            "fr": "Coucher du soleil",
+            "en": "Sunset"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "المساء",
+            "fr": "Soir",
+            "en": "Evening"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G36",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي نوع من الكتب أختار من مكتبة؟",
+        "fr": "Quel genre de livre choisirais-je en bibliothèque ?",
+        "en": "What type of book would I choose at a library?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "رواية",
+            "fr": "Roman",
+            "en": "Novel"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "سيرة",
+            "fr": "Biographie",
+            "en": "Biography"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "علوم",
+            "fr": "Sciences",
+            "en": "Science"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "تاريخ",
+            "fr": "Histoire",
+            "en": "History"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "فن",
+            "fr": "Art",
+            "en": "Art"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "سفر",
+            "fr": "Voyage",
+            "en": "Travel"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G37",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي موضوع بودكاست أختار في وقت فراغي؟",
+        "fr": "Quel sujet de podcast choisirais-je pendant mon temps libre ?",
+        "en": "What podcast topic would I choose in my free time?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "قصص",
+            "fr": "Récits",
+            "en": "Stories"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "علوم",
+            "fr": "Sciences",
+            "en": "Science"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "ريادة أعمال",
+            "fr": "Entrepreneuriat",
+            "en": "Entrepreneurship"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "ثقافة",
+            "fr": "Culture",
+            "en": "Culture"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "هوايات",
+            "fr": "Loisirs",
+            "en": "Hobbies"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "مقابلات",
+            "fr": "Entretiens",
+            "en": "Interviews"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G38",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي لغة أختار لتعلم بعض العبارات الجديدة؟",
+        "fr": "Dans quelle langue aimerais-je apprendre quelques expressions ?",
+        "en": "In which language would I like to learn a few new phrases?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "الإنجليزية",
+            "fr": "Anglais",
+            "en": "English"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "الفرنسية",
+            "fr": "Français",
+            "en": "French"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "الإسبانية",
+            "fr": "Espagnol",
+            "en": "Spanish"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "الإيطالية",
+            "fr": "Italien",
+            "en": "Italian"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "الألمانية",
+            "fr": "Allemand",
+            "en": "German"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "الصينية",
+            "fr": "Chinois",
+            "en": "Chinese"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G39",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي قطعة أختار لمشاهدتها في متحف؟",
+        "fr": "Quelle pièce de musée choisirais-je de regarder ?",
+        "en": "Which museum exhibit would I choose to look at?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "لوحة",
+            "fr": "Peinture",
+            "en": "Painting"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "منحوتة",
+            "fr": "Sculpture",
+            "en": "Sculpture"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "مخطوط",
+            "fr": "Manuscrit",
+            "en": "Manuscript"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "أداة قديمة",
+            "fr": "Outil ancien",
+            "en": "Old tool"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "خريطة",
+            "fr": "Carte",
+            "en": "Map"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "صورة تاريخية",
+            "fr": "Photographie historique",
+            "en": "Historic photograph"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G40",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي ورشة قصيرة أسجل فيها لو كانت متاحة؟",
+        "fr": "À quel atelier court m'inscrirais-je s'il était disponible ?",
+        "en": "Which short workshop would I join if available?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "خط",
+            "fr": "Calligraphie",
+            "en": "Calligraphy"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "خزف",
+            "fr": "Céramique",
+            "en": "Ceramics"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "تصوير",
+            "fr": "Photo",
+            "en": "Photography"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "طبخ",
+            "fr": "Cuisine",
+            "en": "Cooking"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "برمجة",
+            "fr": "Programmation",
+            "en": "Coding"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "زراعة",
+            "fr": "Jardinage",
+            "en": "Gardening"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G41",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "ما الدور الذي أختاره في عمل تطوعي؟",
+        "fr": "Quel rôle choisirais-je dans une activité bénévole ?",
+        "en": "What role would I choose in a volunteer activity?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "استقبال",
+            "fr": "Accueil",
+            "en": "Welcome"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "تنظيم",
+            "fr": "Organisation",
+            "en": "Organizing"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "تعليم",
+            "fr": "Transmission",
+            "en": "Teaching"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "تواصل",
+            "fr": "Communication",
+            "en": "Communication"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "توزيع مواد",
+            "fr": "Distribution de matériel",
+            "en": "Supplies distribution"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "تنظيف",
+            "fr": "Nettoyage",
+            "en": "Clean-up"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G42",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي مشروع محلي أفضّل المساهمة فيه؟",
+        "fr": "À quel projet local préférerais-je contribuer ?",
+        "en": "Which local project would I prefer to contribute to?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "مكتبة",
+            "fr": "Bibliothèque",
+            "en": "Library"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "حديقة مشتركة",
+            "fr": "Jardin partagé",
+            "en": "Community garden"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "حملة نظافة",
+            "fr": "Nettoyage collectif",
+            "en": "Clean-up"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "معرض حرفي",
+            "fr": "Exposition artisanale",
+            "en": "Craft exhibition"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "نشاط تعليمي",
+            "fr": "Activité éducative",
+            "en": "Educational activity"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "مهرجان ثقافي",
+            "fr": "Festival culturel",
+            "en": "Cultural festival"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G43",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي طريقة أفضل لتعلم قصة حي جديد؟",
+        "fr": "Comment préférerais-je découvrir l'histoire d'un quartier ?",
+        "en": "How would I prefer to learn a neighborhood's story?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "سكانه",
+            "fr": "Habitants",
+            "en": "Local residents"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "خرائط قديمة",
+            "fr": "Cartes anciennes",
+            "en": "Old maps"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "جولة",
+            "fr": "Visite guidée",
+            "en": "Guided tour"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "صور",
+            "fr": "Photos",
+            "en": "Photos"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "كتب محلية",
+            "fr": "Livres locaux",
+            "en": "Local books"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "متحف",
+            "fr": "Musée",
+            "en": "Museum"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G44",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي عادة بيئية صغيرة أختار البدء بها؟",
+        "fr": "Quelle petite habitude écologique choisirais-je d'adopter ?",
+        "en": "What small environmental habit would I choose to start?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "قارورة قابلة لإعادة الاستخدام",
+            "fr": "Gourde",
+            "en": "Reusable bottle"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "أكياس قماش",
+            "fr": "Sacs en tissu",
+            "en": "Cloth bags"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "تقليل الهدر",
+            "fr": "Réduire le gaspillage",
+            "en": "Reduce waste"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "المشي",
+            "fr": "Marcher",
+            "en": "Walk"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "إصلاح الأشياء",
+            "fr": "Réparer",
+            "en": "Repair"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "فرز النفايات",
+            "fr": "Trier",
+            "en": "Sort waste"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G45",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي مهارة أحب تبادلها في مجموعة تعلم؟",
+        "fr": "Quelle compétence aimerais-je partager dans un groupe d'apprentissage ?",
+        "en": "Which skill would I like to share in a learning group?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "طبخ",
+            "fr": "Cuisine",
+            "en": "Cooking"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "لغات",
+            "fr": "Langues",
+            "en": "Languages"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "تقنية",
+            "fr": "Technologie",
+            "en": "Technology"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "رسم",
+            "fr": "Dessin",
+            "en": "Drawing"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "تنظيم",
+            "fr": "Organisation",
+            "en": "Organization"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "كتابة",
+            "fr": "Écriture",
+            "en": "Writing"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G46",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي شيء أضعه في صندوق ذكريات؟",
+        "fr": "Que mettrais-je dans une boîte à souvenirs ?",
+        "en": "What would I put in a memory box?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "صورة",
+            "fr": "Photo",
+            "en": "Photo"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "رسالة",
+            "fr": "Lettre",
+            "en": "Letter"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "تذكرة",
+            "fr": "Billet",
+            "en": "Ticket"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "صدفة",
+            "fr": "Coquillage",
+            "en": "Shell"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "رسم",
+            "fr": "Dessin",
+            "en": "Drawing"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "تذكار صغير",
+            "fr": "Petit souvenir",
+            "en": "Small souvenir"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G47",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي نشاط من الطفولة أختار تجربته مرة أخرى؟",
+        "fr": "Quelle activité d'enfance choisirais-je de refaire ?",
+        "en": "Which childhood activity would I choose to try again?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "رسم",
+            "fr": "Dessiner",
+            "en": "Drawing"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "دراجة",
+            "fr": "Vélo",
+            "en": "Bike riding"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "لعبة جماعية",
+            "fr": "Jeu collectif",
+            "en": "Group game"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "قصص",
+            "fr": "Histoires",
+            "en": "Stories"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "صناعة ورقية",
+            "fr": "Bricolage papier",
+            "en": "Paper craft"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "زراعة",
+            "fr": "Planter",
+            "en": "Gardening"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G48",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي مناسبة أختار لتدوين قصة قصيرة عنها؟",
+        "fr": "De quel type de moment aimerais-je écrire un court récit ?",
+        "en": "What kind of moment would I choose to write a short story about?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "لقاء",
+            "fr": "Rencontre",
+            "en": "Meeting"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "اكتشاف",
+            "fr": "Découverte",
+            "en": "Discovery"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "تحدٍّ",
+            "fr": "Défi",
+            "en": "Challenge"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "مساعدة",
+            "fr": "Entraide",
+            "en": "Helping"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "رحلة",
+            "fr": "Voyage",
+            "en": "Journey"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "مفاجأة",
+            "fr": "Surprise",
+            "en": "Surprise"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G49",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي شيء أختار لإرساله إلى نفسي في المستقبل؟",
+        "fr": "Que choisirais-je d'envoyer à mon moi futur ?",
+        "en": "What would I choose to send to my future self?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "رسالة",
+            "fr": "Lettre",
+            "en": "Letter"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "صورة",
+            "fr": "Photo",
+            "en": "Photo"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "قائمة أهداف",
+            "fr": "Liste d'objectifs",
+            "en": "Goal list"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "رسالة صوتية",
+            "fr": "Vocal",
+            "en": "Voice note"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "رسم",
+            "fr": "Dessin",
+            "en": "Drawing"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "اقتباس",
+            "fr": "Citation",
+            "en": "Quote"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G50",
+      "version": 1,
+      "mode": "do_you_know_me_group",
+      "type": "single_choice",
+      "text": {
+        "ar": "أي نشاط أختار لتكوين ذكرى جماعية جديدة؟",
+        "fr": "Quelle activité choisirais-je pour créer un nouveau souvenir collectif ?",
+        "en": "What activity would I choose to create a new group memory?"
+      },
+      "options": [
+        {
+          "id": "1",
+          "text": {
+            "ar": "ألبوم مشترك",
+            "fr": "Album commun",
+            "en": "Shared album"
+          }
+        },
+        {
+          "id": "2",
+          "text": {
+            "ar": "طبخ جماعي",
+            "fr": "Cuisine ensemble",
+            "en": "Cooking together"
+          }
+        },
+        {
+          "id": "3",
+          "text": {
+            "ar": "استكشاف مدينة",
+            "fr": "Explorer une ville",
+            "en": "Explore a city"
+          }
+        },
+        {
+          "id": "4",
+          "text": {
+            "ar": "مشروع صغير",
+            "fr": "Petit projet",
+            "en": "Small project"
+          }
+        },
+        {
+          "id": "5",
+          "text": {
+            "ar": "لعبة مبتكرة",
+            "fr": "Jeu inventé",
+            "en": "Invented game"
+          }
+        },
+        {
+          "id": "6",
+          "text": {
+            "ar": "مبادرة خيرية",
+            "fr": "Action solidaire",
+            "en": "Community action"
+          }
+        }
+      ]
+    }
+  ]
+}

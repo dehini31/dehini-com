@@ -34,6 +34,7 @@ trap cleanup EXIT
 PHP_CLI_SERVER_WORKERS=6 php -S 127.0.0.1:$PORT -t "$DIR/public_html" >"$DIR/server.log" 2>&1 & P1=$!
 for _ in $(seq 1 20); do curl -s -o /dev/null "http://127.0.0.1:$PORT/impact/api.php?action=me" && break; sleep 0.3; done
 php "$HERE/play.php" "http://127.0.0.1:$PORT/impact/api.php" "$DIR/impact-data/impact.sqlite"
+php "$HERE/library.php" "http://127.0.0.1:$PORT/impact/api.php" "$DIR/impact-data/impact.sqlite"
 
 # Connexion réelle à /admin puis file de modération d'Impact, avec un pot à cookies qui respecte leur
 # chemin (comme un navigateur) : le cookie « dehini_admin » doit être envoyé aussi à /impact/api.php.
