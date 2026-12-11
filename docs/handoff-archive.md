@@ -1089,3 +1089,11 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   Android/Web client consuming them. Lists `DUO_MODES` (6, incl. `mixed`) and the 14 events actually
   emitted today vs. the 10 still deferred; flags that `notify_list.text` embeds a user-chosen name and must
   be rendered as text, never HTML.
+
+- **2026-12-11 — Impact 2.2.0 increment 5b (library version status) + self-review**, committed `ce5b6e7` +
+  `4129375`, pushed. `migrate_v13`: `lib_versions.status` (additive, `published` default/backfill, spec
+  § 6). New-session/prompt pickers filter `status = 'published'`; an already-pinned session/prompt keeps
+  reading its version unfiltered (historical preservation). `advisor()` review found 4 gaps, all fixed:
+  zero-published-versions blast radius (EXISTS filters + defense-in-depth 404s), a misleading test comment,
+  a migration test that didn't check the column, and a pre-existing `duo_cancel` missing-status-guard bug.
+  Full detail (incl. test-count deltas): `docs/handoff-archive.md`.
