@@ -7,8 +7,8 @@
  * demandés : lecture de la bibliothèque avec le drapeau activé, réimport après modification
  * administrative, préservation des versions historiques (déjà couverts en général par library.php ;
  * ici spécifiquement pour les brouillons déjà remplis/publiés depuis un pack).
- * Lancé par run.sh, derrière le second serveur (drapeau activé, même base, dossier public_html2 partagé
- * avec library.php/duo.php/ourimpact.php).
+ * Lancé par run.sh, derrière le second serveur (drapeau activé, même base, serveur propre à la
+ * suite : server2.php).
  *   php tests/impact/group_pack.php <url de api.php> <chemin de la base de test> <dossier> <port>
  */
 declare(strict_types=1);
@@ -66,38 +66,13 @@ $seed = account('Seed', 'seed-pack@example.test');
 $r = req1($seed, 'play_draft_from_pack', ['pack_id' => 1, 'correct' => []]);
 check($r['code'] === 404 && ($r['error'] ?? '') === 'disabled', 'play_draft_from_pack : désactivé par défaut (IMPACT_BETWEEN_US_ENABLED)');
 
-/* ------------------------------------------------------------- second serveur, drapeau activé (partagé
- * avec library.php/duo.php/ourimpact.php : réutilise public_html2 s'il existe déjà sur ce port). */
+/* ------------------------------------------------------------- second serveur, drapeau activé (propre
+ * à cette suite, voir server2.php). */
 
-$PORT2 = (int) $PORT + 1;
-$ROOT2 = "$DIR/public_html2";
-if (!is_dir("$ROOT2/impact")) {
-    mkdir($ROOT2, 0777, true);
-    foreach (scandir("$DIR/public_html") as $e) {
-        if ($e === '.' || $e === '..') continue;
-        $src = "$DIR/public_html/$e";
-        is_dir($src) ? copyDir($src, "$ROOT2/$e") : copy($src, "$ROOT2/$e");
-    }
-    file_put_contents("$ROOT2/impact/config.php", "<?php\ndefine('IMPACT_DB_PATH', " . var_export($DBP, true) . ");\n"
-        . "define('IMPACT_SITE_URL', 'http://127.0.0.1:$PORT2/impact/');\ndefine('IMPACT_BETWEEN_US_ENABLED', true);\n");
-}
-function copyDir(string $src, string $dst): void
-{
-    mkdir($dst, 0777, true);
-    foreach (scandir($src) as $e) {
-        if ($e === '.' || $e === '..') continue;
-        is_dir("$src/$e") ? copyDir("$src/$e", "$dst/$e") : copy("$src/$e", "$dst/$e");
-    }
-}
-$cmd = sprintf('PHP_CLI_SERVER_WORKERS=2 php -S 127.0.0.1:%d -t %s > %s 2>&1 & echo $!', $PORT2, escapeshellarg($ROOT2), escapeshellarg(sys_get_temp_dir() . "/pack-srv2-$PORT2.log"));
-$pid2 = (int) trim((string) shell_exec($cmd));
-// Arrête ce serveur même si le test plante en cours de route (sinon il garde le port et fausse le run suivant).
-register_shutdown_function(function () use (&$pid2) { if ($pid2) shell_exec('kill ' . (int) $pid2 . ' 2>/dev/null'); });
-$API2 = "http://127.0.0.1:$PORT2/impact/api.php";
-for ($i = 0; $i < 30; $i++) {
-    if (@file_get_contents("$API2?action=me") !== false) break;
-    usleep(200000);
-}
+// Second serveur propre à cette suite (port, dossier et journal à elle, arrêté même en cas d'échec) :
+// tests/impact/server2.php.
+require_once __DIR__ . '/server2.php';
+$API2 = server2_start($DIR, $DBP, (int) $PORT + 14, 'group_pack');
 
 function req(?array $who, string $action, ?array $body = null, array $query = []): array
 {
@@ -263,7 +238,6 @@ $newPrompt = (string) ($r['draft']['questions'][0]['prompt'] ?? '');
 check($r['code'] === 200 && $newPrompt === 'G01 — reformulé par admin', 'play_draft_from_pack : un nouveau brouillon lit la dernière version (modification administrative)');
 check($gameQuestionText !== $newPrompt, 'préservation des versions historiques : la manche déjà publiée n\'a pas changé après la modification admin');
 
-if ($pid2) { shell_exec("kill $pid2 2>/dev/null"); }
 
 echo "\n$pass vérifications réussies, " . count($failed) . " en échec\n";
 exit($failed ? 1 : 0);

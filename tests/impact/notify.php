@@ -4,7 +4,7 @@
  * notify_prefs, et les déclencheurs réels câblés dans duo.php/ourimpact.php. Couvre explicitement, comme
  * demandé : la déduplication (un même événement ne crée jamais deux lignes), le silence envers une
  * personne bloquée (dans aucun sens), et la coupure par type (notify_mute). Lancé par run.sh, derrière le
- * second serveur (drapeau activé, même base, dossier public_html2 partagé avec les autres tests).
+ * second serveur (drapeau activé, même base, serveur propre à la suite : server2.php).
  *   php tests/impact/notify.php <url de api.php> <chemin de la base de test> <dossier> <port>
  */
 declare(strict_types=1);
@@ -62,47 +62,13 @@ $seed = account('Seed', 'seed-notify@example.test');
 $r = req1($seed, 'notify_list');
 check($r['code'] === 404 && ($r['error'] ?? '') === 'disabled', 'notify_list : désactivé par défaut (IMPACT_BETWEEN_US_ENABLED)');
 
-/* ------------------------------------------------------------- second serveur, drapeau activé (partagé
- * avec library.php/duo.php/ourimpact.php/group_pack.php : réutilise public_html2 s'il existe déjà). */
+/* ------------------------------------------------------------- second serveur, drapeau activé (propre
+ * à cette suite, voir server2.php). */
 
-$PORT2 = (int) $PORT + 1;
-$ROOT2 = "$DIR/public_html2";
-if (!is_dir("$ROOT2/impact")) {
-    mkdir($ROOT2, 0777, true);
-    foreach (scandir("$DIR/public_html") as $e) {
-        if ($e === '.' || $e === '..') continue;
-        $src = "$DIR/public_html/$e";
-        is_dir($src) ? copyDir($src, "$ROOT2/$e") : copy($src, "$ROOT2/$e");
-    }
-    file_put_contents("$ROOT2/impact/config.php", "<?php\ndefine('IMPACT_DB_PATH', " . var_export($DBP, true) . ");\n"
-        . "define('IMPACT_SITE_URL', 'http://127.0.0.1:$PORT2/impact/');\ndefine('IMPACT_BETWEEN_US_ENABLED', true);\n");
-}
-function copyDir(string $src, string $dst): void
-{
-    mkdir($dst, 0777, true);
-    foreach (scandir($src) as $e) {
-        if ($e === '.' || $e === '..') continue;
-        is_dir("$src/$e") ? copyDir("$src/$e", "$dst/$e") : copy("$src/$e", "$dst/$e");
-    }
-}
-// WORKERS=2, comme les autres tests derrière public_html2. Ce fichier a d'abord montré une « database is
-// locked » déterministe (impact/lib/ourimpact.php:125, INSERT INTO ourimpact_spaces) ; WORKERS=1 a été
-// essayé pendant le diagnostic et n'a RIEN changé (même échec, même point, à l'identique) — ce qui a
-// écarté une course entre processus PHP distincts comme cause. La vraie cause était dans ce fichier de
-// test lui-même : plusieurs requêtes directes sur $db réutilisaient la même variable ($cnt) sans jamais
-// appeler closeCursor(), laissant un verrou de lecture implicite ouvert assez longtemps pour affamer la
-// connexion du serveur au-delà de son busy_timeout = 5000. Le correctif réel est le closeCursor() ajouté
-// après chaque requête directe réutilisée plus bas dans ce fichier ; confirmé par 3 suites complètes
-// propres avec WORKERS=2 après coup.
-$cmd = sprintf('PHP_CLI_SERVER_WORKERS=2 php -S 127.0.0.1:%d -t %s > %s 2>&1 & echo $!', $PORT2, escapeshellarg($ROOT2), escapeshellarg(sys_get_temp_dir() . "/notify-srv2-$PORT2.log"));
-$pid2 = (int) trim((string) shell_exec($cmd));
-// Arrête ce serveur même si le test plante en cours de route (sinon il garde le port et fausse le run suivant).
-register_shutdown_function(function () use (&$pid2) { if ($pid2) shell_exec('kill ' . (int) $pid2 . ' 2>/dev/null'); });
-$API2 = "http://127.0.0.1:$PORT2/impact/api.php";
-for ($i = 0; $i < 30; $i++) {
-    if (@file_get_contents("$API2?action=me") !== false) break;
-    usleep(200000);
-}
+// Second serveur propre à cette suite (port, dossier et journal à elle, arrêté même en cas d'échec) :
+// tests/impact/server2.php.
+require_once __DIR__ . '/server2.php';
+$API2 = server2_start($DIR, $DBP, (int) $PORT + 13, 'notify');
 
 function req(?array $who, string $action, ?array $body = null, array $query = []): array
 {
@@ -397,7 +363,6 @@ check(!empty($r['ok']), 'notify_mark_read : marquage global accepté');
 $r = req($A, 'notify_list');
 check(($r['unread'] ?? -1) === 0, 'notify_mark_read (all) : plus aucune notification non lue pour Amina');
 
-if ($pid2) { shell_exec("kill $pid2 2>/dev/null"); }
 
 echo "\n$pass vérifications réussies, " . count($failed) . " en échec\n";
 exit($failed ? 1 : 0);

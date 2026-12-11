@@ -171,35 +171,10 @@ check($nVersions === 2, 'mod_lib_reimport : exactement deux versions pour K01 ap
 
 /* ---------------------------------------------- lecture avec le drapeau activé (second serveur) */
 
-$PORT2 = (int) $PORT + 1;
-$ROOT2 = "$DIR/public_html2";
-if (!is_dir("$ROOT2/impact")) {
-    mkdir($ROOT2, 0777, true);
-    foreach (scandir("$DIR/public_html") as $e) {
-        if ($e === '.' || $e === '..') continue;
-        $src = "$DIR/public_html/$e";
-        is_dir($src) ? copyDir($src, "$ROOT2/$e") : copy($src, "$ROOT2/$e");
-    }
-}
-function copyDir(string $src, string $dst): void
-{
-    mkdir($dst, 0777, true);
-    foreach (scandir($src) as $e) {
-        if ($e === '.' || $e === '..') continue;
-        is_dir("$src/$e") ? copyDir("$src/$e", "$dst/$e") : copy("$src/$e", "$dst/$e");
-    }
-}
-file_put_contents("$ROOT2/impact/config.php", "<?php\ndefine('IMPACT_DB_PATH', " . var_export($DBP, true) . ");\n"
-    . "define('IMPACT_SITE_URL', 'http://127.0.0.1:$PORT2/impact/');\ndefine('IMPACT_BETWEEN_US_ENABLED', true);\n");
-$cmd = sprintf('PHP_CLI_SERVER_WORKERS=2 php -S 127.0.0.1:%d -t %s > %s 2>&1 & echo $!', $PORT2, escapeshellarg($ROOT2), escapeshellarg(sys_get_temp_dir() . "/lib-srv2-$PORT2.log"));
-$pid2 = (int) trim((string) shell_exec($cmd));
-// Arrête ce serveur même si le test plante en cours de route (sinon il garde le port et fausse le run suivant).
-register_shutdown_function(function () use (&$pid2) { if ($pid2) shell_exec('kill ' . (int) $pid2 . ' 2>/dev/null'); });
-$API2 = "http://127.0.0.1:$PORT2/impact/api.php";
-for ($i = 0; $i < 30; $i++) {
-    if (@file_get_contents("$API2?action=me") !== false) break;
-    usleep(200000);
-}
+// Second serveur propre à cette suite (port, dossier et journal à elle, arrêté même en cas d'échec) :
+// tests/impact/server2.php.
+require_once __DIR__ . '/server2.php';
+$API2 = server2_start($DIR, $DBP, (int) $PORT + 10, 'library');
 function req2(string $action, array $query = []): array
 {
     global $API2;
@@ -256,7 +231,6 @@ foreach ($r['items'] ?? [] as $it) if (($it['stable_id'] ?? '') === 'K02') $k02i
 check($k02item === null, 'lib_templates : un modèle sans aucune version publiée n\'apparaît jamais dans la liste publique');
 $db->prepare("UPDATE lib_versions SET status = 'published' WHERE template_id = ?")->execute([$k02]);
 
-if ($pid2) { shell_exec("kill $pid2 2>/dev/null"); }
 
 echo "\n$pass vérifications réussies, " . count($failed) . " en échec\n";
 exit($failed ? 1 : 0);

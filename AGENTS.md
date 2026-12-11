@@ -95,7 +95,7 @@ tests/studioma/run.sh /tmp/stm-test      # API, sharing, Meta, MCP/OAuth, admin,
 tests/swanbida/run.sh /tmp/swb-test      # ports 8090-8091
 tests/maillage/run.sh /tmp/mlg-test      # port 8096
 tests/elbahiferti/run.sh /tmp/ef-test    # port 8099
-tests/impact/run.sh /tmp/imp-test        # Impact game, circles, profiles, moderation (port 8095)
+tests/impact/run.sh /tmp/imp-test        # Impact game, Between Us, notifications (ports 8095, 8105-8109; 120 s max per suite)
 tests/impact/migration.sh /tmp/imp-mig   # Impact schema migration + rollback (ports 8121-8122)
 tests/site/run.sh /tmp/site-test 8094    # dehini.com 2027 site
 ```

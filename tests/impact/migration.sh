@@ -20,9 +20,22 @@ for d in old new; do
   printf "<?php\ndefine('IMPACT_DB_PATH', '%s');\n" "$D/impact.sqlite" > "$M/$d/impact/config.php"
 done
 for p in 8121 8122; do if curl -s -o /dev/null "http://127.0.0.1:$p/"; then echo "Le port $p est déjà utilisé."; exit 1; fi; done
-start() { PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:$2 -t "$M/$1" >"$D/$1-$2.log" 2>&1 & echo $!; }
+# Chaque serveur dans son propre groupe de processus (setsid) ; stop() tue le groupe entier (maître + workers)
+# et le trap arrête le serveur en cours quelle que soit la sortie (échec, Ctrl-C, timeout).
+start() { PHP_CLI_SERVER_WORKERS=4 setsid php -S 127.0.0.1:$2 -t "$M/$1" >"$D/$1-$2.log" 2>&1 </dev/null & echo $!; }
 wait_up() { for _ in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$1/impact/api.php?action=config" && return; sleep 0.2; done; }
-stop() { pkill -P "$1" 2>/dev/null; kill "$1" 2>/dev/null; wait "$1" 2>/dev/null; }
+stop() {
+  [ -n "${1:-}" ] || return 0
+  kill -TERM -- "-$1" 2>/dev/null || kill -TERM "$1" 2>/dev/null
+  for _ in $(seq 1 20); do ps -o pid= -g "$1" >/dev/null 2>&1 || break; sleep 0.1; done
+  kill -KILL -- "-$1" 2>/dev/null; P=
+}
+P=
+trap 'stop "$P"; for p in 8121 8122; do pkill -f "php -S 127.0.0.1:$p " 2>/dev/null; done' EXIT
+trap 'exit 130' INT TERM
+# Chaque étape PHP : 120 secondes au plus.
+PHPBIN=$(command -v php)
+php() { timeout -k 5 120 "$PHPBIN" "$@"; }
 RC=0
 echo "== 1. Ancien code ($OLD, v7) : base et données d'exemple"
 P=$(start old 8121); wait_up 8121

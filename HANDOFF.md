@@ -28,6 +28,12 @@ and 5a of Impact 2.2.0). No secrets; mark anything not verified *(unverified)*.
   zero-published-versions blast radius (EXISTS filters + defense-in-depth 404s), a misleading test comment,
   a migration test that didn't check the column, and a pre-existing `duo_cancel` missing-status-guard bug.
   Full detail (incl. test-count deltas): `docs/handoff-archive.md`.
+- **2026-12-11 — Impact test-server lifecycle, fixed for good.** Each Between Us suite gets its own
+  second server (`tests/impact/server2.php`: own port `$PORT+10..+14`, own folder and log, `setsid` process
+  group killed by a shutdown function, which also runs on fatal errors and on SIGTERM/SIGINT via pcntl).
+  `run.sh`/`migration.sh`: servers in their own process group, `trap` kills the group on any exit, port sweep
+  as fallback, `timeout 120` per suite/step. The one PDO cursor leak was `$origText` (fixed). Checked: a
+  suite killed by timeout or by a fatal error leaves no server. `run.sh` 17 s, 0 failed; `migration.sh` 0 failed.
 - **2026-12-11 — duo join/cancel and `notify_prefs` fixes (from `advisor()` review of the API doc).**
   `duo_join_session` now requires status `invited` and no block between host and invitee (`blocked`/403);
   `duo_cancel` revokes pending invites (a canceled session could be revived by a still-valid external link,

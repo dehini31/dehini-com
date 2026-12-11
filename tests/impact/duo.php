@@ -2,8 +2,7 @@
 /**
  * Moteur « Between Us » (docs/impact-2.2.0-spec.md § 2-3) : sessions à deux, invitations internes et
  * externes, invité navigateur, confidentialité de la révélation. Lancé par run.sh, derrière un second
- * serveur avec IMPACT_BETWEEN_US_ENABLED activé (même base ; même construction que library.php — le
- * dossier public_html2 est réutilisé s'il existe déjà).
+ * serveur avec IMPACT_BETWEEN_US_ENABLED activé (même base ; serveur propre à la suite, server2.php).
  *   php tests/impact/duo.php <url de api.php> <chemin de la base de test> <dossier $DIR de run.sh> <port>
  */
 declare(strict_types=1);
@@ -61,38 +60,13 @@ $seed = account('Seed', 'seed-duo@example.test');
 $r = req1($seed, 'duo_create', ['mode' => 'how_well_do_you_know_me', 'play_mode' => 'direct']);
 check($r['code'] === 404 && ($r['error'] ?? '') === 'disabled', 'duo_create : désactivé par défaut (IMPACT_BETWEEN_US_ENABLED)');
 
-/* ------------------------------------------------------------- second serveur, drapeau activé (partagé
- * avec library.php : réutilise public_html2 s'il existe déjà sur ce port). */
+/* ------------------------------------------------------------- second serveur, drapeau activé (propre
+ * à cette suite, voir server2.php). */
 
-$PORT2 = (int) $PORT + 1;
-$ROOT2 = "$DIR/public_html2";
-if (!is_dir("$ROOT2/impact")) {
-    mkdir($ROOT2, 0777, true);
-    foreach (scandir("$DIR/public_html") as $e) {
-        if ($e === '.' || $e === '..') continue;
-        $src = "$DIR/public_html/$e";
-        is_dir($src) ? copyDir($src, "$ROOT2/$e") : copy($src, "$ROOT2/$e");
-    }
-    file_put_contents("$ROOT2/impact/config.php", "<?php\ndefine('IMPACT_DB_PATH', " . var_export($DBP, true) . ");\n"
-        . "define('IMPACT_SITE_URL', 'http://127.0.0.1:$PORT2/impact/');\ndefine('IMPACT_BETWEEN_US_ENABLED', true);\n");
-}
-function copyDir(string $src, string $dst): void
-{
-    mkdir($dst, 0777, true);
-    foreach (scandir($src) as $e) {
-        if ($e === '.' || $e === '..') continue;
-        is_dir("$src/$e") ? copyDir("$src/$e", "$dst/$e") : copy("$src/$e", "$dst/$e");
-    }
-}
-$cmd = sprintf('PHP_CLI_SERVER_WORKERS=2 php -S 127.0.0.1:%d -t %s > %s 2>&1 & echo $!', $PORT2, escapeshellarg($ROOT2), escapeshellarg(sys_get_temp_dir() . "/duo-srv2-$PORT2.log"));
-$pid2 = (int) trim((string) shell_exec($cmd));
-// Arrête ce serveur même si le test plante en cours de route (sinon il garde le port et fausse le run suivant).
-register_shutdown_function(function () use (&$pid2) { if ($pid2) shell_exec('kill ' . (int) $pid2 . ' 2>/dev/null'); });
-$API2 = "http://127.0.0.1:$PORT2/impact/api.php";
-for ($i = 0; $i < 30; $i++) {
-    if (@file_get_contents("$API2?action=me") !== false) break;
-    usleep(200000);
-}
+// Second serveur propre à cette suite (port, dossier et journal à elle, arrêté même en cas d'échec) :
+// tests/impact/server2.php.
+require_once __DIR__ . '/server2.php';
+$API2 = server2_start($DIR, $DBP, (int) $PORT + 11, 'duo');
 
 $JAR = tempnam(sys_get_temp_dir(), 'duo-guest-');
 function req(?array $who, string $action, ?array $body = null, array $query = [], bool $cookieJar = false, ?string $cookieCsrf = null): array
@@ -436,7 +410,6 @@ $db->prepare('DELETE FROM blocks WHERE uid = ? AND target = ?')->execute([$A['id
 $r = req($B, 'duo_accept', ['invite_id' => $inviteBlockedAccept]);
 check($r['code'] === 200, 'duo_accept : redevient possible une fois le blocage levé (même invitation, toujours pending)');
 
-if ($pid2) { shell_exec("kill $pid2 2>/dev/null"); }
 
 echo "\n$pass vérifications réussies, " . count($failed) . " en échec\n";
 exit($failed ? 1 : 0);
