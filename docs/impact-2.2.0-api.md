@@ -26,6 +26,12 @@ joueurs (c'est voulu : préparer le contenu avant l'activation).
 
 ## Authentification
 
+- **Tout POST** exige l'en-tête `X-Requested-With: impact` (sinon 403 `generic`), et pour un compte connecté
+  l'en-tête `X-CSRF` égal au `csrf` reçu à la connexion ou via `me` (sinon 401 `auth`). Session : cookie
+  `impact_sid` (Web) ou en-tête `X-Impact-Token` + `X-Impact-App: 1` (Android). `ok()` = `{"ok": true, ...}`,
+  `fail()` = `{"error": code}` (+ `fields` pour la validation de champ).
+- `rate(clé, max, fenêtre)` compte **par IP** (la clé est toujours suffixée par un hachage de l'IP) ; dépassement
+  = 429 `rate`.
 - `require_user()` — compte connecté (cookie de session), sans condition de rôle.
 - `require_admin()` — session admin (mot de passe unique, pas de rôles — voir limite notée dans HANDOFF pour
   l'incrément 5c).
@@ -66,7 +72,7 @@ afficher comme texte brut, jamais injecté comme HTML.
 
 | Action | Auth | Méthode | Paramètres | `fail()` possibles |
 |---|---|---|---|---|
-| `duo_guest_join` | aucune (pré-auth) | POST | `token`, `terms` (truthy), `birth_date` (`AAAA-MM-JJ`, ≥ `DUO_MIN_AGE`=16), `pseudonym`, `lang`? | `not_found`(404) jeton invalide/expiré/pas externe ; `invalid`(400, `fields`) conditions/âge/pseudo manquants ; `invalid`(400) si déjà hôte ou déjà participant ; `full`(409) session déjà à 2 |
+| `duo_guest_join` | aucune (pré-auth) | POST | `token`, `terms` (truthy), `birth_date` (`AAAA-MM-JJ`, ≥ `DUO_MIN_AGE`=16), `pseudonym`, `lang`? | `not_found`(404) jeton invalide/expiré/pas externe ; `invalid`(400, `fields`) conditions/âge/pseudo manquants ; `invalid`(400) session plus « invited » (annulée/déjà rejointe — vérifié **avant** de créer le compte invité), déjà hôte ou déjà participant ; `full`(409) session déjà à 2 ; `rate`(429, 30/60 s par IP) |
 | `duo_invite_peek` | aucune (pré-auth) | GET | `token` | `invalid`(400) token vide ; `not_found`(404) invalide/expiré |
 | `duo_create` | user | POST | `mode` (∈ `DUO_MODES`), `play_mode` (∈ `DUO_PLAY_MODES`), `pack_id`? ou `template_ids[]`, `relation`?, `lang`? | `invalid`(400, `fields`) mode/play_mode invalides ; `invalid`(400) `mixed`+pack_id, ou aucun template ; `not_found`(404) pack/template introuvable ou sans version publiée |
 | `duo_my` | user | GET | — | — |
@@ -74,12 +80,12 @@ afficher comme texte brut, jamais injecté comme HTML.
 | `duo_invite_external` | user, hôte | POST | `session` | `auth`(403) pas l'hôte ; `invalid`(400) session pas `draft` ; `not_found`(404) |
 | `duo_invite_revoke` | user, hôte | POST | `invite_id` | `not_found`(404) ; `auth`(403) pas l'hôte |
 | `duo_invites_pending` | user | GET | — | — |
-| `duo_accept` | user | POST | `invite_id` (interne) OU `token` (externe) | `not_found`(404) invitation introuvable/expirée ; `auth`(403) token interne pour un autre destinataire ; `invalid`(400) déjà hôte/participant ; `full`(409) session déjà à 2 |
+| `duo_accept` | user | POST | `invite_id` (interne) OU `token` (externe) | `not_found`(404) invitation introuvable/expirée/révoquée ; `auth`(403) token interne pour un autre destinataire ; `invalid`(400) session plus « invited », déjà hôte/participant ; `blocked`(403) blocage entre hôte et invité ; `full`(409) session déjà à 2 |
 | `duo_decline` | user | POST | `invite_id` OU `token` | `not_found`(404) |
 | `duo_state` | user, participant | GET | `session`, `lang`? | `not_found`(404) ; `auth`(403) pas participant |
 | `duo_answer` | user, participant | POST | `session`, `ord`, `option_key`? (requis si `single_choice`/`impact`), `text`? (requis si `open`), `share`? (`private`\|`shared`, défaut `shared`), `lang`? | `not_found`(404) session/rang/option ; `auth`(403) pas participant ; `invalid`(400) session pas `in_progress` ; `invalid`(400, `fields`) option/texte manquant ou option inconnue ; `locked`(409) déjà verrouillé |
 | `duo_skip` | user, participant | POST | `session`, `ord` | `not_found`(404) ; `auth`(403) ; `invalid`(400) session pas `in_progress` ; `locked`(409) |
-| `duo_cancel` | user, participant | POST | `session` | `not_found`(404) ; `auth`(403) ; `invalid`(400) session pas `draft`/`invited`/`in_progress` (ex. déjà `completed`/`canceled`) |
+| `duo_cancel` | user, participant | POST | `session` | `not_found`(404) ; `auth`(403) ; `invalid`(400) session pas `draft`/`invited`/`in_progress` (ex. déjà `completed`/`canceled`). Révoque aussi toute invitation encore `pending` |
 | *(défaut)* | — | — | — | `unknown`(404) |
 
 Réponses : `duo_session_public()` (`id`, `code`, `mode`, `play_mode`, `relation`, `lang`, `status`, `role`,
@@ -122,9 +128,9 @@ Toutes les 20 actions exigent `require_user()`, sans exception pré-auth ; toute
 | `ourimpact_goal_done` | POST | `id` | `not_found`(404) ; `auth`(403) pas membre ; `invalid`(400) espace pas `active` ou objectif pas `active` |
 | `ourimpact_goal_abandon` | POST | `id` | `not_found`/`auth` ; `invalid`(400) déjà `abandoned` |
 | `ourimpact_messages_list` | GET | `space`, `limit`? (≤50), `before_id`? | `not_found`/`auth` |
-| `ourimpact_message_send` | POST | `space`, `text` | `invalid`(400) espace pas `active` ; `invalid`(400, `fields`) texte vide ; limite de débit (`rate()`, 30/60s) |
+| `ourimpact_message_send` | POST | `space`, `text` | `invalid`(400) espace pas `active` ; `invalid`(400, `fields`) texte vide ; `rate`(429, 30/60 s par IP) |
 | `ourimpact_message_delete` | POST | `id` | `not_found`(404) ; `auth`(403) pas membre ou pas l'expéditeur |
-| `ourimpact_prompt` | GET | `space`, `kind` (`daily`\|`weekly`), `lang`? | `invalid`(400) `kind` invalide ou espace pas `active` ; `disabled`(404) opt-in pas accordé **des deux côtés** ; `not_found`(404) aucun modèle disponible (pool épuisé ou toutes versions archivées) |
+| `ourimpact_prompt` | GET | `space`, `kind` (`daily`\|`weekly`), `lang`? | `invalid`(400) `kind` invalide ou espace pas `active` ; `disabled`(404) opt-in pas accordé **des deux côtés** (≠ drapeau coupé : le client se fie à `daily_question && daily_question_partner` de `ourimpact_get`) ; `not_found`(404) aucun modèle disponible (pool épuisé ou toutes versions archivées) |
 | `ourimpact_prompt_answer` | POST | `space`, `kind`, `option_key`?, `text`?, `lang`? | `invalid`(400) espace pas `active`, `kind` invalide ; `not_found`(404) prompt pas encore créé (appeler `ourimpact_prompt` d'abord) ; `invalid`(400, `fields`) option/texte manquant ; `locked`(409) déjà verrouillé |
 | `ourimpact_export` | GET | `space` | `not_found`/`auth` |
 | *(défaut)* | — | — | `unknown`(404) |
@@ -146,7 +152,7 @@ Toutes exigent `require_user()`, gatées par `IMPACT_BETWEEN_US_ENABLED`.
 |---|---|---|---|
 | `notify_list` | GET | `lang`?, `limit`? (≤100, défaut 30), `offset`? | `disabled`(404) seulement (pas d'autre échec propre à l'action) |
 | `notify_mark_read` | POST | `all`? (bool, marque tout) OU `id` (une seule) | `generic`(405) si appelée en GET |
-| `notify_prefs` | GET ou POST | (POST) `quiet_start`?, `quiet_end`? (minutes depuis minuit, -1..1439, -1 = désactivé), `mute`? (array de `kind` à couper) | `invalid`(400) plage d'heures hors -1..1439 |
+| `notify_prefs` | GET ou POST | (POST, champs absents = inchangés) `quiet_start`?, `quiet_end`? (minutes depuis minuit, -1..1439, -1 = désactivé), `mute`? (array de `kind` à couper) | `invalid`(400) plage d'heures hors -1..1439 |
 | *(défaut)* | — | — | `unknown`(404) |
 
 Réponses : `notify_list` → `{items: [{id, kind, text, ref, created, read}], unread}` — `text` déjà rendu, voir
@@ -186,8 +192,12 @@ un prompt déjà créé (`duo_question_for`, `ourimpact_prompt_view`) continue d
 
 | Action | Auth | Gating | Méthode | Paramètres | `fail()` possibles |
 |---|---|---|---|---|---|
-| `play_draft_from_pack` | `social_user()` | gatée | POST | `id` (brouillon `DRAFT` existant, créé via `play_draft_save`), `pack_id`, `correct` (map `stable_id => option_key`, vraies réponses de l'hôte), `lang`? | `disabled`(404) ; `invalid`(400) `id` manquant ; `not_found`(404)/`auth` via `own_game()` ; `locked`(409) brouillon pas `DRAFT` ; limite de débit (`rate()`, 3/3600s par compte) ; erreurs de `group_pack_questions()` (ex. `not_found` si un modèle du pack n'a plus de version publiée) |
+| `play_draft_from_pack` | `social_user()` | gatée | POST | `id` (brouillon `DRAFT` existant, créé via `play_draft_save`), `pack_id`, `correct` (map `stable_id => option_key`, vraies réponses de l'hôte), `lang`? | `disabled`(404) ; `invalid`(400) `id` manquant ; `not_found`(404)/`auth` via `own_game()` ; `locked`(409) brouillon pas `DRAFT` ; `rate`(429, 600/h par compte et par IP) ; erreurs de `group_pack_questions()` (ex. `not_found` si un modèle du pack n'a plus de version publiée) |
 
 Gèle le texte et le mélange des options du pack à cet instant précis (`group_pack_questions()`), écrit dans le
 même `games.draft` que la saisie manuelle de brouillon (même moteur de partie, aucun changement). Réponse :
 `{id, saved_at, draft, errors}` (même forme que `play_draft_save`).
+
+## Détection côté client
+
+La production est en DB v8, sans aucune de ces routes : une action inconnue y répond 404 `not_found`. Drapeau coupé : 404 `disabled`. Un client (Web ou Android) traite les deux de la même façon — il masque l'interface 2.2.0 et laisse les écrans existants intacts.

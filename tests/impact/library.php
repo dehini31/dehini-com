@@ -193,6 +193,8 @@ file_put_contents("$ROOT2/impact/config.php", "<?php\ndefine('IMPACT_DB_PATH', "
     . "define('IMPACT_SITE_URL', 'http://127.0.0.1:$PORT2/impact/');\ndefine('IMPACT_BETWEEN_US_ENABLED', true);\n");
 $cmd = sprintf('PHP_CLI_SERVER_WORKERS=2 php -S 127.0.0.1:%d -t %s > %s 2>&1 & echo $!', $PORT2, escapeshellarg($ROOT2), escapeshellarg(sys_get_temp_dir() . "/lib-srv2-$PORT2.log"));
 $pid2 = (int) trim((string) shell_exec($cmd));
+// Arrête ce serveur même si le test plante en cours de route (sinon il garde le port et fausse le run suivant).
+register_shutdown_function(function () use (&$pid2) { if ($pid2) shell_exec('kill ' . (int) $pid2 . ' 2>/dev/null'); });
 $API2 = "http://127.0.0.1:$PORT2/impact/api.php";
 for ($i = 0; $i < 30; $i++) {
     if (@file_get_contents("$API2?action=me") !== false) break;

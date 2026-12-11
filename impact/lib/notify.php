@@ -147,12 +147,20 @@ function notify_route(string $action, bool $isPost, array $b): void
             $u = require_user();
             $uid = (int) $u['id'];
             if ($isPost) {
-                $qs = (int) ($b['quiet_start'] ?? -1);
-                $qe = (int) ($b['quiet_end'] ?? -1);
-                if ($qs < -1 || $qs > 1439 || $qe < -1 || $qe > 1439) fail('invalid', 400);
-                $pdo->prepare('INSERT INTO notify_prefs (uid, quiet_start, quiet_end, updated) VALUES (?, ?, ?, ?)
-                    ON CONFLICT(uid) DO UPDATE SET quiet_start = excluded.quiet_start, quiet_end = excluded.quiet_end, updated = excluded.updated')
-                    ->execute([$uid, $qs, $qe, time()]);
+                // Les deux clés ne sont touchées que si l'une d'elles est envoyée : un client qui n'appelle
+                // cette action que pour changer « mute » ne doit jamais remettre les heures calmes à -1 par
+                // simple absence des deux champs dans le même POST.
+                if (array_key_exists('quiet_start', $b) || array_key_exists('quiet_end', $b)) {
+                    $cur = $pdo->prepare('SELECT quiet_start, quiet_end FROM notify_prefs WHERE uid = ?');
+                    $cur->execute([$uid]);
+                    $existing = $cur->fetch() ?: ['quiet_start' => -1, 'quiet_end' => -1];
+                    $qs = array_key_exists('quiet_start', $b) ? (int) $b['quiet_start'] : (int) $existing['quiet_start'];
+                    $qe = array_key_exists('quiet_end', $b) ? (int) $b['quiet_end'] : (int) $existing['quiet_end'];
+                    if ($qs < -1 || $qs > 1439 || $qe < -1 || $qe > 1439) fail('invalid', 400);
+                    $pdo->prepare('INSERT INTO notify_prefs (uid, quiet_start, quiet_end, updated) VALUES (?, ?, ?, ?)
+                        ON CONFLICT(uid) DO UPDATE SET quiet_start = excluded.quiet_start, quiet_end = excluded.quiet_end, updated = excluded.updated')
+                        ->execute([$uid, $qs, $qe, time()]);
+                }
                 if (is_array($b['mute'] ?? null)) {
                     $pdo->prepare('DELETE FROM notify_mute WHERE uid = ?')->execute([$uid]);
                     $ins = $pdo->prepare('INSERT OR IGNORE INTO notify_mute (uid, kind) VALUES (?, ?)');

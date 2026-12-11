@@ -396,6 +396,11 @@ function duo_guest_join(PDO $pdo, array $b): void
     if ($pseudo === '') duo_fail_fields(['pseudonym' => 'Pseudonyme requis.']);
 
     $session = duo_find($pdo, $inv['session_id']);
+    // Vérifié avant de créer le compte invité (jamais après) : si l'hôte a annulé ou que la session a déjà
+    // été rejointe entre l'aperçu et la validation du formulaire, ne pas laisser un compte invité orphelin
+    // derrière un échec qui arriverait plus tard dans duo_join_session (qui refait ce contrôle, pour la
+    // course concurrente résiduelle, mais ne doit jamais être le seul endroit où il est fait).
+    if ($session['status'] !== 'invited') fail('invalid', 400);
     $email = 'guest-' . bin2hex(random_bytes(12)) . '@invite.local';
     $now = time();
     $pdo->prepare('INSERT INTO users (email, name, pass, lang, created, verified, utoken, guest) VALUES (?, ?, ?, ?, ?, 0, ?, 1)')
@@ -414,8 +419,18 @@ function duo_guest_join(PDO $pdo, array $b): void
 function duo_join_session(PDO $pdo, int $inviteId, int $sessionId, int $uid): void
 {
     $session = duo_find($pdo, $sessionId);
-    if ((int) $session['host_uid'] === $uid) fail('invalid', 400);
+    // La session doit toujours être « invited » pour être rejointe : sans ce garde-fou, une invitation
+    // restée « pending » après une annulation (duo_cancel, avant son propre correctif ci-dessous) ranimait
+    // une session fermée (repasse en in_progress) et déclenchait de fausses notifications côté hôte (§ 8,
+    // « aucune fausse notification »). Jamais non plus pour une session déjà en cours ou déjà terminée.
+    if ($session['status'] !== 'invited') fail('invalid', 400);
+    $hostUid = (int) $session['host_uid'];
+    if ($hostUid === $uid) fail('invalid', 400);
     if (duo_role($pdo, $sessionId, $uid) !== null) fail('invalid', 400); // déjà participant
+    // Un compte bloqué par l'hôte (ou qui l'a bloqué) ne doit jamais pouvoir rejoindre via un jeton resté
+    // valide, même accepté en étant déjà connecté (duo_accept) : le blocage doit être effectif dans toutes
+    // les fonctionnalités (§ 7), pas seulement une fois la session déjà en cours.
+    if (duo_blocked($pdo, $hostUid, $uid)) fail('blocked', 403);
     $existingB = $pdo->prepare('SELECT 1 FROM duo_participants WHERE session_id = ? AND role = ?');
     $existingB->execute([$sessionId, 'B']);
     if ($existingB->fetchColumn()) fail('full', 409);
@@ -429,8 +444,7 @@ function duo_join_session(PDO $pdo, int $inviteId, int $sessionId, int $uid): vo
 
     // Ici (pas dans duo_accept) pour que duo_guest_join (rejoindre par lien externe, sans compte au départ)
     // déclenche aussi « invitation_accepted »/« session_started » côté hôte : seul point commun aux deux
-    // chemins d'acceptation.
-    $hostUid = (int) $session['host_uid'];
+    // chemins d'acceptation. $hostUid déjà résolu plus haut (garde-fou de blocage).
     $s = $pdo->prepare('SELECT name FROM users WHERE id = ?');
     $s->execute([$uid]);
     $myName = (string) $s->fetchColumn();
@@ -642,6 +656,11 @@ function duo_cancel(PDO $pdo, int $uid, array $b): void
     if (!in_array($session['status'], ['draft', 'invited', 'in_progress'], true)) fail('invalid', 400);
     $partnerUid = duo_partner_uid($pdo, $sessionId, $role);
     $pdo->prepare("UPDATE duo_sessions SET status = 'canceled', ended_at = ?, updated = ? WHERE id = ?")->execute([time(), time(), $sessionId]);
+    // Révoque toute invitation restée « pending » : sans ça, un jeton externe envoyé avant l'annulation
+    // reste valable jusqu'à expiration (DUO_INVITE_DAYS) et duo_guest_join/duo_accept pourrait rejoindre une
+    // session déjà annulée — duo_join_session s'en protège désormais aussi (garde-fou de second rang), mais
+    // l'invitation elle-même ne doit plus jamais sembler « pending » après une annulation explicite.
+    $pdo->prepare("UPDATE duo_invites SET status = 'revoked' WHERE session_id = ? AND status = 'pending'")->execute([$sessionId]);
     if ($partnerUid > 0) {
         $s = $pdo->prepare('SELECT name FROM users WHERE id = ?');
         $s->execute([$uid]);

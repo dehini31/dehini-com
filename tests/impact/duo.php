@@ -86,6 +86,8 @@ function copyDir(string $src, string $dst): void
 }
 $cmd = sprintf('PHP_CLI_SERVER_WORKERS=2 php -S 127.0.0.1:%d -t %s > %s 2>&1 & echo $!', $PORT2, escapeshellarg($ROOT2), escapeshellarg(sys_get_temp_dir() . "/duo-srv2-$PORT2.log"));
 $pid2 = (int) trim((string) shell_exec($cmd));
+// Arrête ce serveur même si le test plante en cours de route (sinon il garde le port et fausse le run suivant).
+register_shutdown_function(function () use (&$pid2) { if ($pid2) shell_exec('kill ' . (int) $pid2 . ' 2>/dev/null'); });
 $API2 = "http://127.0.0.1:$PORT2/impact/api.php";
 for ($i = 0; $i < 30; $i++) {
     if (@file_get_contents("$API2?action=me") !== false) break;
@@ -381,6 +383,7 @@ $tplRow = $db->query("SELECT template_id, version_id FROM duo_questions WHERE se
 $origText = $db->prepare('SELECT text_fr FROM lib_versions WHERE id = ?');
 $origText->execute([$tplRow['version_id']]);
 $origTextFr = $origText->fetchColumn();
+$origText->closeCursor(); // sinon ce curseur garde un verrou de lecture et la prochaine écriture du serveur échoue (« database is locked »)
 $now = time();
 // $tplRow['template_id'] peut déjà avoir une v2 (le test de library.php en ajoute une sur K01, même base).
 $nextVersion = 1 + (int) $db->query("SELECT MAX(version) FROM lib_versions WHERE template_id = {$tplRow['template_id']}")->fetchColumn();
@@ -390,6 +393,48 @@ $r = req($A, 'duo_state', null, ['session' => $sid]);
 $after = null;
 foreach ($r['questions'] as $q) if ($q['ord'] === $ord1) $after = $q;
 check($after !== null && $after['text'] === $origTextFr, 'préservation des versions : une session déjà créée garde le texte figé à sa version d’origine, même après l’ajout d’une v2 admin');
+
+/* ------------------------- duo_cancel révoque les invitations en attente (jamais de ranimation tardive) */
+
+$r = req($A, 'duo_create', ['mode' => 'what_connects_us', 'play_mode' => 'async', 'pack_id' => $cPack]);
+$sidCancelThenJoin = $r['session']['id'];
+$r = req($A, 'duo_invite_external', ['session' => $sidCancelThenJoin]);
+$tokCanceled = $r['token'];
+$usersBefore = (int) $db->query('SELECT COUNT(*) FROM users')->fetchColumn();
+$notifBefore = (int) $db->query("SELECT COUNT(*) FROM notifications WHERE kind IN ('duo.session_started', 'duo.invitation_accepted')")->fetchColumn();
+req($A, 'duo_cancel', ['session' => $sidCancelThenJoin]);
+check((string) $db->query("SELECT status FROM duo_invites WHERE session_id = $sidCancelThenJoin AND kind = 'external'")->fetchColumn() === 'revoked',
+    'duo_cancel : l’invitation externe encore « pending » est révoquée (plus jamais rejoignable)');
+$r = req(null, 'duo_guest_join', ['token' => $tokCanceled, 'pseudonym' => 'Trop tard', 'birth_date' => '2000-01-01', 'terms' => true]);
+check($r['code'] !== 200, 'duo_cancel puis duo_guest_join avec le jeton : refusé (jamais une session annulée ranimée)');
+$usersAfter = (int) $db->query('SELECT COUNT(*) FROM users')->fetchColumn();
+check($usersAfter === $usersBefore, 'duo_guest_join refusé : aucun compte invité orphelin créé');
+$notifAfter = (int) $db->query("SELECT COUNT(*) FROM notifications WHERE kind IN ('duo.session_started', 'duo.invitation_accepted')")->fetchColumn();
+check($notifAfter === $notifBefore, 'duo_cancel puis duo_guest_join refusé : aucune fausse notification « session_started »/« invitation_accepted »');
+
+/* Garde-fou de second rang dans duo_join_session lui-même : même avec une invitation encore « pending »
+ * (simulée directement en base, hors du chemin normal de duo_cancel), une session qui n'est plus « invited »
+ * ne doit jamais pouvoir être rejointe. */
+$r = req($A, 'duo_create', ['mode' => 'what_connects_us', 'play_mode' => 'async', 'pack_id' => $cPack]);
+$sidRaceGuard = $r['session']['id'];
+$r = req($A, 'duo_invite_external', ['session' => $sidRaceGuard]);
+$tokRace = $r['token'];
+$db->prepare("UPDATE duo_sessions SET status = 'canceled' WHERE id = ?")->execute([$sidRaceGuard]); // invite reste « pending »
+$r = req(null, 'duo_guest_join', ['token' => $tokRace, 'pseudonym' => 'Course', 'birth_date' => '2000-01-01', 'terms' => true]);
+check($r['code'] === 400 && ($r['error'] ?? '') === 'invalid', 'duo_join_session : garde-fou de second rang refuse une session pas « invited », même invitation encore pending');
+
+/* ----------------------------------------------- blocage effectif même via une invitation déjà acceptable */
+
+$r = req($A, 'duo_create', ['mode' => 'do_you_remember', 'play_mode' => 'direct', 'pack_id' => $pack5]);
+$sidBlockedAccept = $r['session']['id'];
+$r = req($A, 'duo_invite_internal', ['session' => $sidBlockedAccept, 'target_uid' => $B['id']]);
+$inviteBlockedAccept = $r['invite_id'];
+$db->prepare('INSERT INTO blocks (uid, target, created) VALUES (?, ?, ?)')->execute([$A['id'], $B['id'], time()]);
+$r = req($B, 'duo_accept', ['invite_id' => $inviteBlockedAccept]);
+check($r['code'] === 403 && ($r['error'] ?? '') === 'blocked', 'duo_accept : rejoindre une invitation reste refusé si un blocage existe entre hôte et invité (§ 7)');
+$db->prepare('DELETE FROM blocks WHERE uid = ? AND target = ?')->execute([$A['id'], $B['id']]);
+$r = req($B, 'duo_accept', ['invite_id' => $inviteBlockedAccept]);
+check($r['code'] === 200, 'duo_accept : redevient possible une fois le blocage levé (même invitation, toujours pending)');
 
 if ($pid2) { shell_exec("kill $pid2 2>/dev/null"); }
 

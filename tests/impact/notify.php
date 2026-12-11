@@ -96,6 +96,8 @@ function copyDir(string $src, string $dst): void
 // propres avec WORKERS=2 après coup.
 $cmd = sprintf('PHP_CLI_SERVER_WORKERS=2 php -S 127.0.0.1:%d -t %s > %s 2>&1 & echo $!', $PORT2, escapeshellarg($ROOT2), escapeshellarg(sys_get_temp_dir() . "/notify-srv2-$PORT2.log"));
 $pid2 = (int) trim((string) shell_exec($cmd));
+// Arrête ce serveur même si le test plante en cours de route (sinon il garde le port et fausse le run suivant).
+register_shutdown_function(function () use (&$pid2) { if ($pid2) shell_exec('kill ' . (int) $pid2 . ' 2>/dev/null'); });
 $API2 = "http://127.0.0.1:$PORT2/impact/api.php";
 for ($i = 0; $i < 30; $i++) {
     if (@file_get_contents("$API2?action=me") !== false) break;
@@ -369,6 +371,21 @@ $cnt->closeCursor();
 
 $r = req($D, 'notify_prefs', ['mute' => []]);
 check($r['code'] === 200 && ($r['mute'] ?? ['x']) === [], 'notify_prefs : la liste de coupure peut être vidée (remplacement complet, pas un ajout)');
+
+/* ------------------------------------------- quiet_start/quiet_end : mise à jour partielle (pas de reset) */
+
+$r = req($D, 'notify_prefs', ['quiet_start' => 1320, 'quiet_end' => 420]);
+check($r['code'] === 200 && ($r['quiet_start'] ?? null) === 1320 && ($r['quiet_end'] ?? null) === 420, 'notify_prefs : heures de silence enregistrées');
+// Un POST qui ne touche que « mute » ne doit jamais remettre les heures calmes à -1 par absence des deux clés.
+$r = req($D, 'notify_prefs', ['mute' => ['duo.invitation_received']]);
+check(($r['quiet_start'] ?? null) === 1320 && ($r['quiet_end'] ?? null) === 420, 'notify_prefs : un POST qui ne porte que sur « mute » préserve les heures de silence déjà enregistrées');
+$r = req($D, 'notify_prefs', ['mute' => []]);
+check(($r['quiet_start'] ?? null) === 1320 && ($r['quiet_end'] ?? null) === 420, 'notify_prefs : vider « mute » préserve toujours les heures de silence');
+// Changer une seule des deux bornes préserve l'autre (pas de reset implicite de celle non envoyée).
+$r = req($D, 'notify_prefs', ['quiet_start' => 60]);
+check(($r['quiet_start'] ?? null) === 60 && ($r['quiet_end'] ?? null) === 420, 'notify_prefs : changer quiet_start seul préserve quiet_end');
+$r = req($D, 'notify_prefs', ['quiet_start' => -1, 'quiet_end' => -1]);
+check(($r['quiet_start'] ?? null) === -1 && ($r['quiet_end'] ?? null) === -1, 'notify_prefs : désactivation explicite des heures de silence (les deux à -1) acceptée');
 
 /* --------------------------------------------------------------------------------- validations, « all » */
 
