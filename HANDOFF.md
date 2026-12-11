@@ -7,11 +7,11 @@ anything not verified *(unverified)*.
 ## Current state — 2026-12-11
 
 - **`main` = production** (cron every 5 min, migrations included): `78a3ff7` (PR #102, agent tools). Studioma
-  DB v18, Impact DB **v8 in production**; this branch (not merged) is now at Impact DB v10 (library + duo
-  tables — see Done).
+  DB v18, Impact DB **v8 in production**; this branch (not merged) is now at Impact DB v11 (library + duo +
+  Our Impact tables — see Done).
 - Last agent: Claude Code (cloud session). Working on `claude/compassionate-goldberg-186fhn` (from `main`
-  `78a3ff7`), implementing Impact Challenge 2.2.0. Increments 1 (library) and 2 (duo engine + Web guest page)
-  done and pushed (`8a11eac`); no uncommitted work.
+  `78a3ff7`), implementing Impact Challenge 2.2.0. Increments 1 (library), 2 (duo engine + Web guest page) and
+  3 (Our Impact) done and pushed (`6e3dac8`); no uncommitted work.
 - Agent tools ready (see Done): query the code graph before reading files (`AGENTS.md` § 5).
 - Impact Challenge Android app has its own GitHub repository, `dehini31/impact-challenge-android`; its own
   `HANDOFF.md`/`docs/HANDOFF.md`. 2.2.0 cahier des charges is in that repo at `docs/IMPACT_2_2_0_SPEC.md`,
@@ -72,8 +72,36 @@ anything not verified *(unverified)*.
     harness); verified by hand only.
   - Full suite after all fixes: `tests/impact/run.sh` 151+34+53 checks, 0 failed; `migration.sh` 82+11+3,
     0 failed; full repo PHP lint: 0 error.
-  - **Not done yet**: Our Impact, group-challenge/library integration, full admin UI, notifications (no
-    Firebase/FCM — in-app/local design needed), Android.
+  - **Not done yet**: Our Impact (now done in increment 3, see above), group-challenge/library integration,
+    full admin UI, notifications (no Firebase/FCM — in-app/local design needed), Android.
+- **2026-12-11 — Impact 2.2.0 increment 3 (« Our Impact », permanent private space), `6e3dac8`, not merged.**
+  `migrate_v11` (additive): `ourimpact_spaces`/`memories`/`goals`/`messages`/`prompts`/`prompt_answers`. New
+  `impact/lib/ourimpact.php` (`ourimpact_*` prefix, same `IMPACT_BETWEEN_US_ENABLED` flag; depends on
+  `duo.php`'s functions — safe since `duo.php` is required unconditionally in `api.php`, unlike `play.php`).
+  Space proposed only after a completed duo session, created only once the other member explicitly accepts
+  (never automatic); a pair has at most one open (`proposed`/`active`) space at a time (partial unique
+  index), a new one can be proposed after decline or close. A block between the two members self-heals the
+  space to `closed` (same pattern as `duo_release_if_no_pending_invite`). Dashboard (partner, shared duo
+  session history via a read-only join, no data copy), memories and goals (each managed by its author; a
+  goal reaches `done` only once both members validate their own contribution), text messages (delete
+  reserved to the sender), export (limited to what the caller already sees via the list endpoints — no
+  separate filtering needed since both members see each other once the space is active). Daily
+  question / weekly challenge: opt-in per member, active only once both have opted in; template drawn from
+  the library without repeating within a space; same structural reveal rule as `duo_question_for` (never the
+  partner's answer before both have locked theirs for that period).
+  - Tested: `tests/impact/ourimpact.php` (new, 53 checks): propose/accept/decline/leave lifecycle, pair
+    exclusivity (409) and re-proposal after decline, non-member/non-participant rejections (403), auto-close
+    on block, memories/goals/messages CRUD with author-only edit/delete, dual goal validation, daily-prompt
+    opt-in gating and reveal-gated answers (including invalid `option_key` rejection and re-lock rejection),
+    export. Real bug found only by live testing (not by review): the test's own `completedDuoSession()`
+    helper didn't trigger the lazy `in_progress` → `completed` status recompute (done inside
+    `duo_state_action`, never by `duo_skip`/`duo_answer` themselves) — a final `duo_state` call after the
+    second participant's last answer was missing; without it every downstream `ourimpact_propose` call
+    legitimately failed its `status === 'completed'` check. Full suite: `run.sh` 151+34+53+53 checks, 0
+    failed; `migration.sh` 88+11+3, 0 failed; full repo PHP lint: 0 error.
+  - **Not done yet**: Web/Android UI for Our Impact, voice messages (storage/consent/MIME infra, bundled
+    with the rest of spec § 9's voice work), group-challenge/library integration, full admin UI,
+    notifications (no Firebase/FCM), Android.
 - **2026-12-11 — Impact 2.2.0 increment 1 (library), `01dc215`.** Order of execution is the spec's own § 11
   (migrations+library first, then duo, then Our Impact, then group challenge, then full admin/notifications,
   then integration) — later increments continue on this same branch unless told otherwise.
@@ -116,11 +144,12 @@ anything not verified *(unverified)*.
 
 ## Next step
 
-1. Continue on `claude/compassionate-goldberg-186fhn` (do not restart from `main`): increment 3 of the 2.2.0
-   spec — Our Impact (permanent private shared spaces, created only after both sides explicitly agree, never
-   automatic). Then increment 4 (group-challenge integration with the new library), increment 5 (full
-   admin/moderation/notifications — no Firebase/FCM), increment 6 (integration/accessibility/perf). Query the
-   graph first (`impact/lib/duo.php` and `library.php` for the conventions to reuse).
+1. Continue on `claude/compassionate-goldberg-186fhn` (do not restart from `main`): increment 4 of the 2.2.0
+   spec — group-challenge integration with the new library (BANQUE 3/3 packs, `lib_templates`/`lib_packs`
+   already seeded in increment 1; `play.php`'s existing group-challenge engine needs to read from them
+   without regressing the current one-phone/circle flow). Then increment 5 (full admin/moderation/
+   notifications — no Firebase/FCM), increment 6 (integration/accessibility/perf). Query the graph first
+   (`impact/lib/duo.php`, `ourimpact.php` and `library.php` for the conventions to reuse).
 2. Each increment: additive migration, own `lib/*.php` + routing prefix, tests (`tests/impact/run.sh`,
    `tests/impact/migration.sh` for schema changes), commit, push, update this registry — no stubs presented
    as features (spec § 11).
