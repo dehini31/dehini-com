@@ -1097,3 +1097,14 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   zero-published-versions blast radius (EXISTS filters + defense-in-depth 404s), a misleading test comment,
   a migration test that didn't check the column, and a pre-existing `duo_cancel` missing-status-guard bug.
   Full detail (incl. test-count deltas): `docs/handoff-archive.md`.
+
+- **2026-12-11 — duo join/cancel and `notify_prefs` fixes (from `advisor()` review of the API doc).**
+  `duo_join_session` now requires status `invited` and no block between host and invitee (`blocked`/403);
+  `duo_cancel` revokes pending invites (a canceled session could be revived by a still-valid external link,
+  with false `session_started` notifications); `duo_guest_join` checks the session before creating the guest
+  account (no orphan accounts); a `notify_prefs` POST only changes the fields it sends (sending `mute` alone
+  used to reset quiet hours). Tests: `duo.php` 61 → 68, `notify.php` 55 → 60. Test harness: an un-closed
+  cursor in `duo.php` (`$origText`) caused « database is locked », and a crashed test left its `php -S` on
+  port 8096, which broke the next run (the « stuck » run). All five second-server tests now kill their
+  server on shutdown. `run.sh` 151+41+68+56+60+36, 0 failed. API doc updated (CSRF, per-IP `rate()`,
+  new error codes, client feature detection).
