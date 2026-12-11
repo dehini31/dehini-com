@@ -54,7 +54,7 @@ Attendu : `{"ok":true,...}` (le site répond toujours).
 ```bash
 curl -s 'https://dehini.com/impact/api.php?action=lib_packs' | head -c 300
 ```
-Attendu : `{"ok":true,"packs":[...` (Between Us actif).
+Attendu : `{"ok":true,"items":[...` (Between Us actif).
 
 ```bash
 curl -s 'https://dehini.com/impact/api.php?action=ourimpact_my'
