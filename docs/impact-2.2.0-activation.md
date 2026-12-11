@@ -5,8 +5,9 @@
 
 ## 0. État de départ (vérifié le 2026-12-11, lecture seule)
 
-- Le code serveur 2.2.0 est en production depuis la fusion de la PR #103 (`b85be0d`) ; la base a migré seule
-  (v13) et la bibliothèque de 150 modèles + packs de départ a été importée par la migration.
+- Le code serveur 2.2.0 est en production depuis la fusion de la PR #103 (`b85be0d`). La base a dû migrer seule
+  (v13) et la migration importe la bibliothèque (150 modèles + packs de départ) — *déduit du code, pas vérifié* :
+  le contrôle `lib_packs` du § 3 le confirme.
 - Drapeau éteint : `lib_packs`, `duo_my`, `ourimpact_list`, `notify_list` répondent `{"error":"disabled"}` (404).
 - La branche de release (Our Impact derrière son propre interrupteur, proposition masquée sur le Web) doit être
   **fusionnée avant** l'activation : sans elle, activer Between Us activerait aussi Our Impact.
@@ -54,7 +55,9 @@ Attendu : `{"ok":true,...}` (le site répond toujours).
 ```bash
 curl -s 'https://dehini.com/impact/api.php?action=lib_packs' | head -c 300
 ```
-Attendu : `{"ok":true,"items":[...` (Between Us actif).
+Attendu : `{"ok":true,"items":[{...` avec **au moins un pack** (Between Us actif). Une liste vide (`"items":[]`)
+signifie que la bibliothèque n'a pas été importée : retirer le drapeau (§ 4) et demander une vérification
+(l'action admin `mod_lib_reimport` réimporte sans rien écraser).
 
 ```bash
 curl -s 'https://dehini.com/impact/api.php?action=ourimpact_my'
