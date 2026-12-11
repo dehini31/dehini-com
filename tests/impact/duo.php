@@ -173,6 +173,15 @@ check($r2['code'] === 200 && ($r2['questions'][0]['text'] ?? null) === $textBefo
     'préservation des versions historiques : dépublier la version après coup ne change rien au texte déjà servi à une session en cours');
 $db->prepare("UPDATE lib_versions SET status = 'published' WHERE id = ?")->execute([$vid1]);
 
+// À l'inverse, choisir un modèle (composition personnalisée) dont la SEULE version a depuis été archivée
+// doit échouer proprement (404), jamais planter sur un version_id = 0 (incrément 5b, revue).
+$k11 = (int) $db->query("SELECT id FROM lib_templates WHERE stable_id = 'K11'")->fetchColumn();
+check($k11 > 0, 'K11 trouvé (pour le cas « plus aucune version publiée »)');
+$db->prepare("UPDATE lib_versions SET status = 'archived' WHERE template_id = ?")->execute([$k11]);
+$r = req($A, 'duo_create', ['mode' => 'how_well_do_you_know_me', 'play_mode' => 'direct', 'template_ids' => [$k11]]);
+check($r['code'] === 404, 'duo_create : un modèle sans aucune version publiée échoue proprement (404), pas de version_id = 0');
+$db->prepare("UPDATE lib_versions SET status = 'published' WHERE template_id = ?")->execute([$k11]);
+
 $r = req($A, 'duo_answer', ['session' => $sid, 'ord' => $ord1, 'option_key' => $opt]);
 check($r['code'] === 200 && ($r['question']['mine'][0]['kind'] ?? '') === 'answer', 'duo_answer A (K, rôle A) : enregistrée comme « answer »');
 

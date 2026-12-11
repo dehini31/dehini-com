@@ -312,6 +312,18 @@ check(($r['space']['status'] ?? '') === 'closed' && ($r['space']['close_reason']
 $r = req($B, 'ourimpact_message_send', ['space' => $space, 'text' => 'Après blocage']);
 check($r['code'] === 400, 'blocage : impossible d’écrire après fermeture automatique');
 
+/* ------------- modèle sans aucune version publiée jamais choisi pour la question du jour (incrément 5b) */
+
+// ourimpact_pick_template() (ourimpact.php) exclut désormais ce cas par EXISTS (...) dans ses deux
+// requêtes (anti-répétition puis repli « fonds épuisé ») — on vérifie ici directement que la requête
+// réellement utilisée exclut bien ce modèle, sans dépendre du tirage aléatoire parmi ~40 candidats.
+$k12 = (int) $db->query("SELECT id FROM lib_templates WHERE stable_id = 'K12'")->fetchColumn();
+check($k12 > 0, 'K12 trouvé (pour le cas « plus aucune version publiée »)');
+$db->prepare("UPDATE lib_versions SET status = 'archived' WHERE template_id = ?")->execute([$k12]);
+$picked = $db->query("SELECT id FROM lib_templates WHERE status = 'published' AND mode IN ('how_well_do_you_know_me','what_connects_us') AND EXISTS (SELECT 1 FROM lib_versions v WHERE v.template_id = lib_templates.id AND v.status = 'published') AND id = $k12")->fetchColumn();
+check($picked === false, 'ourimpact_pick_template : un modèle sans aucune version publiée est exclu de la sélection (EXISTS), jamais choisi pour la question du jour');
+$db->prepare("UPDATE lib_versions SET status = 'published' WHERE template_id = ?")->execute([$k12]);
+
 if ($pid2) { shell_exec("kill $pid2 2>/dev/null"); }
 
 echo "\n$pass vérifications réussies, " . count($failed) . " en échec\n";

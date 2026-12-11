@@ -241,6 +241,19 @@ check($r['code'] === 200 && !empty($r['ok']), 'mod_lib_reimport : accepté avec 
 $draft = $db->query("SELECT text_en, status FROM lib_versions WHERE template_id = $k01 AND version = 3")->fetch();
 check($draft && $draft['text_en'] === 'Unpublished draft, must never appear' && $draft['status'] === 'draft', 'mod_lib_reimport : le brouillon (v3) traverse le réimport sans être publié ni modifié');
 
+// Un modèle publié dont la SEULE version a depuis été archivée (plus aucune version publiée) ne doit
+// jamais apparaître — ni dans la liste, ni par id — plutôt que montrer un texte vide (incrément 5b, revue).
+$k02 = (int) $db->query("SELECT id FROM lib_templates WHERE stable_id = 'K02'")->fetchColumn();
+check($k02 > 0, 'K02 trouvé (pour le cas « plus aucune version publiée »)');
+$db->prepare("UPDATE lib_versions SET status = 'archived' WHERE template_id = ?")->execute([$k02]);
+$r = req2('lib_template', ['id' => $k02, 'lang' => 'fr']);
+check($r['code'] === 404, 'lib_template : un modèle sans aucune version publiée est introuvable (404), pas un texte vide');
+$r = req2('lib_templates', ['mode' => 'how_well_do_you_know_me', 'lang' => 'fr']);
+$k02item = null;
+foreach ($r['items'] ?? [] as $it) if (($it['stable_id'] ?? '') === 'K02') $k02item = $it;
+check($k02item === null, 'lib_templates : un modèle sans aucune version publiée n\'apparaît jamais dans la liste publique');
+$db->prepare("UPDATE lib_versions SET status = 'published' WHERE template_id = ?")->execute([$k02]);
+
 if ($pid2) { shell_exec("kill $pid2 2>/dev/null"); }
 
 echo "\n$pass vérifications réussies, " . count($failed) . " en échec\n";

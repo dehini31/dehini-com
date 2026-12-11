@@ -464,12 +464,16 @@ function ourimpact_period_key(string $kind): string
  * pour cet espace ; au-delà, le cycle reprend plutôt que d'échouer. */
 function ourimpact_pick_template(PDO $pdo, int $spaceId): array
 {
+    // AND EXISTS (...) : un modèle publié dont la seule version a depuis été archivée (incrément 5b) ne
+    // doit jamais être choisi, pas seulement filtré après coup — sinon $versionId = 0 serait inséré dans
+    // ourimpact_prompts (clé étrangère invalide ou prompt sans texte).
+    $existsPublishedVersion = "EXISTS (SELECT 1 FROM lib_versions v WHERE v.template_id = lib_templates.id AND v.status = 'published')";
     $placeholders = implode(',', array_fill(0, count(OURIMPACT_PROMPT_MODES), '?'));
-    $s = $pdo->prepare("SELECT id FROM lib_templates WHERE status = 'published' AND mode IN ($placeholders) AND id NOT IN (SELECT template_id FROM ourimpact_prompts WHERE space_id = ?) ORDER BY RANDOM() LIMIT 1");
+    $s = $pdo->prepare("SELECT id FROM lib_templates WHERE status = 'published' AND mode IN ($placeholders) AND $existsPublishedVersion AND id NOT IN (SELECT template_id FROM ourimpact_prompts WHERE space_id = ?) ORDER BY RANDOM() LIMIT 1");
     $s->execute([...OURIMPACT_PROMPT_MODES, $spaceId]);
     $tid = $s->fetchColumn();
     if (!$tid) {
-        $s = $pdo->prepare("SELECT id FROM lib_templates WHERE status = 'published' AND mode IN ($placeholders) ORDER BY RANDOM() LIMIT 1");
+        $s = $pdo->prepare("SELECT id FROM lib_templates WHERE status = 'published' AND mode IN ($placeholders) AND $existsPublishedVersion ORDER BY RANDOM() LIMIT 1");
         $s->execute(OURIMPACT_PROMPT_MODES);
         $tid = $s->fetchColumn();
     }
@@ -478,7 +482,11 @@ function ourimpact_pick_template(PDO $pdo, int $spaceId): array
     // library.php, dupliquée ici par isolation (ourimpact.php ne dépend jamais de library.php).
     $v = $pdo->prepare("SELECT id FROM lib_versions WHERE template_id = ? AND status = 'published' ORDER BY version DESC LIMIT 1");
     $v->execute([(int) $tid]);
-    return [(int) $tid, (int) $v->fetchColumn()];
+    $versionId = (int) $v->fetchColumn();
+    // Garde-fou de défense en profondeur : avec le filtre EXISTS ci-dessus, ce cas ne devrait jamais se
+    // produire, mais on ne laisse jamais un version_id = 0 atteindre l'INSERT dans ourimpact_prompts.
+    if (!$versionId) fail('not_found', 404);
+    return [(int) $tid, $versionId];
 }
 
 /** Même règle de confidentialité structurelle que duo_question_for() : jamais la réponse du partenaire

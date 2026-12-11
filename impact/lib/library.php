@@ -28,7 +28,9 @@ function lib_route(string $action, bool $isPost, array $b): void
             $mode = (string) ($_GET['mode'] ?? '');
             $limit = max(1, min(100, (int) ($_GET['limit'] ?? 50)));
             $offset = max(0, (int) ($_GET['offset'] ?? 0));
-            $where = "status = 'published'";
+            // AND EXISTS (...) : un modèle publié dont la seule version a depuis été archivée (incrément
+            // 5b) n'a plus rien à montrer — il ne doit jamais apparaître, plutôt que lister un texte vide.
+            $where = "status = 'published' AND EXISTS (SELECT 1 FROM lib_versions v WHERE v.template_id = lib_templates.id AND v.status = 'published')";
             $args = [];
             if ($mode !== '') { $where .= ' AND mode = ?'; $args[] = $mode; }
             $s = $pdo->prepare("SELECT COUNT(*) FROM lib_templates WHERE $where");
@@ -43,7 +45,7 @@ function lib_route(string $action, bool $isPost, array $b): void
 
         case 'lib_template': {
             $id = (int) ($_GET['id'] ?? 0);
-            $s = $pdo->prepare("SELECT * FROM lib_templates WHERE id = ? AND status = 'published'");
+            $s = $pdo->prepare("SELECT * FROM lib_templates WHERE id = ? AND status = 'published' AND EXISTS (SELECT 1 FROM lib_versions v WHERE v.template_id = lib_templates.id AND v.status = 'published')");
             $s->execute([$id]);
             $tpl = $s->fetch();
             if (!$tpl) fail('not_found', 404);
@@ -79,7 +81,14 @@ function lib_route(string $action, bool $isPost, array $b): void
             if (!$pack) fail('not_found', 404);
             $s = $pdo->prepare('SELECT t.* FROM lib_pack_items pi JOIN lib_templates t ON t.id = pi.template_id WHERE pi.pack_id = ? ORDER BY pi.ord');
             $s->execute([(int) $pack['id']]);
-            $items = array_map(fn($r) => lib_template_detail($pdo, $r, $lang), $s->fetchAll());
+            $items = array_map(function ($r) use ($pdo, $lang): array {
+                $detail = lib_template_detail($pdo, $r, $lang);
+                // Un item du pack dont le modèle n'a plus aucune version publiée (archivée après coup,
+                // incrément 5b) rendrait le pack inutilisable en silence (texte vide) : 404 explicite plutôt
+                // que de laisser fuiter une manche cassée.
+                if (!$detail['version_id']) fail('not_found', 404);
+                return $detail;
+            }, $s->fetchAll());
             ok(['item' => [
                 'id' => (int) $pack['id'], 'slug' => $pack['slug'], 'mode' => $pack['mode'], 'size' => (int) $pack['size'],
                 'name' => lib_pick($pack, 'name', $lang), 'questions' => $items,

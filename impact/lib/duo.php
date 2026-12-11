@@ -636,6 +636,10 @@ function duo_cancel(PDO $pdo, int $uid, array $b): void
     $session = duo_find($pdo, $b['session'] ?? 0);
     $sessionId = (int) $session['id'];
     $role = duo_require_participant($pdo, $sessionId, $uid);
+    // Une session déjà terminée ou déjà annulée ne peut pas être re-annulée (pré-existant, corrigé ici) :
+    // sans ce garde-fou, annuler une partie déjà complétée bloquait un ourimpact_propose ultérieur et
+    // envoyait une fausse notification « session annulée » après coup (§ 8, « aucune fausse notification »).
+    if (!in_array($session['status'], ['draft', 'invited', 'in_progress'], true)) fail('invalid', 400);
     $partnerUid = duo_partner_uid($pdo, $sessionId, $role);
     $pdo->prepare("UPDATE duo_sessions SET status = 'canceled', ended_at = ?, updated = ? WHERE id = ?")->execute([time(), time(), $sessionId]);
     if ($partnerUid > 0) {

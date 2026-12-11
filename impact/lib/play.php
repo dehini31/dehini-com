@@ -746,7 +746,11 @@ function group_pack_questions(int $packId, array $correct, string $lang): array
         $t = row1("SELECT * FROM lib_templates WHERE stable_id = ? AND mode = 'do_you_know_me_group' AND status = 'published'", [$stableId]);
         if (!$t) fail('not_found', 404);
         $v = lib_latest_version(db(), (int) $t['id']);
-        $opts = $v ? rows('SELECT * FROM lib_options WHERE version_id = ? ORDER BY ord', [(int) $v['id']]) : [];
+        // Un modèle publié peut n'avoir plus aucune version publiée (archivée après coup, incrément 5b) :
+        // échouer clairement ici plutôt que de laisser le « correct » requis plus bas donner une erreur
+        // trompeuse sur une liste d'options vide.
+        if (!$v) fail('not_found', 404);
+        $opts = rows('SELECT * FROM lib_options WHERE version_id = ? ORDER BY ord', [(int) $v['id']]);
         $correctKey = (string) ($correct[$stableId] ?? '');
         $correctOpt = null;
         foreach ($opts as $o) if ($o['option_key'] === $correctKey) { $correctOpt = $o; break; }

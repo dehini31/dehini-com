@@ -9,6 +9,12 @@ $db = pdo($DBP);
 check((int) $db->query('PRAGMA user_version')->fetchColumn() === 13, 'user_version = 13');
 check($db->query('PRAGMA integrity_check')->fetchColumn() === 'ok', 'integrity_check');
 check(count($db->query('PRAGMA foreign_key_check')->fetchAll()) === 0, 'foreign_key_check vide');
+// migrate_v13 (additif, ALTER TABLE ADD COLUMN ... DEFAULT 'published') : la colonne existe et toute
+// version déjà en base (seed inclus) a été rétro-remplie à 'published', jamais NULL ni vide.
+$libCols = array_column($db->query('PRAGMA table_info(lib_versions)')->fetchAll(), 'name');
+check(in_array('status', $libCols, true), 'migrate_v13 : lib_versions a gagné la colonne status');
+check((int) $db->query("SELECT COUNT(*) FROM lib_versions WHERE status IS NULL OR status != 'published'")->fetchColumn() === 0,
+    'migrate_v13 : toutes les versions existantes sont rétro-remplies à published (aucune NULL, aucun autre statut)');
 // « users » a gagné la colonne guest (migrate_v10, additive) depuis la fixture v7 : projetée hors du
 // hachage, comme chaque colonne déjà ajoutée par une migration précédente (google_sub, opt_msg…).
 $after = snapshot($db, ['rate', 'sessions', 'meta'], ['users' => [

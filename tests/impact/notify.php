@@ -85,12 +85,16 @@ function copyDir(string $src, string $dst): void
         is_dir("$src/$e") ? copyDir("$src/$e", "$dst/$e") : copy("$src/$e", "$dst/$e");
     }
 }
-// WORKERS=1 (pas 2 comme les autres tests derrière public_html2) : ce fichier enchaîne plus d'appels en
-// écriture coup sur coup (duo + Our Impact + préférences) qu'aucun autre test de la suite, assez pour que
-// deux processus PHP distincts se chevauchent sur le même fichier SQLite malgré busy_timeout = 5000
-// (observé : « database is locked », impact/lib/ourimpact.php:125 et ailleurs, à chaque exécution au même
-// point) — un seul worker sérialise réellement les requêtes et élimine la course.
-$cmd = sprintf('PHP_CLI_SERVER_WORKERS=1 php -S 127.0.0.1:%d -t %s > %s 2>&1 & echo $!', $PORT2, escapeshellarg($ROOT2), escapeshellarg(sys_get_temp_dir() . "/notify-srv2-$PORT2.log"));
+// WORKERS=2, comme les autres tests derrière public_html2. Ce fichier a d'abord montré une « database is
+// locked » déterministe (impact/lib/ourimpact.php:125, INSERT INTO ourimpact_spaces) ; WORKERS=1 a été
+// essayé pendant le diagnostic et n'a RIEN changé (même échec, même point, à l'identique) — ce qui a
+// écarté une course entre processus PHP distincts comme cause. La vraie cause était dans ce fichier de
+// test lui-même : plusieurs requêtes directes sur $db réutilisaient la même variable ($cnt) sans jamais
+// appeler closeCursor(), laissant un verrou de lecture implicite ouvert assez longtemps pour affamer la
+// connexion du serveur au-delà de son busy_timeout = 5000. Le correctif réel est le closeCursor() ajouté
+// après chaque requête directe réutilisée plus bas dans ce fichier ; confirmé par 3 suites complètes
+// propres avec WORKERS=2 après coup.
+$cmd = sprintf('PHP_CLI_SERVER_WORKERS=2 php -S 127.0.0.1:%d -t %s > %s 2>&1 & echo $!', $PORT2, escapeshellarg($ROOT2), escapeshellarg(sys_get_temp_dir() . "/notify-srv2-$PORT2.log"));
 $pid2 = (int) trim((string) shell_exec($cmd));
 $API2 = "http://127.0.0.1:$PORT2/impact/api.php";
 for ($i = 0; $i < 30; $i++) {
@@ -260,6 +264,16 @@ req($C, 'duo_state', null, ['session' => $sidAC2]);
 $cnt = $db->prepare("SELECT COUNT(*) FROM notifications WHERE kind = 'duo.session_completed' AND dedupe_key = ?");
 $cnt->execute(['session:' . $sidAC2 . ':completed']);
 check((int) $cnt->fetchColumn() === 2, 'duo_state_action : « session_completed » exactement une fois par participant (A + C), jamais dupliqué par un second duo_state');
+$cnt->closeCursor();
+
+// Garde-fou ajouté à duo_cancel (revue de cet incrément) : une session déjà « completed » ne peut plus
+// être re-annulée — sans quoi elle bloquait le ourimpact_propose qui suit et envoyait une fausse
+// notification « session annulée » après une partie déjà terminée.
+$r = req($A, 'duo_cancel', ['session' => $sidAC2]);
+check($r['code'] === 400, 'duo_cancel : une session déjà « completed » ne peut plus être re-annulée');
+$cnt = $db->prepare("SELECT COUNT(*) FROM notifications WHERE kind = 'duo.session_canceled' AND dedupe_key = ?");
+$cnt->execute(['session:' . $sidAC2 . ':canceled']);
+check((int) $cnt->fetchColumn() === 0, 'duo_cancel (refusé) : aucune fausse notification « session annulée »');
 $cnt->closeCursor();
 
 /* --------------------------------------------------------------------------------------- Our Impact */
