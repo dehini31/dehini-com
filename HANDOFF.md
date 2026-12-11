@@ -10,8 +10,8 @@ anything not verified *(unverified)*.
   DB v18, Impact DB **v8 in production**; this branch (not merged) is now at Impact DB v10 (library + duo
   tables — see Done).
 - Last agent: Claude Code (cloud session). Working on `claude/compassionate-goldberg-186fhn` (from `main`
-  `78a3ff7`), implementing Impact Challenge 2.2.0. Increments 1 (library) and 2 (duo engine) done and
-  pushed (`c95972e`); no uncommitted work.
+  `78a3ff7`), implementing Impact Challenge 2.2.0. Increments 1 (library) and 2 (duo engine + Web guest page)
+  done and pushed (`8a11eac`); no uncommitted work.
 - Agent tools ready (see Done): query the code graph before reading files (`AGENTS.md` § 5).
 - Impact Challenge Android app has its own GitHub repository, `dehini31/impact-challenge-android`; its own
   `HANDOFF.md`/`docs/HANDOFF.md`. 2.2.0 cahier des charges is in that repo at `docs/IMPACT_2_2_0_SPEC.md`,
@@ -45,8 +45,35 @@ anything not verified *(unverified)*.
     missing, so a successful accept still fell through to `api.php`'s legacy switch and answered 404; and
     `duo.php` called `play.php`'s `fail_fields()`, which isn't loaded on the `duo_*` route (fixed with a local
     `duo_fail_fields()`, same isolation rule as `library.php`).
-  - **Not done yet**: Web guest pages (HTML/JS), Our Impact, group-challenge/library integration, full admin
-    UI, notifications (no Firebase/FCM — in-app/local design needed), Android.
+- **2026-12-11 — Impact 2.2.0 increment 2, hardening + Web guest page, `92ef8d6` and `8a11eac`, not merged.**
+  Self-reviewed via `advisor()` after the increment-2 commit; 4 real bugs + 1 increment-1 gap found and fixed,
+  each with a new `tests/impact/duo.php`/`library.php` case:
+  - Async sessions were marked `completed` from the *first* finisher's own progress, locking the slower
+    partner out of `duo_answer` (400). Fixed to require both participants' locked counts — and that count
+    query must bind its integer placeholders as `PDO::PARAM_INT`: SQLite's type-ordering rules put any
+    numeric value before any text value regardless of content, so a default string-bound `>= ?` on an
+    integer count is always false.
+  - A session stuck at `invited` after its only invite was revoked/declined/expired could never be
+    reinvited (`duo_invite_*` requires `status = 'draft'`). Fixed: self-heals to `draft` once no pending
+    invite remains.
+  - `duo_answer` accepted any `option_key` unvalidated, and wrongly required free text (not a category) for
+    `our_impact_on_each_other`. Fixed: validated against the question's pinned `lib_options`; `impact`-type
+    now requires the category, text always optional.
+  - Increment-1 gap: `impact`-type templates use a shared top-level `impactOptions` catalog, not per-question
+    `options` — `impact_seed_library()` only read the latter, so all 19 impact templates got zero options.
+    Fixed; `tests/impact/library.php` option count 460→536, new impact-type-specific assertion.
+  - `impact/go.php` (new, self-contained PHP+HTML+JS, no build step, no CSP restriction in this project):
+    the Web guest page `duo_invite_external`'s link already pointed to — it didn't exist, every external
+    invite was a dead link. Peek → join (pseudonym, age ≥16, terms) → play (`duo_state`/`answer`/`skip`) →
+    reveal, resuming via `duo_my` on load so a page reload after joining doesn't re-hit the now-consumed
+    token. Verified end-to-end with Playwright (fr + ar/RTL, both found and fixed bugs no lint/test caught:
+    dead "Send" button on impact-type answers, lost optional text on reveal, reload-after-join showing
+    "expired", RTL bidi-reversed progress counter) — no automated browser test added (outside the PHP/cURL
+    harness); verified by hand only.
+  - Full suite after all fixes: `tests/impact/run.sh` 151+34+53 checks, 0 failed; `migration.sh` 82+11+3,
+    0 failed; full repo PHP lint: 0 error.
+  - **Not done yet**: Our Impact, group-challenge/library integration, full admin UI, notifications (no
+    Firebase/FCM — in-app/local design needed), Android.
 - **2026-12-11 — Impact 2.2.0 increment 1 (library), `01dc215`.** Order of execution is the spec's own § 11
   (migrations+library first, then duo, then Our Impact, then group challenge, then full admin/notifications,
   then integration) — later increments continue on this same branch unless told otherwise.
@@ -72,32 +99,8 @@ anything not verified *(unverified)*.
     group-challenge integration with the new library, full admin UI, notifications, Android work. No
     Firebase/FCM (forbidden by the Android `AGENTS.md` and the spec) — notifications will need an in-app/
     local-notification design, flagged as a later constraint, not solved here.
-- **2026-12-11 — agent tools.** RTK 1.3.0 (OSS edition, Apache-2.0: hooks + filters, no pipeline engine, no proxy,
-  telemetry off) and codebase-memory-mcp 0.13.0 (local graph, MCP, UI off), both checksum-verified, installed by
-  `tools/dev/agent-tools.sh` and configured for **Claude Code** (`~/.claude.json`, `~/.claude/settings.json`: RTK
-  `PreToolUse` Bash hook + graph hooks) and **Codex** (`~/.codex/config.toml`, `hooks.json`, `AGENTS.md`). The same
-  script is the **setup script of the cloud environment « Default »** (approved 2026-12-11; runs on each fresh
-  container: install, configure, index every checked-out repo). `.cbmignore` excludes secrets, signing keys,
-  databases, personal data (`data.json`, uploads), builds, binaries, `graphify-out/`. Verified here: fresh-`$HOME`
-  run (11 s, exit 0, idempotent), MCP stdio handshake (17 tools), `search_graph`, RTK hook rewrite, exit codes and
-  error text preserved. Graph of this repo: 436 files, 7,688 nodes, 31,573 edges (~6 s).
-  **Re-verified in a later session (2026-12-11, this merge)**: re-running `tools/dev/agent-tools.sh` against a
-  container that already had both repos cloned is idempotent (exit 0, ~2 s, no re-download — pinned versions
-  already installed) and indexed **both** `dehini-com` and the now-attached `impact-challenge-android`
-  (161 files, 2,168 nodes, 11,988 edges) in the same pass. The *Kotlin Android app unreachable* limit noted below
-  is **resolved**: the app's repository (`dehini31/impact-challenge-android`) exists on GitHub and is indexed.
-  Remaining limits: in the session that first installed the tools the MCP server was not loaded (graph used
-  through `codebase-memory-mcp cli`); Codex cloud (chatgpt.com/codex) still needs `bash tools/dev/agent-tools.sh`
-  run in its own environment setup (owner).
-- **2026-12-11 — Impact 2.1.0 live** (PR #99, `0755764`): « Do You Know Me? », circles, social profiles, age 16+,
-  moderation, `assetlinks.json`, admin cookie on `/` (D7). Public checks OK after deploy. Server-side checks
-  (step 6 of `docs/impact-2.1.0-migration-v8.md`: `user_version = 8`, admin login, `IMPACT_NOTIFY_EMAIL`) and
-  whether a backup was taken before the merge: *(unverified)*.
-- 2026-12-08 — dehini.com 2027 site merged (PR #98); whether the cron line now runs `deploy.sh`: *(unverified)*.
-- 2026-12-03 — ELBAHI FERTI multi-page site merged (PR #97).
-- Studioma evolution program (S42): M1 Simple mode, M2 Smart Card, M3/M6 templates, M8 onboarding all merged
-  (PR #90–#96, DB v18). `docs/studioma-evolution.md` § 12 and `docs/ROADMAP.md` still described M8 as "done, not
-  merged" when it has in fact been live since PR #96 (2026-12-02, `774ac1a`) — **corrected in this pass**.
+- Agent tools (RTK + codebase-memory-mcp), Impact 2.1.0 live, dehini.com 2027 site, ELBAHI FERTI, Studioma
+  evolution M1/M2/M3/M6/M8 — all done earlier; detail moved to `docs/handoff-archive.md`.
 
 ## In progress / waiting on the owner
 
@@ -116,9 +119,8 @@ anything not verified *(unverified)*.
 1. Continue on `claude/compassionate-goldberg-186fhn` (do not restart from `main`): increment 3 of the 2.2.0
    spec — Our Impact (permanent private shared spaces, created only after both sides explicitly agree, never
    automatic). Then increment 4 (group-challenge integration with the new library), increment 5 (full
-   admin/moderation/notifications — no Firebase/FCM), increment 6 (integration/accessibility/perf), and the
-   Web guest pages (HTML/JS, browser participation without install — `impact/lib/duo.php`'s API already
-   supports it). Query the graph first (`impact/lib/duo.php` and `library.php` for the conventions to reuse).
+   admin/moderation/notifications — no Firebase/FCM), increment 6 (integration/accessibility/perf). Query the
+   graph first (`impact/lib/duo.php` and `library.php` for the conventions to reuse).
 2. Each increment: additive migration, own `lib/*.php` + routing prefix, tests (`tests/impact/run.sh`,
    `tests/impact/migration.sh` for schema changes), commit, push, update this registry — no stubs presented
    as features (spec § 11).
