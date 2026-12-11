@@ -28,8 +28,8 @@ function server2_stop(int $pid): void
     shell_exec("kill -KILL -$pid 2>/dev/null");
 }
 
-/** Démarre le serveur de la suite $name sur $port ; renvoie l'URL de son api.php. */
-function server2_start(string $DIR, string $DBP, int $port, string $name): string
+/** Démarre le serveur de la suite $name sur $port ($ourImpact : Our Impact allumé aussi) ; renvoie l'URL de son api.php. */
+function server2_start(string $DIR, string $DBP, int $port, string $name, bool $ourImpact = false): string
 {
     $sock = @fsockopen('127.0.0.1', $port, $errno, $errstr, 0.5);
     if ($sock) {
@@ -41,7 +41,9 @@ function server2_start(string $DIR, string $DBP, int $port, string $name): strin
     if (is_dir($root)) shell_exec('rm -rf ' . escapeshellarg($root));
     server2_copy("$DIR/public_html", $root);
     file_put_contents("$root/impact/config.php", "<?php\ndefine('IMPACT_DB_PATH', " . var_export($DBP, true) . ");\n"
-        . "define('IMPACT_SITE_URL', 'http://127.0.0.1:$port/impact/');\ndefine('IMPACT_BETWEEN_US_ENABLED', true);\n");
+        . "define('IMPACT_SITE_URL', 'http://127.0.0.1:$port/impact/');\ndefine('IMPACT_BETWEEN_US_ENABLED', true);\n"
+        // Our Impact a son propre interrupteur (reporté) : allumé seulement pour les suites qui le testent.
+        . ($ourImpact ? "define('IMPACT_OUR_IMPACT_ENABLED', true);\n" : ''));
     $cmd = sprintf('PHP_CLI_SERVER_WORKERS=2 setsid php -S 127.0.0.1:%d -t %s > %s 2>&1 < /dev/null & echo $!',
         $port, escapeshellarg($root), escapeshellarg("$DIR/server-$name.log"));
     $pid = (int) trim((string) shell_exec($cmd));

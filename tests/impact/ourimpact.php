@@ -66,7 +66,7 @@ check($r['code'] === 404 && ($r['error'] ?? '') === 'disabled', 'ourimpact_my : 
 // Second serveur propre à cette suite (port, dossier et journal à elle, arrêté même en cas d'échec) :
 // tests/impact/server2.php.
 require_once __DIR__ . '/server2.php';
-$API2 = server2_start($DIR, $DBP, (int) $PORT + 12, 'ourimpact');
+$API2 = server2_start($DIR, $DBP, (int) $PORT + 12, 'ourimpact', true);
 
 function req(?array $who, string $action, ?array $body = null, array $query = []): array
 {

@@ -114,10 +114,8 @@ async function answerOne(page, n) {
     check(await hp.locator('.reveal').count() === total, 'hôte : toutes les révélations affichées');
     check(await hp.getByText('(gardé pour soi)').count() === 1, 'hôte : la réponse gardée par l\'invité reste cachée');
 
-    // Our Impact proposé depuis la fin de partie.
-    await hp.getByRole('button', { name: /Our Impact/ }).click();
-    await hp.waitForSelector('.card .ok, .card .err');
-    check(await hp.locator('.card .ok').count() === 1, 'fin : proposition Our Impact envoyée');
+    // Our Impact est reporté : aucune proposition en fin de partie.
+    check(await hp.getByRole('button', { name: /Our Impact/ }).count() === 0, 'fin : pas de proposition Our Impact (reporté)');
 
     // Hub : partie terminée listée, notifications ; un pseudonyme piégé reste du texte.
     await hp.goto(ON + 'go.php');

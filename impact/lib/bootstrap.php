@@ -34,7 +34,9 @@ $defaults = [
     'IMPACT_GOOGLE_CLIENT_ID' => '',        // « Se connecter avec Google » (le réglage de l'admin a priorité)
     'IMPACT_GOOGLE_CERTS'   => 'https://www.googleapis.com/oauth2/v1/certs', // clés publiques de Google
     'IMPACT_SOFIZPAY_URL'   => '',          // vide = sofizpay.com (ou son bac à sable, selon l'admin)
-    'IMPACT_BETWEEN_US_ENABLED' => false,   // lecture publique de la bibliothèque lib_* (2.2.0, en construction)
+    'IMPACT_BETWEEN_US_ENABLED' => false,   // Between Us (2.2.0) : duo_*, lib_*, notify_*, play_draft_from_pack
+    'IMPACT_OUR_IMPACT_ENABLED' => false,   // Our Impact (ourimpact_*), reporté à une version ultérieure : exige AUSSI
+                                            // IMPACT_BETWEEN_US_ENABLED ; éteint, ses actions répondent 404 « disabled »
 ];
 foreach ($defaults as $k => $v) {
     if (!defined($k)) define($k, $v);

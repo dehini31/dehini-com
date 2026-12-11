@@ -51,6 +51,11 @@ status changes; keep the history of finished items short.
   clinics space, admin, blog; `tests/elbahiferti/run.sh` green. Merged into `main` (PR #97, `740cb15`, seen 2026-12-08);
   el-bahi.com upload by the owner (ZIP, README « Mettre en ligne ou mettre à jour el-bahi.com »).
 
+- **Impact Challenge 2.2.0 « Between Us »** (2026-12-11, decision I10): server code live since PR #103 with the flag
+  off (verified read-only). Release branch `claude/impact-2-2-0-release-*`: « Our Impact » postponed behind its own
+  switch, hidden on Web; Android 2.2.0 (versionCode 5) on `claude/impact-2-2-0-between-us` in the app repository.
+  Owner: merge, then activate per `docs/impact-2.2.0-activation.md`, then Google Play closed test.
+
 ## Pending — owner actions (outside the code)
 
 - [ ] **Studioma billing (PayPal, replaces Paddle — decision S41, 2026-11-23)** — code on branch

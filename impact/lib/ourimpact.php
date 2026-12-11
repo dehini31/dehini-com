@@ -19,7 +19,8 @@ const OURIMPACT_PROMPT_MODES = ['how_well_do_you_know_me', 'what_connects_us', '
 function ourimpact_route(string $action, bool $isPost, array $b): void
 {
     $pdo = db();
-    if (!IMPACT_BETWEEN_US_ENABLED) fail('disabled', 404);
+    // Interrupteur propre (reporté après 2.2.0) : Between Us peut être actif sans Our Impact.
+    if (!IMPACT_BETWEEN_US_ENABLED || !IMPACT_OUR_IMPACT_ENABLED) fail('disabled', 404);
     $u = require_user();
     $uid = (int) $u['id'];
 
