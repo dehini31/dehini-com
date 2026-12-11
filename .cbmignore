@@ -1,0 +1,66 @@
+# Exclusions de l'index codebase-memory-mcp (graphe de code des agents), en plus de .gitignore.
+# Jamais dans le graphe : secrets, clés de signature, bases de données, données personnelles, artefacts de build.
+
+# Secrets et identifiants (déjà hors de Git ; défense en profondeur)
+config.php
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
+local.properties
+google-services.json
+GoogleService-Info.plist
+meta-token.txt
+secret.key
+
+# Bases de données et dossiers de données des plateformes
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.db
+*-data/
+backups/
+
+# Données personnelles et fichiers envoyés (contenu du site, photos, logos)
+/data.json
+/uploads/
+/swanbida/media/
+/maillage/media/
+/impact/uploads/
+
+# Artefacts de build, dépendances, binaires
+*.aab
+*.apk
+*.zip
+*.tar.gz
+*.onnx
+*.wasm
+node_modules/
+build/
+dist/
+.expo/
+/maillage/vendor/
+/impact-app/package-lock.json
+
+# Images et polices (aucun code)
+/img/
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.ico
+*.pdf
+*.woff
+*.woff2
+*.ttf
+
+# Autres index de code : ne pas réindexer leurs sorties (Graphify, artefact partagé du graphe)
+graphify-out/
+.graphify/
+.codebase-memory/

@@ -64,3 +64,6 @@ Thumbs.db
 
 # Réglages locaux du site dehini.com (chemins, URL) : propres à chaque installation.
 /site/config.php
+
+# Index local du graphe de code (codebase-memory-mcp) : jamais commité.
+.codebase-memory/
