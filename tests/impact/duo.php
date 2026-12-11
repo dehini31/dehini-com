@@ -160,6 +160,19 @@ check($r['code'] === 200 && ($r['questions'][0]['ord'] ?? 0) === 1, 'duo_state A
 $ord1 = $r['questions'][0]['ord'];
 $opt = $r['questions'][0]['options'][0]['id'] ?? '';
 
+// Préservation des versions historiques (incrément 5b, migrate_v13) : la question du rang 1 a figé un
+// version_id précis dans duo_questions au lancement. Si l'admin dépublie ensuite cette version (ou en
+// publie une nouvelle), la session déjà en cours doit continuer de lire exactement le même texte — la
+// lecture par id dans duo_question_for() n'est jamais filtrée par statut, à la différence du choix de la
+// dernière version pour une NOUVELLE session (lib_latest_version()).
+$textBeforeArchive = $r['questions'][0]['text'];
+$vid1 = (int) $db->query("SELECT version_id FROM duo_questions WHERE session_id = $sid AND ord = $ord1")->fetchColumn();
+$db->prepare("UPDATE lib_versions SET status = 'archived' WHERE id = ?")->execute([$vid1]);
+$r2 = req($A, 'duo_state', null, ['session' => $sid]);
+check($r2['code'] === 200 && ($r2['questions'][0]['text'] ?? null) === $textBeforeArchive,
+    'préservation des versions historiques : dépublier la version après coup ne change rien au texte déjà servi à une session en cours');
+$db->prepare("UPDATE lib_versions SET status = 'published' WHERE id = ?")->execute([$vid1]);
+
 $r = req($A, 'duo_answer', ['session' => $sid, 'ord' => $ord1, 'option_key' => $opt]);
 check($r['code'] === 200 && ($r['question']['mine'][0]['kind'] ?? '') === 'answer', 'duo_answer A (K, rôle A) : enregistrée comme « answer »');
 

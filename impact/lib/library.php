@@ -99,10 +99,12 @@ function lib_pick(array $row, string $prefix, string $lang): string
     return (string) ($v !== null && $v !== '' ? $v : ($row["{$prefix}_fr"] ?? ''));
 }
 
-/** Dernière version d'un modèle (la plus récente insérée ; les sessions figeront plus tard un version_id précis). */
+/** Dernière version *publiée* d'un modèle (la plus récente insérée parmi les publiées ; les sessions
+ * figeront plus tard un version_id précis, lu ensuite sans ce filtre — § 6 « versions et snapshots
+ * immuables en session »). Un brouillon admin ne doit jamais être proposé pour une nouvelle session. */
 function lib_latest_version(PDO $pdo, int $templateId): ?array
 {
-    $s = $pdo->prepare('SELECT * FROM lib_versions WHERE template_id = ? ORDER BY version DESC LIMIT 1');
+    $s = $pdo->prepare("SELECT * FROM lib_versions WHERE template_id = ? AND status = 'published' ORDER BY version DESC LIMIT 1");
     $s->execute([$templateId]);
     return $s->fetch() ?: null;
 }

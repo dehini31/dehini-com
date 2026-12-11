@@ -223,6 +223,24 @@ check(count($opt4) === 4 && ($opt4[0]['text'] ?? '') !== '', 'lib_pack : options
 $r = req2('lib_template', ['id' => $k01, 'lang' => 'en']);
 check($r['code'] === 200 && ($r['item']['text'] ?? '') === 'Revised version', 'lib_template (en) : dernière version admin résolue dans la langue demandée');
 
+/* ------------------------------ statut de version (incrément 5b, migrate_v13) */
+
+// Une version 3 au statut « draft » (numéro plus élevé que la v2 publiée) ne doit jamais être servie :
+// seule la dernière version PUBLIÉE compte, le brouillon reste invisible tant qu'il n'est pas publié.
+$db->prepare("INSERT INTO lib_versions (template_id, version, text_fr, text_ar, text_en, origin, status, created) VALUES (?, 3, ?, ?, ?, 'admin', 'draft', ?)")
+    ->execute([$k01, 'Brouillon non publié', 'مسودة غير منشورة', 'Unpublished draft, must never appear', time()]);
+$r = req2('lib_template', ['id' => $k01, 'lang' => 'en']);
+check($r['code'] === 200 && ($r['item']['text'] ?? '') === 'Revised version' && (int) ($r['item']['version'] ?? 0) === 2,
+    'lib_template : une v3 au statut draft est ignorée, la dernière version PUBLIÉE (v2) reste servie');
+$r = req2('lib_templates', ['mode' => 'how_well_do_you_know_me', 'lang' => 'en']);
+$k01item = null;
+foreach ($r['items'] ?? [] as $it) if (($it['stable_id'] ?? '') === 'K01') $k01item = $it;
+check($k01item !== null && $k01item['text'] === 'Revised version', 'lib_templates : le brouillon v3 n\'apparaît jamais dans la liste publique');
+$r = adminLibReq('mod_lib_reimport');
+check($r['code'] === 200 && !empty($r['ok']), 'mod_lib_reimport : accepté avec un brouillon en base');
+$draft = $db->query("SELECT text_en, status FROM lib_versions WHERE template_id = $k01 AND version = 3")->fetch();
+check($draft && $draft['text_en'] === 'Unpublished draft, must never appear' && $draft['status'] === 'draft', 'mod_lib_reimport : le brouillon (v3) traverse le réimport sans être publié ni modifié');
+
 if ($pid2) { shell_exec("kill $pid2 2>/dev/null"); }
 
 echo "\n$pass vérifications réussies, " . count($failed) . " en échec\n";

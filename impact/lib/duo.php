@@ -163,7 +163,9 @@ function duo_build_questions(PDO $pdo, string $mode, ?int $packId, array $templa
         $t = $s->fetch();
         if (!$t) fail('not_found', 404);
         if ($mode !== 'mixed' && $t['mode'] !== $mode) fail('invalid', 400);
-        $v = $pdo->prepare('SELECT id FROM lib_versions WHERE template_id = ? ORDER BY version DESC LIMIT 1');
+        // Dernière version PUBLIÉE (jamais un brouillon admin) : même règle que lib_latest_version() dans
+        // library.php, dupliquée ici par isolation (duo.php ne dépend jamais de library.php).
+        $v = $pdo->prepare("SELECT id FROM lib_versions WHERE template_id = ? AND status = 'published' ORDER BY version DESC LIMIT 1");
         $v->execute([(int) $t['id']]);
         $versionId = (int) $v->fetchColumn();
         if (!$versionId) fail('not_found', 404);

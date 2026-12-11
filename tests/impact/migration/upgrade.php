@@ -6,7 +6,7 @@ $before = json_decode(file_get_contents($SNAP), true);
 $r = req($API, null, 'config');
 check(($r['code'] ?? 0) === 200, 'premier appel v8 ' . $r['raw']);
 $db = pdo($DBP);
-check((int) $db->query('PRAGMA user_version')->fetchColumn() === 12, 'user_version = 12');
+check((int) $db->query('PRAGMA user_version')->fetchColumn() === 13, 'user_version = 13');
 check($db->query('PRAGMA integrity_check')->fetchColumn() === 'ok', 'integrity_check');
 check(count($db->query('PRAGMA foreign_key_check')->fetchAll()) === 0, 'foreign_key_check vide');
 // « users » a gagné la colonne guest (migrate_v10, additive) depuis la fixture v7 : projetée hors du
@@ -45,5 +45,5 @@ check($db->query('PRAGMA integrity_check')->fetchColumn() === 'ok', 'integrity_c
 check(count($db->query('PRAGMA foreign_key_check')->fetchAll()) === 0, 'foreign_key_check après usage');
 // Migration idempotente : un second passage ne change rien.
 $r = req($API, null, 'config');
-check((int) $db->query('PRAGMA user_version')->fetchColumn() === 12, 'second passage : toujours v12');
+check((int) $db->query('PRAGMA user_version')->fetchColumn() === 13, 'second passage : toujours v13');
 done('Migration v7 → v8');

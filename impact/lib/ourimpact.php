@@ -474,7 +474,9 @@ function ourimpact_pick_template(PDO $pdo, int $spaceId): array
         $tid = $s->fetchColumn();
     }
     if (!$tid) fail('not_found', 404);
-    $v = $pdo->prepare('SELECT id FROM lib_versions WHERE template_id = ? ORDER BY version DESC LIMIT 1');
+    // Dernière version PUBLIÉE (jamais un brouillon admin) : même règle que lib_latest_version() dans
+    // library.php, dupliquée ici par isolation (ourimpact.php ne dépend jamais de library.php).
+    $v = $pdo->prepare("SELECT id FROM lib_versions WHERE template_id = ? AND status = 'published' ORDER BY version DESC LIMIT 1");
     $v->execute([(int) $tid]);
     return [(int) $tid, (int) $v->fetchColumn()];
 }

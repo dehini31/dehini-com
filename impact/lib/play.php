@@ -721,10 +721,9 @@ function group_pack_reserve(array $usedStableIds, int $count): array
 /**
  * Construit les cinq manches d'un pack collectif prêt à l'emploi plus ses réserves tie-break, gelées à cet
  * instant (texte et mélange des options) à partir de la dernière version de chaque modèle — la plus
- * récente insérée (lib_latest_version(), même règle que duo.php/ourimpact.php ; lib_versions n'a pas de
- * statut « publié »), pas forcément la plus récente relue publiquement : un réimport admin ultérieur
- * (nouvelle version) ne change plus ce brouillon une fois construit (préservation des versions
- * historiques). $correct :
+ * récente *publiée* de chaque modèle (lib_latest_version(), même règle que duo.php/ourimpact.php), gelées
+ * à cet instant : un réimport admin ultérieur (nouvelle version) ne change plus ce brouillon une fois
+ * construit (préservation des versions historiques). $correct :
  * stable_id => option_key choisi par l'hôte, sa vraie réponse — jamais fixée par l'admin. Retourne des
  * entrées brutes {prompt, options, correct} dans la forme attendue par draft_question(), pour réutiliser
  * exactement le même chemin de sauvegarde que play_draft_save (aucun changement à draft_clean/

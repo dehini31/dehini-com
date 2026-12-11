@@ -97,6 +97,7 @@ function migrate(PDO $pdo): void
     if ($v < 10) migrate_v10($pdo);
     if ($v < 11) migrate_v11($pdo);
     if ($v < 12) migrate_v12($pdo);
+    if ($v < 13) migrate_v13($pdo);
 }
 
 function migrate_v1(PDO $pdo): void
@@ -1108,6 +1109,24 @@ function migrate_v12(PDO $pdo): void
         updated INTEGER NOT NULL
     );
     PRAGMA user_version = 12;
+    SQL);
+}
+
+/**
+ * v13 : statut par version de bibliothèque (docs/impact-2.2.0-spec.md § 6 « statut draft/published/
+ * archived »). `lib_templates`/`lib_packs` l'ont déjà ; `lib_versions` ne l'avait pas encore — chaque
+ * version insérée (seed ou future édition admin) sera désormais `published` par défaut, pour ne rien
+ * casser tant que l'admin ne crée pas de brouillon. `lib_latest_version()` (library.php) et les deux
+ * mêmes requêtes dupliquées pour l'isolation (duo.php, ourimpact.php) ignorent désormais toute version qui
+ * n'est pas `published` quand elles choisissent la dernière version à proposer pour une NOUVELLE session ;
+ * une session déjà commencée continue de lire sa version figée par id, quel que soit son statut courant
+ * (préservation des versions historiques, § 6 « versions et snapshots immuables en session »).
+ */
+function migrate_v13(PDO $pdo): void
+{
+    $pdo->exec(<<<SQL
+    ALTER TABLE lib_versions ADD COLUMN status TEXT NOT NULL DEFAULT 'published';
+    PRAGMA user_version = 13;
     SQL);
 }
 
