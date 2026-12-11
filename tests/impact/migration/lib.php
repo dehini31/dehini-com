@@ -21,12 +21,15 @@ function req(string $api, ?array $who, string $action, ?array $body = null, arra
 $pass = 0; $fail = [];
 function check(bool $ok, string $what): void { global $pass, $fail; if ($ok) $pass++; else { $fail[] = $what; echo "  ÉCHEC : $what\n"; } }
 function done(string $title): void { global $pass, $fail; echo "$title : $pass vérifications, " . count($fail) . " échec(s)\n"; exit($fail ? 1 : 0); }
-/** Empreinte de chaque table (nombre de lignes + hachage du contenu trié). */
-function snapshot(PDO $db, array $skip = []): array {
+/** Empreinte de chaque table (nombre de lignes + hachage du contenu trié). $cols projette certaines
+ * tables sur une liste de colonnes explicite (ex. celles d'avant une migration qui en a ajouté : une
+ * migration additive change le hachage « avant/après » d'une table existante sans changer ses données). */
+function snapshot(PDO $db, array $skip = [], array $cols = []): array {
     $out = [];
     foreach ($db->query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN) as $t) {
         if (in_array($t, $skip, true)) continue;
-        $rows = $db->query("SELECT * FROM \"$t\"")->fetchAll(PDO::FETCH_NUM);
+        $select = isset($cols[$t]) ? '"' . implode('","', $cols[$t]) . '"' : '*';
+        $rows = $db->query("SELECT $select FROM \"$t\"")->fetchAll(PDO::FETCH_NUM);
         $lines = array_map(fn($r) => json_encode($r), $rows); sort($lines);
         $out[$t] = [count($rows), md5(implode("\n", $lines))];
     }

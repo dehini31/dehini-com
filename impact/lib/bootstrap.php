@@ -94,6 +94,7 @@ function migrate(PDO $pdo): void
     if ($v < 7) migrate_v7($pdo);
     if ($v < 8) migrate_v8($pdo);
     if ($v < 9) migrate_v9($pdo);
+    if ($v < 10) migrate_v10($pdo);
 }
 
 function migrate_v1(PDO $pdo): void
@@ -903,6 +904,85 @@ function migrate_v9(PDO $pdo): void
     PRAGMA user_version = 9;
     SQL);
     impact_seed_library($pdo);
+}
+
+/**
+ * v10 : moteur « Between Us » (docs/impact-2.2.0-spec.md § 2-3) — invitations, sessions à deux, réponses.
+ * Un compte invité (users.guest = 1) est un compte users ordinaire sans mot de passe ni email réel (pseudonyme
+ * du navigateur) : réutilise sessions, current_user(), start_session() tels quels (spec § 9 « réutiliser les
+ * modules existants »). duo_participants fixe les deux comptes distincts (rôles A/B, UNIQUE sur le uid :
+ * impossible de jouer contre soi-même). duo_questions fige templates/version au lancement (instantané
+ * versionné, § 2) ; une édition ultérieure de la bibliothèque n'altère jamais une session commencée.
+ * duo_answers n'a ni colonne « révélé » ni jointure dénormalisée : la révélation (les deux rôles ont verrouillé
+ * une réponse pour ce rang) est toujours calculée à la lecture (duo_reveal_ready), jamais mémorisée, pour qu'il
+ * ne soit pas possible de la faire fuiter par un état incohérent.
+ */
+function migrate_v10(PDO $pdo): void
+{
+    add_column($pdo, 'users', 'guest', 'INTEGER NOT NULL DEFAULT 0');
+    $pdo->exec(<<<SQL
+    CREATE TABLE IF NOT EXISTS duo_sessions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        code TEXT NOT NULL UNIQUE,
+        host_uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        mode TEXT NOT NULL,
+        play_mode TEXT NOT NULL,
+        relation TEXT NOT NULL DEFAULT '',
+        lang TEXT NOT NULL DEFAULT 'fr',
+        status TEXT NOT NULL DEFAULT 'draft',
+        created INTEGER NOT NULL,
+        updated INTEGER NOT NULL,
+        started_at INTEGER NOT NULL DEFAULT 0,
+        ended_at INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS duo_sessions_host ON duo_sessions(host_uid, status);
+    CREATE TABLE IF NOT EXISTS duo_participants (
+        session_id INTEGER NOT NULL REFERENCES duo_sessions(id) ON DELETE CASCADE,
+        role TEXT NOT NULL,
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        joined INTEGER NOT NULL,
+        last_seen INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (session_id, role),
+        UNIQUE (session_id, uid)
+    );
+    CREATE INDEX IF NOT EXISTS duo_participants_uid ON duo_participants(uid);
+    CREATE TABLE IF NOT EXISTS duo_invites (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id INTEGER NOT NULL REFERENCES duo_sessions(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        token_hash TEXT UNIQUE,
+        target_uid INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        status TEXT NOT NULL DEFAULT 'pending',
+        expires_at INTEGER NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        created INTEGER NOT NULL,
+        used_at INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS duo_invites_session ON duo_invites(session_id, status);
+    CREATE INDEX IF NOT EXISTS duo_invites_target ON duo_invites(target_uid, status);
+    CREATE TABLE IF NOT EXISTS duo_questions (
+        session_id INTEGER NOT NULL REFERENCES duo_sessions(id) ON DELETE CASCADE,
+        ord INTEGER NOT NULL,
+        template_id INTEGER NOT NULL REFERENCES lib_templates(id),
+        version_id INTEGER NOT NULL REFERENCES lib_versions(id),
+        PRIMARY KEY (session_id, ord)
+    );
+    CREATE TABLE IF NOT EXISTS duo_answers (
+        session_id INTEGER NOT NULL REFERENCES duo_sessions(id) ON DELETE CASCADE,
+        ord INTEGER NOT NULL,
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL DEFAULT 'answer',
+        option_key TEXT NOT NULL DEFAULT '',
+        text TEXT NOT NULL DEFAULT '',
+        share TEXT NOT NULL DEFAULT 'shared',
+        locked INTEGER NOT NULL DEFAULT 0,
+        created INTEGER NOT NULL,
+        updated INTEGER NOT NULL,
+        PRIMARY KEY (session_id, ord, uid, kind)
+    );
+    CREATE INDEX IF NOT EXISTS duo_answers_session ON duo_answers(session_id, ord);
+    PRAGMA user_version = 10;
+    SQL);
 }
 
 /** Plages d'identifiants des dix packs thématiques du collectif (cahier des charges, BANQUE 3/3). */

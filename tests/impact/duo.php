@@ -1,0 +1,265 @@
+<?php
+/**
+ * Moteur « Between Us » (docs/impact-2.2.0-spec.md § 2-3) : sessions à deux, invitations internes et
+ * externes, invité navigateur, confidentialité de la révélation. Lancé par run.sh, derrière un second
+ * serveur avec IMPACT_BETWEEN_US_ENABLED activé (même base ; même construction que library.php — le
+ * dossier public_html2 est réutilisé s'il existe déjà).
+ *   php tests/impact/duo.php <url de api.php> <chemin de la base de test> <dossier $DIR de run.sh> <port>
+ */
+declare(strict_types=1);
+
+[$_, $API, $DBP, $DIR, $PORT] = $argv + [null, null, null, null, null];
+if (!$API || !$DBP || !is_file($DBP) || !$DIR || !$PORT) {
+    fwrite(STDERR, "usage : duo.php <api> <base> <dossier> <port>\n");
+    exit(2);
+}
+$db = new PDO('sqlite:' . $DBP, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+$db->exec('PRAGMA busy_timeout = 5000');
+
+$pass = 0;
+$failed = [];
+function check(bool $ok, string $what): void
+{
+    global $pass, $failed;
+    if ($ok) $pass++;
+    else {
+        $failed[] = $what;
+        echo "  ÉCHEC : $what\n";
+    }
+}
+
+/** Compte de test + session d'application (jeton et CSRF connus), comme tests/impact/play.php. */
+function account(string $name, string $email): array
+{
+    global $db;
+    $db->prepare('INSERT INTO users (email, name, pass, lang, created, verified, utoken) VALUES (?, ?, ?, ?, ?, 1, ?)')
+        ->execute([$email, $name, '', 'fr', time(), bin2hex(random_bytes(8))]);
+    $uid = (int) $db->lastInsertId();
+    $raw = bin2hex(random_bytes(24));
+    $csrf = bin2hex(random_bytes(16));
+    $db->prepare('INSERT INTO sessions (hash, uid, csrf, exp) VALUES (?, ?, ?, ?)')->execute([hash('sha256', $raw), $uid, $csrf, time() + 86400]);
+    return ['id' => $uid, 'token' => $raw, 'csrf' => $csrf, 'name' => $name];
+}
+
+/* --------------------------------------------------------- disponibilité par défaut (serveur principal) */
+
+function req1(?array $who, string $action, ?array $body = null, array $query = []): array
+{
+    global $API;
+    $ch = curl_init($API . '?' . http_build_query(['action' => $action] + $query));
+    $h = ['X-Requested-With: impact'];
+    if ($who) { $h[] = 'X-Impact-Token: ' . $who['token']; $h[] = 'X-CSRF: ' . $who['csrf']; }
+    if ($body !== null) { $h[] = 'Content-Type: application/json'; curl_setopt($ch, CURLOPT_POST, true); curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body)); }
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 20]);
+    $raw = (string) curl_exec($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $j = json_decode($raw, true);
+    return ['code' => $code] + (is_array($j) ? $j : ['error' => 'not_json']);
+}
+
+$seed = account('Seed', 'seed-duo@example.test');
+$r = req1($seed, 'duo_create', ['mode' => 'how_well_do_you_know_me', 'play_mode' => 'direct']);
+check($r['code'] === 404 && ($r['error'] ?? '') === 'disabled', 'duo_create : désactivé par défaut (IMPACT_BETWEEN_US_ENABLED)');
+
+/* ------------------------------------------------------------- second serveur, drapeau activé (partagé
+ * avec library.php : réutilise public_html2 s'il existe déjà sur ce port). */
+
+$PORT2 = (int) $PORT + 1;
+$ROOT2 = "$DIR/public_html2";
+if (!is_dir("$ROOT2/impact")) {
+    mkdir($ROOT2, 0777, true);
+    foreach (scandir("$DIR/public_html") as $e) {
+        if ($e === '.' || $e === '..') continue;
+        $src = "$DIR/public_html/$e";
+        is_dir($src) ? copyDir($src, "$ROOT2/$e") : copy($src, "$ROOT2/$e");
+    }
+    file_put_contents("$ROOT2/impact/config.php", "<?php\ndefine('IMPACT_DB_PATH', " . var_export($DBP, true) . ");\n"
+        . "define('IMPACT_SITE_URL', 'http://127.0.0.1:$PORT2/impact/');\ndefine('IMPACT_BETWEEN_US_ENABLED', true);\n");
+}
+function copyDir(string $src, string $dst): void
+{
+    mkdir($dst, 0777, true);
+    foreach (scandir($src) as $e) {
+        if ($e === '.' || $e === '..') continue;
+        is_dir("$src/$e") ? copyDir("$src/$e", "$dst/$e") : copy("$src/$e", "$dst/$e");
+    }
+}
+$cmd = sprintf('PHP_CLI_SERVER_WORKERS=2 php -S 127.0.0.1:%d -t %s > %s 2>&1 & echo $!', $PORT2, escapeshellarg($ROOT2), escapeshellarg(sys_get_temp_dir() . "/duo-srv2-$PORT2.log"));
+$pid2 = (int) trim((string) shell_exec($cmd));
+$API2 = "http://127.0.0.1:$PORT2/impact/api.php";
+for ($i = 0; $i < 30; $i++) {
+    if (@file_get_contents("$API2?action=me") !== false) break;
+    usleep(200000);
+}
+
+$JAR = tempnam(sys_get_temp_dir(), 'duo-guest-');
+function req(?array $who, string $action, ?array $body = null, array $query = [], bool $cookieJar = false, ?string $cookieCsrf = null): array
+{
+    global $API2, $JAR;
+    $ch = curl_init($API2 . '?' . http_build_query(['action' => $action] + $query));
+    $h = ['X-Requested-With: impact'];
+    if ($who) { $h[] = 'X-Impact-Token: ' . $who['token']; $h[] = 'X-CSRF: ' . $who['csrf']; }
+    if ($cookieCsrf !== null) { $h[] = 'X-CSRF: ' . $cookieCsrf; }
+    if ($body !== null) { $h[] = 'Content-Type: application/json'; curl_setopt($ch, CURLOPT_POST, true); curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body)); }
+    $opts = [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 20];
+    if ($cookieJar) { $opts[CURLOPT_COOKIEJAR] = $JAR; $opts[CURLOPT_COOKIEFILE] = $JAR; }
+    curl_setopt_array($ch, $opts);
+    $raw = (string) curl_exec($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $j = json_decode($raw, true);
+    return ['code' => $code] + (is_array($j) ? $j : ['error' => 'not_json', 'raw' => $raw]);
+}
+function packId(string $slug): int
+{
+    global $db;
+    $s = $db->prepare('SELECT id FROM lib_packs WHERE slug = ?');
+    $s->execute([$slug]);
+    return (int) $s->fetchColumn();
+}
+
+$A = account('Amina', 'amina-duo@example.test');
+$B = account('Yacine', 'yacine-duo@example.test');
+$C = account('Chaima', 'chaima-duo@example.test');
+
+/* ----------------------------------------------------------------- création, invitation interne, jeu K */
+
+$kPack = packId('how_well_do_you_know_me-5');
+check($kPack > 0, 'pack how_well_do_you_know_me-5 trouvé');
+
+$r = req($A, 'duo_create', ['mode' => 'how_well_do_you_know_me', 'play_mode' => 'direct', 'pack_id' => $kPack]);
+check($r['code'] === 200 && ($r['session']['status'] ?? '') === 'draft' && ($r['session']['role'] ?? '') === 'A' && ($r['session']['total'] ?? 0) === 5, 'duo_create : session brouillon, hôte = rôle A, 5 questions');
+$sid = $r['session']['id'];
+
+$r = req($A, 'duo_invite_internal', ['session' => $sid, 'target_uid' => $A['id']]);
+check($r['code'] === 400 && isset($r['fields']['target_uid']), 'duo_invite_internal : se cibler soi-même refusé');
+$r = req($A, 'duo_invite_internal', ['session' => $sid, 'target_uid' => 999999]);
+check($r['code'] === 404, 'duo_invite_internal : destinataire inconnu refusé');
+$db->prepare('INSERT INTO blocks (uid, target, created) VALUES (?, ?, ?)')->execute([$A['id'], $C['id'], time()]);
+$r = req($A, 'duo_invite_internal', ['session' => $sid, 'target_uid' => $C['id']]);
+check($r['code'] === 403 && ($r['error'] ?? '') === 'blocked', 'duo_invite_internal : destinataire bloqué refusé');
+$db->prepare('DELETE FROM blocks WHERE uid = ? AND target = ?')->execute([$A['id'], $C['id']]);
+
+$r = req($A, 'duo_invite_internal', ['session' => $sid, 'target_uid' => $B['id']]);
+check($r['code'] === 200 && !empty($r['invite_id']), 'duo_invite_internal : invitation créée');
+$inviteId = $r['invite_id'];
+
+$r = req($A, 'duo_invite_internal', ['session' => $sid, 'target_uid' => $C['id']]);
+check($r['code'] === 400, 'duo_invite_internal : session non brouillon (déjà invitée) refusée');
+
+$r = req($B, 'duo_invites_pending');
+check($r['code'] === 200 && count($r['items'] ?? []) === 1 && ($r['items'][0]['host_name'] ?? '') === 'Amina', 'duo_invites_pending : B voit l’invitation d’Amina');
+
+$r = req($C, 'duo_accept', ['invite_id' => $inviteId]);
+check($r['code'] === 404, 'duo_accept : invitation adressée à un autre compte refusée');
+
+$r = req($B, 'duo_accept', ['invite_id' => $inviteId]);
+check($r['code'] === 200 && ($r['session']['status'] ?? '') === 'in_progress' && ($r['session']['role'] ?? '') === 'B' && !empty($r['session']['has_partner']), 'duo_accept : session démarrée, rôle B, les deux côtés se voient');
+
+$r = req($A, 'duo_state', null, ['session' => $sid]);
+check($r['code'] === 200 && ($r['questions'][0]['ord'] ?? 0) === 1, 'duo_state A : prochaine question = rang 1');
+$ord1 = $r['questions'][0]['ord'];
+$opt = $r['questions'][0]['options'][0]['id'] ?? '';
+
+$r = req($A, 'duo_answer', ['session' => $sid, 'ord' => $ord1, 'option_key' => $opt]);
+check($r['code'] === 200 && ($r['question']['mine'][0]['kind'] ?? '') === 'answer', 'duo_answer A (K, rôle A) : enregistrée comme « answer »');
+
+$r = req($B, 'duo_state', null, ['session' => $sid]);
+check(($r['questions'][0]['partner_locked'] ?? null) === true && ($r['questions'][0]['revealed'] ?? null) === false && ($r['questions'][0]['partner'] ?? ['x']) === [],
+    'confidentialité : B voit qu’Amina a verrouillé, mais jamais son contenu avant sa propre réponse');
+
+$r = req($A, 'duo_answer', ['session' => $sid, 'ord' => $ord1, 'option_key' => $opt]);
+check($r['code'] === 409 && ($r['error'] ?? '') === 'locked', 'duo_answer : modifier une réponse déjà verrouillée refusé');
+
+$r = req($B, 'duo_answer', ['session' => $sid, 'ord' => $ord1, 'option_key' => $opt]);
+check($r['code'] === 200 && ($r['question']['mine'][0]['kind'] ?? '') === 'guess' && ($r['question']['revealed'] ?? null) === true, 'duo_answer B (K, rôle B) : enregistrée comme « guess », révélation déclenchée');
+check(($r['question']['partner'][0]['kind'] ?? '') === 'answer', '… et B voit désormais la réponse d’Amina (kind answer)');
+
+// duo_state ne renvoie que ma prochaine question non répondue (ord2, puisqu'Amina n'a pas encore répondu)
+// suivie de mon historique verrouillé (ord1, désormais révélé) — jamais dans un ordre fixe par index.
+$r = req($A, 'duo_state', null, ['session' => $sid]);
+$byOrd = [];
+foreach ($r['questions'] as $q) $byOrd[$q['ord']] = $q;
+check(($byOrd[$ord1]['revealed'] ?? null) === true && ($byOrd[$ord1]['partner'][0]['kind'] ?? '') === 'guess', '… symétriquement, Amina voit la devinette de Yacine une fois révélée');
+$ord2 = null;
+foreach ($byOrd as $o => $q) if ($o !== $ord1) $ord2 = $o;
+
+$r = req($B, 'duo_skip', ['session' => $sid, 'ord' => $ord2]);
+check($r['code'] === 200, 'duo_skip : passer une question acceptée');
+$r = req($B, 'duo_skip', ['session' => $sid, 'ord' => $ord2]);
+check($r['code'] === 409, 'duo_skip : repasser une question déjà verrouillée (passée) refusé');
+
+$r = req($A, 'duo_my');
+$mine = array_values(array_filter($r['items'] ?? [], fn($it) => $it['id'] === $sid));
+check($r['code'] === 200 && count($mine) === 1 && $mine[0]['role'] === 'A' && $mine[0]['my_progress'] === 1, 'duo_my : session listée pour Amina, rôle et progression corrects');
+
+/* ------------------------------------------------------------------- révocation et refus d’invitation */
+
+$r = req($A, 'duo_create', ['mode' => 'do_you_remember', 'play_mode' => 'async', 'pack_id' => packId('do_you_remember-5')]);
+$sid2 = $r['session']['id'];
+$r = req($A, 'duo_invite_internal', ['session' => $sid2, 'target_uid' => $C['id']]);
+$inviteId2 = $r['invite_id'];
+$r = req($A, 'duo_invite_revoke', ['invite_id' => $inviteId2]);
+check($r['code'] === 200, 'duo_invite_revoke : révocation acceptée par l’hôte');
+$r = req($C, 'duo_accept', ['invite_id' => $inviteId2]);
+check($r['code'] === 404, '… l’invitation révoquée n’est plus acceptable');
+
+$r = req($A, 'duo_create', ['mode' => 'do_you_remember', 'play_mode' => 'async', 'pack_id' => packId('do_you_remember-5')]);
+$sid3 = $r['session']['id'];
+$r = req($A, 'duo_invite_internal', ['session' => $sid3, 'target_uid' => $C['id']]);
+$inviteId3 = $r['invite_id'];
+$r = req($C, 'duo_decline', ['invite_id' => $inviteId3]);
+check($r['code'] === 200, 'duo_decline : refus accepté');
+$r = req($C, 'duo_accept', ['invite_id' => $inviteId3]);
+check($r['code'] === 404, '… une invitation refusée n’est plus acceptable');
+
+/* ------------------------------------------------------- invitation externe et invité navigateur (async) */
+
+$cPack = packId('what_connects_us-5');
+$r = req($A, 'duo_create', ['mode' => 'what_connects_us', 'play_mode' => 'async', 'pack_id' => $cPack]);
+$sidExt = $r['session']['id'];
+
+$r = req($A, 'duo_invite_external', ['session' => $sidExt]);
+check($r['code'] === 200 && !empty($r['token']) && str_contains($r['link'] ?? '', $r['token']), 'duo_invite_external : jeton et lien générés');
+$token = $r['token'];
+
+$r = req(null, 'duo_invite_peek', null, ['token' => $token]);
+check($r['code'] === 200 && ($r['mode'] ?? '') === 'what_connects_us' && !isset($r['session']) && !isset($r['questions']), 'duo_invite_peek : aperçu minimal, sans accès au contenu ni à un compte');
+
+$r = req($A, 'duo_invite_external', ['session' => $sidExt]);
+check($r['code'] === 400, 'duo_invite_external : nouvelle invitation sur une session déjà invitée refusée');
+
+$r = req(null, 'duo_guest_join', ['token' => $token, 'pseudonym' => 'Invité Sara', 'birth_date' => '2015-01-01', 'terms' => true]);
+check($r['code'] === 400 && isset($r['fields']['birth_date']), 'duo_guest_join : âge minimal non atteint refusé');
+$r = req(null, 'duo_guest_join', ['token' => $token, 'pseudonym' => 'Invité Sara', 'birth_date' => '2000-01-01']);
+check($r['code'] === 400 && isset($r['fields']['terms']), 'duo_guest_join : conditions non acceptées refusées');
+$r = req(null, 'duo_guest_join', ['token' => $token, 'pseudonym' => 'Invité Sara', 'birth_date' => '2000-01-01', 'terms' => true], [], true);
+check($r['code'] === 200 && !empty($r['ok']) && str_starts_with($r['user']['email'] ?? '', 'guest-'), 'duo_guest_join : compte invité créé et connecté (cookie)');
+check((int) $db->query("SELECT guest FROM users WHERE email = " . $db->quote($r['user']['email']))->fetchColumn() === 1, '… marqué guest=1 en base');
+$guestCsrf = $r['csrf'];
+
+$r = req(null, 'duo_guest_join', ['token' => $token, 'pseudonym' => 'Autre', 'birth_date' => '2000-01-01', 'terms' => true]);
+check($r['code'] === 404, 'duo_guest_join : jeton déjà consommé refusé à la deuxième tentative');
+
+$r = req(null, 'duo_state', null, ['session' => $sidExt], true, $guestCsrf);
+check($r['code'] === 200 && ($r['session']['role'] ?? '') === 'B' && ($r['questions'][0]['type'] ?? '') === 'single_choice', 'guest duo_state : rôle B, première question résolue');
+$ordC = $r['questions'][0]['ord'];
+$optC = $r['questions'][0]['options'][0]['id'] ?? '';
+
+$r = req($A, 'duo_state', null, ['session' => $sidExt]);
+check(($r['questions'][0]['revealed'] ?? null) === false, 'guest pas encore répondu : rien à révéler côté hôte');
+
+$r = req(null, 'duo_answer', ['session' => $sidExt, 'ord' => $ordC, 'option_key' => $optC], [], true, $guestCsrf);
+check($r['code'] === 200 && ($r['question']['revealed'] ?? null) === false, 'guest répond : verrouillé, mais pas encore révélé (Amina n’a pas répondu)');
+
+$r = req($A, 'duo_answer', ['session' => $sidExt, 'ord' => $ordC, 'option_key' => $optC]);
+check($r['code'] === 200 && ($r['question']['revealed'] ?? null) === true && ($r['question']['partner'][0]['kind'] ?? '') === 'answer', 'Amina répond à son tour : révélation symétrique, contenu de l’invitée visible');
+
+$r = req(null, 'duo_cancel', ['session' => $sidExt], [], true, $guestCsrf);
+check($r['code'] === 200, 'duo_cancel : l’invitée peut annuler la session');
+$r = req($A, 'duo_answer', ['session' => $sidExt, 'ord' => $ordC, 'option_key' => $optC]);
+check($r['code'] === 400, '… une session annulée refuse toute nouvelle réponse');
+
+if ($pid2) { shell_exec("kill $pid2 2>/dev/null"); }
+
+echo "\n$pass vérifications réussies, " . count($failed) . " en échec\n";
+exit($failed ? 1 : 0);
