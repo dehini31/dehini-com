@@ -691,6 +691,90 @@ function notify_social_report(): void
     }
 }
 
+/* -------------------------------------------- brouillon depuis la bibliothèque (2.2.0, collectif, § 6) */
+
+/**
+ * Les gabarits « réserve » (tie-break) d'un pack thématique du collectif : les prochains modèles publiés
+ * en mode do_you_know_me_group, triés par stable_id, après le dernier déjà utilisé par le pack (cycle en
+ * fin de liste) — jamais un modèle du pack lui-même ni un modèle dépublié. Les dix packs seedés (§ 6)
+ * n'ont pas de réserve propre : elle est calculée ici, sans jamais toucher aux lignes déjà seedées de
+ * lib_pack_items.
+ */
+function group_pack_reserve(array $usedStableIds, int $count): array
+{
+    $all = array_column(rows(
+        "SELECT stable_id FROM lib_templates WHERE mode = 'do_you_know_me_group' AND status = 'published' ORDER BY stable_id"
+    ), 'stable_id');
+    $n = count($all);
+    if (!$n) return [];
+    $used = array_flip($usedStableIds);
+    $lastIdx = $usedStableIds ? array_search(end($usedStableIds), $all, true) : false;
+    $start = $lastIdx === false ? 0 : $lastIdx + 1;
+    $out = [];
+    for ($i = 0; $i < $n && count($out) < $count; $i++) {
+        $sid = $all[($start + $i) % $n];
+        if (!isset($used[$sid])) $out[] = $sid;
+    }
+    return $out;
+}
+
+/**
+ * Construit les cinq manches d'un pack collectif prêt à l'emploi plus ses réserves tie-break, gelées à cet
+ * instant (texte et mélange des options) à partir de la dernière version de chaque modèle — la plus
+ * récente *publiée* de chaque modèle (lib_latest_version(), même règle que duo.php/ourimpact.php), gelées
+ * à cet instant : un réimport admin ultérieur (nouvelle version) ne change plus ce brouillon une fois
+ * construit (préservation des versions historiques). $correct :
+ * stable_id => option_key choisi par l'hôte, sa vraie réponse — jamais fixée par l'admin. Retourne des
+ * entrées brutes {prompt, options, correct} dans la forme attendue par draft_question(), pour réutiliser
+ * exactement le même chemin de sauvegarde que play_draft_save (aucun changement à draft_clean/
+ * draft_errors/play_publish/le moteur de partie).
+ */
+function group_pack_questions(int $packId, array $correct, string $lang): array
+{
+    $pack = row1("SELECT * FROM lib_packs WHERE id = ? AND mode = 'do_you_know_me_group' AND status = 'published'", [$packId]);
+    if (!$pack) fail('not_found', 404);
+    if ((int) $pack['size'] !== PLAY_ROUNDS) fail('invalid', 400);
+
+    $mainIds = array_column(rows(
+        'SELECT t.stable_id FROM lib_pack_items pi JOIN lib_templates t ON t.id = pi.template_id WHERE pi.pack_id = ? ORDER BY pi.ord',
+        [$packId]
+    ), 'stable_id');
+    if (count($mainIds) !== PLAY_ROUNDS) fail('invalid', 400);
+    $reserveIds = group_pack_reserve($mainIds, PLAY_TIES_MAX);
+
+    $build = function (string $stableId, int $shown) use ($correct, $lang) {
+        $t = row1("SELECT * FROM lib_templates WHERE stable_id = ? AND mode = 'do_you_know_me_group' AND status = 'published'", [$stableId]);
+        if (!$t) fail('not_found', 404);
+        $v = lib_latest_version(db(), (int) $t['id']);
+        // Un modèle publié peut n'avoir plus aucune version publiée (archivée après coup, incrément 5b) :
+        // échouer clairement ici plutôt que de laisser le « correct » requis plus bas donner une erreur
+        // trompeuse sur une liste d'options vide.
+        if (!$v) fail('not_found', 404);
+        $opts = rows('SELECT * FROM lib_options WHERE version_id = ? ORDER BY ord', [(int) $v['id']]);
+        $correctKey = (string) ($correct[$stableId] ?? '');
+        $correctOpt = null;
+        foreach ($opts as $o) if ($o['option_key'] === $correctKey) { $correctOpt = $o; break; }
+        if (!$correctOpt) fail_fields(['correct.' . $stableId => 'required']);
+        $others = array_values(array_filter($opts, fn($o) => $o['option_key'] !== $correctKey));
+        shuffle($others);
+        $shownOpts = array_merge([$correctOpt], array_slice($others, 0, max(0, $shown - 1)));
+        shuffle($shownOpts);
+        $correctIdx = 0;
+        foreach ($shownOpts as $i => $o) if ($o['option_key'] === $correctKey) { $correctIdx = $i; break; }
+        return [
+            'prompt' => $v ? lib_pick($v, 'text', $lang) : '',
+            'options' => array_map(fn($o) => lib_pick($o, 'text', $lang), $shownOpts),
+            'correct' => $correctIdx,
+        ];
+    };
+
+    $questions = [];
+    foreach ($mainIds as $i => $sid) $questions[] = $build($sid, PLAY_ROUND_OPTIONS[$i + 1]);
+    $ties = [];
+    foreach ($reserveIds as $sid) $ties[] = $build($sid, 4);
+    return ['questions' => $questions, 'ties' => $ties];
+}
+
 /* =============================================================== routes */
 
 function play_route(string $action, bool $isPost, array $b): void
@@ -1115,6 +1199,37 @@ function play_route(string $action, bool $isPost, array $b): void
                 $id = (int) db()->lastInsertId();
             }
             ok(['id' => $id, 'saved_at' => now_ms(), 'errors' => (object) draft_errors($d, $uid)]);
+        }
+
+        /*
+         * Brouillon « Do You Know Me? » collectif rempli depuis un pack de la bibliothèque (2.2.0, § 6) :
+         * le draft doit déjà exister (play_draft_save d'abord, pour le titre et le reste des réglages).
+         * L'hôte fournit sa vraie réponse pour chaque modèle (option_key) ; group_pack_questions() gèle le
+         * texte et le mélange des options à cet instant et écrit dans le même games.draft, via le même
+         * draft_question() que la saisie manuelle — aucun changement au moteur de partie.
+         */
+        case 'play_draft_from_pack': {
+            if (!IMPACT_BETWEEN_US_ENABLED) fail('disabled', 404);
+            $u = social_user();
+            $uid = (int) $u['id'];
+            rate('draft.' . $uid, 600, 3600);
+            if ($id <= 0) fail('invalid', 400);
+            $g = own_game($id, $uid);
+            if ($g['status'] !== 'DRAFT') fail('locked', 409);
+            $packId = (int) ($b['pack_id'] ?? 0);
+            $correct = is_array($b['correct'] ?? null) ? $b['correct'] : [];
+            $lang = impact_lang((string) ($b['lang'] ?? $g['lang']));
+            $built = group_pack_questions($packId, $correct, $lang);
+
+            $d = draft_clean(json_decode((string) $g['draft'], true));
+            foreach ($built['questions'] as $i => $q) $d['questions'][$i] = draft_question($q, PLAY_ROUND_OPTIONS[$i + 1]);
+            $ties = [];
+            foreach ($built['ties'] as $q) $ties[] = draft_question($q, 4);
+            $d['ties'] = $ties;
+            $d['lang'] = $lang;
+            $json = json_encode($d, JSON_UNESCAPED_UNICODE);
+            run('UPDATE games SET draft = ?, lang = ?, updated = ? WHERE id = ?', [$json, $lang, time(), $id]);
+            ok(['id' => $id, 'saved_at' => now_ms(), 'draft' => $d, 'errors' => (object) draft_errors($d, $uid)]);
         }
 
         case 'play_draft_delete': {

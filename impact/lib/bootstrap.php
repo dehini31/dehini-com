@@ -34,6 +34,7 @@ $defaults = [
     'IMPACT_GOOGLE_CLIENT_ID' => '',        // « Se connecter avec Google » (le réglage de l'admin a priorité)
     'IMPACT_GOOGLE_CERTS'   => 'https://www.googleapis.com/oauth2/v1/certs', // clés publiques de Google
     'IMPACT_SOFIZPAY_URL'   => '',          // vide = sofizpay.com (ou son bac à sable, selon l'admin)
+    'IMPACT_BETWEEN_US_ENABLED' => false,   // lecture publique de la bibliothèque lib_* (2.2.0, en construction)
 ];
 foreach ($defaults as $k => $v) {
     if (!defined($k)) define($k, $v);
@@ -92,6 +93,11 @@ function migrate(PDO $pdo): void
     if ($v < 6) migrate_v6($pdo);
     if ($v < 7) migrate_v7($pdo);
     if ($v < 8) migrate_v8($pdo);
+    if ($v < 9) migrate_v9($pdo);
+    if ($v < 10) migrate_v10($pdo);
+    if ($v < 11) migrate_v11($pdo);
+    if ($v < 12) migrate_v12($pdo);
+    if ($v < 13) migrate_v13($pdo);
 }
 
 function migrate_v1(PDO $pdo): void
@@ -828,4 +834,451 @@ function migrate_v8(PDO $pdo): void
     CREATE INDEX IF NOT EXISTS game_chat_g ON game_chat(game_id, id);
     PRAGMA user_version = 8;
     SQL);
+}
+
+/**
+ * v9 : bibliothèque de questions modèles « Between Us » / « Do You Know Me? » (docs/impact-2.2.0-spec.md
+ * § 6). Un modèle (lib_templates, identifiant stable K01…G50) porte une ou plusieurs versions traduites
+ * (lib_versions : une session figera plus tard l'identifiant de version qu'elle a servi, jamais modifié
+ * après coup) et chaque version ses options (lib_options, identifiant stable 1..6/positive…, jamais la
+ * chaîne traduite). lib_packs/lib_pack_items : compositions prêtes (5/10/20, dix thèmes du collectif).
+ * `origin` distingue le contenu importé (« seed ») d'une modification admin, pour que le réimport ne
+ * l'écrase jamais (impact_seed_library, appelée ci-dessous puis par l'action admin mod_lib_reimport).
+ */
+function migrate_v9(PDO $pdo): void
+{
+    $pdo->exec(<<<SQL
+    CREATE TABLE IF NOT EXISTS lib_templates (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        stable_id TEXT NOT NULL UNIQUE,
+        mode TEXT NOT NULL,
+        type TEXT NOT NULL,
+        theme TEXT NOT NULL DEFAULT '',
+        sensitivity TEXT NOT NULL DEFAULT 'low',
+        min_age INTEGER NOT NULL DEFAULT 16,
+        relations TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'published',
+        origin TEXT NOT NULL DEFAULT 'seed',
+        created INTEGER NOT NULL,
+        updated INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS lib_templates_mode ON lib_templates(mode, status);
+    CREATE TABLE IF NOT EXISTS lib_versions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        template_id INTEGER NOT NULL REFERENCES lib_templates(id) ON DELETE CASCADE,
+        version INTEGER NOT NULL,
+        text_fr TEXT NOT NULL DEFAULT '',
+        text_ar TEXT NOT NULL DEFAULT '',
+        text_en TEXT NOT NULL DEFAULT '',
+        origin TEXT NOT NULL DEFAULT 'seed',
+        created INTEGER NOT NULL,
+        UNIQUE (template_id, version)
+    );
+    CREATE INDEX IF NOT EXISTS lib_versions_template ON lib_versions(template_id, version);
+    CREATE TABLE IF NOT EXISTS lib_options (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        version_id INTEGER NOT NULL REFERENCES lib_versions(id) ON DELETE CASCADE,
+        option_key TEXT NOT NULL,
+        ord INTEGER NOT NULL DEFAULT 0,
+        text_fr TEXT NOT NULL DEFAULT '',
+        text_ar TEXT NOT NULL DEFAULT '',
+        text_en TEXT NOT NULL DEFAULT '',
+        UNIQUE (version_id, option_key)
+    );
+    CREATE TABLE IF NOT EXISTS lib_packs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        slug TEXT NOT NULL UNIQUE,
+        mode TEXT NOT NULL,
+        size INTEGER NOT NULL,
+        name_fr TEXT NOT NULL DEFAULT '',
+        name_ar TEXT NOT NULL DEFAULT '',
+        name_en TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'published',
+        origin TEXT NOT NULL DEFAULT 'seed',
+        created INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS lib_pack_items (
+        pack_id INTEGER NOT NULL REFERENCES lib_packs(id) ON DELETE CASCADE,
+        ord INTEGER NOT NULL,
+        template_id INTEGER NOT NULL REFERENCES lib_templates(id) ON DELETE CASCADE,
+        PRIMARY KEY (pack_id, ord)
+    );
+    CREATE INDEX IF NOT EXISTS lib_pack_items_template ON lib_pack_items(template_id);
+    PRAGMA user_version = 9;
+    SQL);
+    impact_seed_library($pdo);
+}
+
+/**
+ * v10 : moteur « Between Us » (docs/impact-2.2.0-spec.md § 2-3) — invitations, sessions à deux, réponses.
+ * Un compte invité (users.guest = 1) est un compte users ordinaire sans mot de passe ni email réel (pseudonyme
+ * du navigateur) : réutilise sessions, current_user(), start_session() tels quels (spec § 9 « réutiliser les
+ * modules existants »). duo_participants fixe les deux comptes distincts (rôles A/B, UNIQUE sur le uid :
+ * impossible de jouer contre soi-même). duo_questions fige templates/version au lancement (instantané
+ * versionné, § 2) ; une édition ultérieure de la bibliothèque n'altère jamais une session commencée.
+ * duo_answers n'a ni colonne « révélé » ni jointure dénormalisée : la révélation (les deux rôles ont verrouillé
+ * une réponse pour ce rang) est toujours calculée à la lecture (duo_reveal_ready), jamais mémorisée, pour qu'il
+ * ne soit pas possible de la faire fuiter par un état incohérent.
+ */
+function migrate_v10(PDO $pdo): void
+{
+    add_column($pdo, 'users', 'guest', 'INTEGER NOT NULL DEFAULT 0');
+    $pdo->exec(<<<SQL
+    CREATE TABLE IF NOT EXISTS duo_sessions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        code TEXT NOT NULL UNIQUE,
+        host_uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        mode TEXT NOT NULL,
+        play_mode TEXT NOT NULL,
+        relation TEXT NOT NULL DEFAULT '',
+        lang TEXT NOT NULL DEFAULT 'fr',
+        status TEXT NOT NULL DEFAULT 'draft',
+        created INTEGER NOT NULL,
+        updated INTEGER NOT NULL,
+        started_at INTEGER NOT NULL DEFAULT 0,
+        ended_at INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS duo_sessions_host ON duo_sessions(host_uid, status);
+    CREATE TABLE IF NOT EXISTS duo_participants (
+        session_id INTEGER NOT NULL REFERENCES duo_sessions(id) ON DELETE CASCADE,
+        role TEXT NOT NULL,
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        joined INTEGER NOT NULL,
+        last_seen INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (session_id, role),
+        UNIQUE (session_id, uid)
+    );
+    CREATE INDEX IF NOT EXISTS duo_participants_uid ON duo_participants(uid);
+    CREATE TABLE IF NOT EXISTS duo_invites (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id INTEGER NOT NULL REFERENCES duo_sessions(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        token_hash TEXT UNIQUE,
+        target_uid INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        status TEXT NOT NULL DEFAULT 'pending',
+        expires_at INTEGER NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        created INTEGER NOT NULL,
+        used_at INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS duo_invites_session ON duo_invites(session_id, status);
+    CREATE INDEX IF NOT EXISTS duo_invites_target ON duo_invites(target_uid, status);
+    CREATE TABLE IF NOT EXISTS duo_questions (
+        session_id INTEGER NOT NULL REFERENCES duo_sessions(id) ON DELETE CASCADE,
+        ord INTEGER NOT NULL,
+        template_id INTEGER NOT NULL REFERENCES lib_templates(id),
+        version_id INTEGER NOT NULL REFERENCES lib_versions(id),
+        PRIMARY KEY (session_id, ord)
+    );
+    CREATE TABLE IF NOT EXISTS duo_answers (
+        session_id INTEGER NOT NULL REFERENCES duo_sessions(id) ON DELETE CASCADE,
+        ord INTEGER NOT NULL,
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL DEFAULT 'answer',
+        option_key TEXT NOT NULL DEFAULT '',
+        text TEXT NOT NULL DEFAULT '',
+        share TEXT NOT NULL DEFAULT 'shared',
+        locked INTEGER NOT NULL DEFAULT 0,
+        created INTEGER NOT NULL,
+        updated INTEGER NOT NULL,
+        PRIMARY KEY (session_id, ord, uid, kind)
+    );
+    CREATE INDEX IF NOT EXISTS duo_answers_session ON duo_answers(session_id, ord);
+    PRAGMA user_version = 10;
+    SQL);
+}
+
+/**
+ * « Our Impact » (docs/impact-2.2.0-spec.md § 4) : espace privé permanent pour deux comptes, créé
+ * uniquement après accord distinct des deux (jamais automatique). member_lo/member_hi = les deux uid
+ * triés (min/max) : une seule paire, pas de doublon de sens ; l'index unique partiel n'autorise qu'un
+ * espace « proposed » ou « active » par paire à la fois (un nouveau peut être proposé après fermeture).
+ */
+function migrate_v11(PDO $pdo): void
+{
+    $pdo->exec(<<<SQL
+    CREATE TABLE IF NOT EXISTS ourimpact_spaces (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        member_lo INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        member_hi INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        proposed_by INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        source_session_id INTEGER REFERENCES duo_sessions(id),
+        relation TEXT NOT NULL DEFAULT '',
+        lang TEXT NOT NULL DEFAULT 'fr',
+        status TEXT NOT NULL DEFAULT 'proposed',
+        daily_question_a INTEGER NOT NULL DEFAULT 0,
+        daily_question_b INTEGER NOT NULL DEFAULT 0,
+        weekly_challenge_a INTEGER NOT NULL DEFAULT 0,
+        weekly_challenge_b INTEGER NOT NULL DEFAULT 0,
+        created INTEGER NOT NULL,
+        updated INTEGER NOT NULL,
+        accepted_at INTEGER NOT NULL DEFAULT 0,
+        closed_at INTEGER NOT NULL DEFAULT 0,
+        closed_by INTEGER NOT NULL DEFAULT 0,
+        close_reason TEXT NOT NULL DEFAULT ''
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS ourimpact_spaces_pair_open ON ourimpact_spaces(member_lo, member_hi) WHERE status IN ('proposed', 'active');
+    CREATE INDEX IF NOT EXISTS ourimpact_spaces_lo ON ourimpact_spaces(member_lo, status);
+    CREATE INDEX IF NOT EXISTS ourimpact_spaces_hi ON ourimpact_spaces(member_hi, status);
+    CREATE TABLE IF NOT EXISTS ourimpact_memories (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        space_id INTEGER NOT NULL REFERENCES ourimpact_spaces(id) ON DELETE CASCADE,
+        author_uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        title TEXT NOT NULL DEFAULT '',
+        memory_date TEXT NOT NULL DEFAULT '',
+        text TEXT NOT NULL DEFAULT '',
+        created INTEGER NOT NULL,
+        updated INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ourimpact_memories_space ON ourimpact_memories(space_id, created);
+    CREATE TABLE IF NOT EXISTS ourimpact_goals (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        space_id INTEGER NOT NULL REFERENCES ourimpact_spaces(id) ON DELETE CASCADE,
+        title TEXT NOT NULL DEFAULT '',
+        target_date TEXT NOT NULL DEFAULT '',
+        created_by INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        status TEXT NOT NULL DEFAULT 'active',
+        done_lo INTEGER NOT NULL DEFAULT 0,
+        done_hi INTEGER NOT NULL DEFAULT 0,
+        created INTEGER NOT NULL,
+        updated INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ourimpact_goals_space ON ourimpact_goals(space_id, status);
+    CREATE TABLE IF NOT EXISTS ourimpact_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        space_id INTEGER NOT NULL REFERENCES ourimpact_spaces(id) ON DELETE CASCADE,
+        sender_uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        text TEXT NOT NULL DEFAULT '',
+        created INTEGER NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0,
+        deleted_at INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS ourimpact_messages_space ON ourimpact_messages(space_id, id);
+    CREATE TABLE IF NOT EXISTS ourimpact_prompts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        space_id INTEGER NOT NULL REFERENCES ourimpact_spaces(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        period_key TEXT NOT NULL,
+        template_id INTEGER NOT NULL REFERENCES lib_templates(id),
+        version_id INTEGER NOT NULL REFERENCES lib_versions(id),
+        created INTEGER NOT NULL,
+        UNIQUE (space_id, kind, period_key)
+    );
+    CREATE TABLE IF NOT EXISTS ourimpact_prompt_answers (
+        prompt_id INTEGER NOT NULL REFERENCES ourimpact_prompts(id) ON DELETE CASCADE,
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        option_key TEXT NOT NULL DEFAULT '',
+        text TEXT NOT NULL DEFAULT '',
+        locked INTEGER NOT NULL DEFAULT 0,
+        created INTEGER NOT NULL,
+        updated INTEGER NOT NULL,
+        PRIMARY KEY (prompt_id, uid)
+    );
+    PRAGMA user_version = 11;
+    SQL);
+}
+
+/**
+ * v12 : centre de notifications (2.2.0, § 8 — lib/notify.php). « ref » ne stocke jamais de contenu privé
+ * (réponse, message) : seulement des identifiants et un nom d'affichage déjà public, rendu en ar/fr/en à
+ * la lecture. notify_mute (type coupé) et notify_prefs (horaires silencieux) par personne.
+ */
+function migrate_v12(PDO $pdo): void
+{
+    $pdo->exec(<<<SQL
+    CREATE TABLE IF NOT EXISTS notifications (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        ref TEXT NOT NULL DEFAULT '{}',
+        dedupe_key TEXT NOT NULL,
+        created INTEGER NOT NULL,
+        read_at INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS notifications_dedupe ON notifications(uid, dedupe_key);
+    CREATE INDEX IF NOT EXISTS notifications_uid ON notifications(uid, created);
+    CREATE TABLE IF NOT EXISTS notify_mute (
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        PRIMARY KEY (uid, kind)
+    );
+    CREATE TABLE IF NOT EXISTS notify_prefs (
+        uid INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        quiet_start INTEGER NOT NULL DEFAULT -1,
+        quiet_end INTEGER NOT NULL DEFAULT -1,
+        updated INTEGER NOT NULL
+    );
+    PRAGMA user_version = 12;
+    SQL);
+}
+
+/**
+ * v13 : statut par version de bibliothèque (docs/impact-2.2.0-spec.md § 6 « statut draft/published/
+ * archived »). `lib_templates`/`lib_packs` l'ont déjà ; `lib_versions` ne l'avait pas encore — chaque
+ * version insérée (seed ou future édition admin) sera désormais `published` par défaut, pour ne rien
+ * casser tant que l'admin ne crée pas de brouillon. `lib_latest_version()` (library.php) et les deux
+ * mêmes requêtes dupliquées pour l'isolation (duo.php, ourimpact.php) ignorent désormais toute version qui
+ * n'est pas `published` quand elles choisissent la dernière version à proposer pour une NOUVELLE session ;
+ * une session déjà commencée continue de lire sa version figée par id, quel que soit son statut courant
+ * (préservation des versions historiques, § 6 « versions et snapshots immuables en session »).
+ */
+function migrate_v13(PDO $pdo): void
+{
+    $pdo->exec(<<<SQL
+    ALTER TABLE lib_versions ADD COLUMN status TEXT NOT NULL DEFAULT 'published';
+    PRAGMA user_version = 13;
+    SQL);
+}
+
+/** Plages d'identifiants des dix packs thématiques du collectif (cahier des charges, BANQUE 3/3). */
+const LIB_GROUP_THEMES = [
+    [1, 5, 'daily', 'Quotidien', 'اليوميات', 'Daily life'],
+    [6, 10, 'creative', 'Créativité et loisirs', 'الإبداع والهوايات', 'Creativity & hobbies'],
+    [11, 15, 'travel', 'Voyage', 'السفر', 'Travel'],
+    [16, 20, 'projects', 'Projets', 'المشاريع', 'Projects'],
+    [21, 25, 'close-ones', 'Proches', 'المقربون', 'Close ones'],
+    [26, 30, 'aesthetics', 'Esthétique', 'الجمال', 'Aesthetics'],
+    [31, 35, 'activities', 'Activités', 'الأنشطة', 'Activities'],
+    [36, 40, 'culture', 'Culture', 'الثقافة', 'Culture'],
+    [41, 45, 'community', 'Communauté', 'المجتمع', 'Community'],
+    [46, 50, 'memories-future', 'Souvenirs et avenir', 'الذكريات والمستقبل', 'Memories & future'],
+];
+
+/** Thème des modèles collectifs par plage d'identifiant ; les modèles duo restent sans thème imposé (admin). */
+function lib_seed_theme(string $stableId): string
+{
+    if ($stableId === '' || $stableId[0] !== 'G') return '';
+    $n = (int) substr($stableId, 1);
+    foreach (LIB_GROUP_THEMES as [$from, $to, $slug]) {
+        if ($n >= $from && $n <= $to) return $slug;
+    }
+    return '';
+}
+
+/** Sensibilité par défaut par expérience (cahier des charges § 3, § 6) ; modifiable ensuite par l'admin. */
+function lib_seed_sensitivity(string $mode): string
+{
+    return match ($mode) {
+        'do_you_remember', 'things_i_never_told_you', 'our_impact_on_each_other' => 'medium',
+        default => 'low', // how_well_do_you_know_me, what_connects_us, do_you_know_me_group
+    };
+}
+
+/**
+ * Importe la bibliothèque de 150 modèles (impact/lib/data/impact-2.2.0-questions.json, voir son README)
+ * dans lib_templates/lib_versions/lib_options, puis compose les packs de départ (lib_seed_packs).
+ * Idempotent et rappelable (action admin mod_lib_reimport) : un modèle, une version ou un pack déjà
+ * présents (par identifiant stable) ne sont jamais réécrits — une version dont l'origine est « admin »
+ * n'est donc jamais perdue par un réimport.
+ */
+function impact_seed_library(PDO $pdo): array
+{
+    $path = __DIR__ . '/data/impact-2.2.0-questions.json';
+    if (!is_file($path)) {
+        throw new RuntimeException('Bibliothèque de questions introuvable : ' . $path);
+    }
+    $data = json_decode((string) file_get_contents($path), true);
+    if (!is_array($data) || empty($data['questions'])) {
+        throw new RuntimeException('Bibliothèque de questions illisible : ' . $path);
+    }
+
+    $now = time();
+    $stats = ['templates' => 0, 'versions' => 0, 'options' => 0, 'packs' => 0];
+    $byMode = [];
+
+    $findTemplate = $pdo->prepare('SELECT id FROM lib_templates WHERE stable_id = ?');
+    $insTemplate  = $pdo->prepare('INSERT INTO lib_templates (stable_id, mode, type, theme, sensitivity, min_age, status, origin, created, updated) VALUES (?, ?, ?, ?, ?, 16, ?, ?, ?, ?)');
+    $findVersion  = $pdo->prepare('SELECT id FROM lib_versions WHERE template_id = ? AND version = ?');
+    $insVersion   = $pdo->prepare('INSERT INTO lib_versions (template_id, version, text_fr, text_ar, text_en, origin, created) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    $insOption    = $pdo->prepare('INSERT INTO lib_options (version_id, option_key, ord, text_fr, text_ar, text_en) VALUES (?, ?, ?, ?, ?, ?)');
+
+    foreach ($data['questions'] as $q) {
+        $stableId = (string) $q['id'];
+        $mode = (string) $q['mode'];
+        $byMode[$mode][] = $stableId;
+
+        $findTemplate->execute([$stableId]);
+        $templateId = (int) $findTemplate->fetchColumn();
+        if (!$templateId) {
+            $insTemplate->execute([
+                $stableId, $mode, (string) $q['type'], lib_seed_theme($stableId),
+                lib_seed_sensitivity($mode), 'published', 'seed', $now, $now,
+            ]);
+            $templateId = (int) $pdo->lastInsertId();
+            $stats['templates']++;
+        }
+
+        $version = (int) ($q['version'] ?? 1);
+        $findVersion->execute([$templateId, $version]);
+        $versionId = (int) $findVersion->fetchColumn();
+        if ($versionId) continue; // modèle (et version) déjà importés, jamais réécrits
+
+        $t = (array) $q['text'];
+        $insVersion->execute([$templateId, $version, (string) ($t['fr'] ?? ''), (string) ($t['ar'] ?? ''), (string) ($t['en'] ?? ''), 'seed', $now]);
+        $versionId = (int) $pdo->lastInsertId();
+        $stats['versions']++;
+
+        // « impact » (catégorie positive/négative/neutre/mixte, § 2) : les options sont un catalogue
+        // partagé par toutes les questions de ce type (impactOptions), jamais répétées par question.
+        $opts = (array) ($q['options'] ?? []);
+        if ((string) $q['type'] === 'impact' && !$opts) $opts = (array) ($data['impactOptions'] ?? []);
+        $ord = 0;
+        foreach ($opts as $opt) {
+            $ot = (array) $opt['text'];
+            $insOption->execute([$versionId, (string) $opt['id'], $ord++, (string) ($ot['fr'] ?? ''), (string) ($ot['ar'] ?? ''), (string) ($ot['en'] ?? '')]);
+            $stats['options']++;
+        }
+    }
+
+    $stats['packs'] = lib_seed_packs($pdo, $byMode, $now);
+    return $stats;
+}
+
+/** Packs de départ 5/10/20 par expérience à deux, et dix packs thématiques de 5 pour le collectif (§ 6). */
+function lib_seed_packs(PDO $pdo, array $byMode, int $now): int
+{
+    $findPack = $pdo->prepare('SELECT id FROM lib_packs WHERE slug = ?');
+    $insPack  = $pdo->prepare('INSERT INTO lib_packs (slug, mode, size, name_fr, name_ar, name_en, status, origin, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    $insItem  = $pdo->prepare('INSERT INTO lib_pack_items (pack_id, ord, template_id) VALUES (?, ?, ?)');
+    $findTpl  = $pdo->prepare('SELECT id FROM lib_templates WHERE stable_id = ?');
+    $created  = 0;
+
+    $makePack = function (string $slug, string $mode, array $stableIds, array $name) use ($pdo, $findPack, $insPack, $insItem, $findTpl, $now, &$created) {
+        $findPack->execute([$slug]);
+        if ($findPack->fetchColumn()) return;
+        $insPack->execute([$slug, $mode, count($stableIds), $name['fr'], $name['ar'], $name['en'], 'published', 'seed', $now]);
+        $packId = (int) $pdo->lastInsertId();
+        $ord = 0;
+        foreach ($stableIds as $sid) {
+            $findTpl->execute([$sid]);
+            $tid = (int) $findTpl->fetchColumn();
+            if ($tid) $insItem->execute([$packId, $ord++, $tid]);
+        }
+        $created++;
+    };
+
+    $duoNames = [
+        'how_well_do_you_know_me'  => ['fr' => 'À quel point me connais-tu ?', 'ar' => 'واش تعرفني مليح؟', 'en' => 'How Well Do You Know Me?'],
+        'what_connects_us'         => ['fr' => 'Ce qui nous rapproche', 'ar' => 'واش يجمعنا؟', 'en' => 'What Connects Us?'],
+        'do_you_remember'          => ['fr' => 'Tu te souviens ?', 'ar' => 'تتفكر؟', 'en' => 'Do You Remember?'],
+        'things_i_never_told_you'  => ['fr' => "Ce que je ne t'ai jamais dit", 'ar' => 'حوايج ما قلتهمش ليك', 'en' => 'Things I Never Told You'],
+        'our_impact_on_each_other' => ['fr' => "Notre impact l'un sur l'autre", 'ar' => 'أثرنا على بعضنا', 'en' => 'Our Impact on Each Other'],
+    ];
+    foreach ($duoNames as $mode => $name) {
+        $ids = $byMode[$mode] ?? [];
+        sort($ids);
+        foreach ([5, 10, 20] as $size) {
+            if (count($ids) < $size) continue;
+            $makePack("$mode-$size", $mode, array_slice($ids, 0, $size), [
+                'fr' => $name['fr'] . ' — ' . $size . ' questions', 'ar' => $name['ar'], 'en' => $name['en'] . ' — ' . $size . ' questions',
+            ]);
+        }
+    }
+
+    foreach (LIB_GROUP_THEMES as [$from, $to, $slug, $fr, $ar, $en]) {
+        $ids = [];
+        for ($n = $from; $n <= $to; $n++) $ids[] = 'G' . str_pad((string) $n, 2, '0', STR_PAD_LEFT);
+        $makePack('do_you_know_me_group-' . $slug, 'do_you_know_me_group', $ids, ['fr' => $fr, 'ar' => $ar, 'en' => $en]);
+    }
+    return $created;
 }

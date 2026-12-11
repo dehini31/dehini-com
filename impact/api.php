@@ -54,6 +54,10 @@ require __DIR__ . '/lib/pros.php';
 require __DIR__ . '/lib/views.php';
 require __DIR__ . '/lib/automations.php';
 require __DIR__ . '/lib/campaigns.php';
+require __DIR__ . '/lib/library.php';
+require __DIR__ . '/lib/notify.php';
+require __DIR__ . '/lib/duo.php';
+require __DIR__ . '/lib/ourimpact.php';
 
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
@@ -814,6 +818,26 @@ $pdo = db();
 if (preg_match('/^(play|circle|social)_[a-z_]+$/', $action) || $action === 'mod_social' || $action === 'mod_social_set') {
     require __DIR__ . '/lib/play.php';
     play_route($action, $isPost, $b);
+}
+
+/* Bibliothèque de questions modèles « Between Us » (2.2.0) : lib/library.php. */
+if (preg_match('/^lib_[a-z_]+$/', $action) || $action === 'mod_lib_reimport') {
+    lib_route($action, $isPost, $b);
+}
+
+/* Centre de notifications (2.2.0) : lib/notify.php. */
+if (preg_match('/^notify_[a-z_]+$/', $action)) {
+    notify_route($action, $isPost, $b);
+}
+
+/* « Between Us » — invitations, sessions à deux, réponses (2.2.0) : lib/duo.php. */
+if (preg_match('/^duo_[a-z_]+$/', $action)) {
+    duo_route($action, $isPost, $b);
+}
+
+/* « Our Impact » — espace privé permanent après accord des deux (2.2.0) : lib/ourimpact.php. */
+if (preg_match('/^ourimpact_[a-z_]+$/', $action)) {
+    ourimpact_route($action, $isPost, $b);
 }
 
 switch ($action) {

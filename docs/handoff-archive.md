@@ -760,6 +760,273 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 
 ### 2026-11-17 — Claude Code — Studioma MCP server, 44 tools (`f9e8ef1`, PR #68, live)
 
+### 2026-12-11 — moved from `HANDOFF.md` « Done » to keep it under ~80 lines
+
+- **Agent tools.** RTK 1.3.0 (OSS edition, Apache-2.0: hooks + filters, no pipeline engine, no proxy,
+  telemetry off) and codebase-memory-mcp 0.13.0 (local graph, MCP, UI off), both checksum-verified, installed by
+  `tools/dev/agent-tools.sh` and configured for **Claude Code** (`~/.claude.json`, `~/.claude/settings.json`: RTK
+  `PreToolUse` Bash hook + graph hooks) and **Codex** (`~/.codex/config.toml`, `hooks.json`, `AGENTS.md`). The same
+  script is the **setup script of the cloud environment « Default »** (approved 2026-12-11; runs on each fresh
+  container: install, configure, index every checked-out repo). `.cbmignore` excludes secrets, signing keys,
+  databases, personal data (`data.json`, uploads), builds, binaries, `graphify-out/`. Verified here: fresh-`$HOME`
+  run (11 s, exit 0, idempotent), MCP stdio handshake (17 tools), `search_graph`, RTK hook rewrite, exit codes and
+  error text preserved. Graph of this repo: 436 files, 7,688 nodes, 31,573 edges (~6 s).
+  Re-verified in a later session (2026-12-11, this merge): re-running `tools/dev/agent-tools.sh` against a
+  container that already had both repos cloned is idempotent (exit 0, ~2 s, no re-download — pinned versions
+  already installed) and indexed both `dehini-com` and the now-attached `impact-challenge-android`
+  (161 files, 2,168 nodes, 11,988 edges) in the same pass. The *Kotlin Android app unreachable* limit noted below
+  is resolved: the app's repository (`dehini31/impact-challenge-android`) exists on GitHub and is indexed.
+  Remaining limits: in the session that first installed the tools the MCP server was not loaded (graph used
+  through `codebase-memory-mcp cli`); Codex cloud (chatgpt.com/codex) still needs `bash tools/dev/agent-tools.sh`
+  run in its own environment setup (owner).
+- **Impact 2.1.0 live** (PR #99, `0755764`): « Do You Know Me? », circles, social profiles, age 16+,
+  moderation, `assetlinks.json`, admin cookie on `/` (D7). Public checks OK after deploy. Server-side checks
+  (step 6 of `docs/impact-2.1.0-migration-v8.md`: `user_version = 8`, admin login, `IMPACT_NOTIFY_EMAIL`) and
+  whether a backup was taken before the merge: *(unverified)*.
+- 2026-12-08 — dehini.com 2027 site merged (PR #98); whether the cron line now runs `deploy.sh`: *(unverified)*.
+- 2026-12-03 — ELBAHI FERTI multi-page site merged (PR #97).
+- Studioma evolution program (S42): M1 Simple mode, M2 Smart Card, M3/M6 templates, M8 onboarding all merged
+  (PR #90–#96, DB v18). `docs/studioma-evolution.md` § 12 and `docs/ROADMAP.md` still described M8 as "done, not
+  merged" when it has in fact been live since PR #96 (2026-12-02, `774ac1a`) — corrected in that pass.
+
+## 2026-12-11 — Impact 2.2.0 increments 1-3, moved from HANDOFF.md « Done » to keep it under ~80 lines
+
+- **Increment 2 (« Between Us » duo engine), `claude/compassionate-goldberg-186fhn` `c95972e`, not merged.**
+  `migrate_v10` (additive): `users.guest` column + `duo_sessions`/`duo_participants`/ `duo_invites`/
+  `duo_questions`/`duo_answers`. New `impact/lib/duo.php` (same rule as `library.php`: never depends on
+  `lib/play.php`), `duo_*` routing prefix. Session creation from a pack or explicit template ids; internal
+  invites (blocked-user check reuses the existing `blocks` table) and external invites (single-use token,
+  7-day expiry, unauthenticated peek exposing only mode/play_mode/lang); browser guest join
+  (`duo_guest_join`: pseudonym, age ≥16, terms, `users.guest=1`, immediate cookie/token login, no install).
+  Privacy rule enforced structurally, not by bookkeeping: a partner's answer is never returned until both
+  roles have a locked row for that rank (`duo_reveal_ready`, recomputed on every read). Mode-specific answer
+  `kind` (`how_well_do_you_know_me`: A answers truthfully, B guesses; the other four experiences: both answer
+  for themselves). `duo_state` returns each participant's own next unanswered rank plus their revealed
+  history — the same rule serves direct and async play (single-phone is a client-only UI difference, no
+  server distinction needed).
+  - Tested: `tests/impact/duo.php` (new, run by `run.sh` behind `library.php`'s flag-enabled second server):
+    invitation edge cases (self-invite, unknown/blocked target, re-invite on a non-draft session, accept by
+    the wrong account, revoke, decline), confidentiality before/after reveal for both a direct K-mode session
+    and an async guest session, locked-answer rejection (409), double-skip rejection, consumed-token reuse
+    rejection, cancel. Full suite: `run.sh` 151+33+39 checks, 0 failed; `migration.sh` 82+11+3, 0 failed
+    (`users` row-hash comparison now projects onto its pre-migration column list — `migration/lib.php`'s
+    `snapshot()` takes an explicit per-table column list, since an additive column on an existing table
+    changes its row hash without changing its data); full repo PHP lint: 0 error.
+  - Two real bugs found only by live HTTP smoke-testing (not by lint): `duo_accept` returned `ok()` was
+    missing, so a successful accept still fell through to `api.php`'s legacy switch and answered 404; and
+    `duo.php` called `play.php`'s `fail_fields()`, which isn't loaded on the `duo_*` route (fixed with a local
+    `duo_fail_fields()`, same isolation rule as `library.php`).
+- **Increment 2, hardening + Web guest page, `92ef8d6` and `8a11eac`, not merged.** Self-reviewed via
+  `advisor()` after the increment-2 commit; 4 real bugs + 1 increment-1 gap found and fixed, each with a new
+  `tests/impact/duo.php`/`library.php` case:
+  - Async sessions were marked `completed` from the *first* finisher's own progress, locking the slower
+    partner out of `duo_answer` (400). Fixed to require both participants' locked counts — and that count
+    query must bind its integer placeholders as `PDO::PARAM_INT`: SQLite's type-ordering rules put any
+    numeric value before any text value regardless of content, so a default string-bound `>= ?` on an
+    integer count is always false.
+  - A session stuck at `invited` after its only invite was revoked/declined/expired could never be
+    reinvited (`duo_invite_*` requires `status = 'draft'`). Fixed: self-heals to `draft` once no pending
+    invite remains.
+  - `duo_answer` accepted any `option_key` unvalidated, and wrongly required free text (not a category) for
+    `our_impact_on_each_other`. Fixed: validated against the question's pinned `lib_options`; `impact`-type
+    now requires the category, text always optional.
+  - Increment-1 gap: `impact`-type templates use a shared top-level `impactOptions` catalog, not per-question
+    `options` — `impact_seed_library()` only read the latter, so all 19 impact templates got zero options.
+    Fixed; `tests/impact/library.php` option count 460→536, new impact-type-specific assertion.
+  - `impact/go.php` (new, self-contained PHP+HTML+JS, no build step, no CSP restriction in this project):
+    the Web guest page `duo_invite_external`'s link already pointed to — it didn't exist, every external
+    invite was a dead link. Peek → join (pseudonym, age ≥16, terms) → play (`duo_state`/`answer`/`skip`) →
+    reveal, resuming via `duo_my` on load so a page reload after joining doesn't re-hit the now-consumed
+    token. Verified end-to-end with Playwright (fr + ar/RTL, both found and fixed bugs no lint/test caught:
+    dead "Send" button on impact-type answers, lost optional text on reveal, reload-after-join showing
+    "expired", RTL bidi-reversed progress counter) — no automated browser test added (outside the PHP/cURL
+    harness); verified by hand only.
+  - Full suite after all fixes: `tests/impact/run.sh` 151+34+53 checks, 0 failed; `migration.sh` 82+11+3,
+    0 failed; full repo PHP lint: 0 error.
+- **Increment 3 (« Our Impact », permanent private space), `6e3dac8`, not merged.** `migrate_v11` (additive):
+  `ourimpact_spaces`/`memories`/`goals`/`messages`/`prompts`/`prompt_answers`. New `impact/lib/ourimpact.php`
+  (`ourimpact_*` prefix, same `IMPACT_BETWEEN_US_ENABLED` flag; depends on `duo.php`'s functions — safe since
+  `duo.php` is required unconditionally in `api.php`, unlike `play.php`). Space proposed only after a
+  completed duo session, created only once the other member explicitly accepts (never automatic); a pair has
+  at most one open (`proposed`/`active`) space at a time (partial unique index), a new one can be proposed
+  after decline or close. A block between the two members self-heals the space to `closed` (same pattern as
+  `duo_release_if_no_pending_invite`). Dashboard (partner, shared duo session history via a read-only join,
+  no data copy), memories and goals (each managed by its author; a goal reaches `done` only once both
+  members validate their own contribution), text messages (delete reserved to the sender), export (limited to
+  what the caller already sees via the list endpoints — no separate filtering needed since both members see
+  each other once the space is active). Daily question / weekly challenge: opt-in per member, active only
+  once both have opted in; template drawn from the library without repeating within a space; same structural
+  reveal rule as `duo_question_for` (never the partner's answer before both have locked theirs for that
+  period).
+  - Tested: `tests/impact/ourimpact.php` (new, 53 checks): propose/accept/decline/leave lifecycle, pair
+    exclusivity (409) and re-proposal after decline, non-member/non-participant rejections (403), auto-close
+    on block, memories/goals/messages CRUD with author-only edit/delete, dual goal validation, daily-prompt
+    opt-in gating and reveal-gated answers (including invalid `option_key` rejection and re-lock rejection),
+    export. Real bug found only by live testing (not by review): the test's own `completedDuoSession()`
+    helper didn't trigger the lazy `in_progress` → `completed` status recompute (done inside
+    `duo_state_action`, never by `duo_skip`/`duo_answer` themselves) — a final `duo_state` call after the
+    second participant's last answer was missing; without it every downstream `ourimpact_propose` call
+    legitimately failed its `status === 'completed'` check. Full suite: `run.sh` 151+34+53+53 checks, 0
+    failed; `migration.sh` 88+11+3, 0 failed; full repo PHP lint: 0 error.
+- **Increment 1 (library), `01dc215`.** Order of execution is the spec's own § 11 (migrations+library first,
+  then duo, then Our Impact, then group challenge, then full admin/notifications, then integration) — later
+  increments continue on this same branch unless told otherwise.
+  - `migrate_v9` (additive, idempotent): `lib_templates`/`lib_versions`/`lib_options`/`lib_packs`/
+    `lib_pack_items`. `impact_seed_library()` imports the 150 question templates (20 each for the five
+    two-person experiences, 50 for the group challenge) and 460 translated (ar/fr/en) options from
+    `impact/lib/data/impact-2.2.0-questions.json` (exact copy of the Android repo's JSON, commit `66722e3`;
+    provenance in `impact/lib/data/README.md`). Matching is always by stable option key, never translated
+    text. A version whose `origin` is `admin` is never overwritten by a re-import (`mod_lib_reimport`, admin
+    action, works regardless of the flag below). Packs of 5/10/20 per two-person experience (sliced by
+    stable ID) and ten themed packs of 5 for the group challenge (BANQUE 3/3 ranges) — admin can recompose.
+  - `impact/lib/library.php`: `lib_templates`, `lib_template`, `lib_packs`, `lib_pack` (read, gated behind
+    `IMPACT_BETWEEN_US_ENABLED`, **off by default** — spec § 11 "flags off until validated"). New `lib_`
+    routing prefix added to `api.php`; `lib/play.php` untouched, no regression on existing routes.
+  - Tested: `tests/impact/library.php` (150 unique stable IDs; no empty ar/fr/en text or option; no
+    duplicate option key per question; K/C = 4 options, G = 6; every pack has exactly its declared size;
+    re-import idempotent — zero new rows on a second call; public read refused while the flag is off;
+    `mod_lib_reimport` refused without an admin session), run by `tests/impact/run.sh`. Full suite:
+    `tests/impact/run.sh` 151+20 checks, 0 failed. `tests/impact/migration.sh` (v7→v8 fixture, assertions
+    updated 8→9 since current code now migrates further): 72+11+3 checks, 0 failed, rollback and backup
+    restore both OK. Full repo PHP lint: 0 error.
+
+## 2026-12-11 — Impact 2.2.0 increment 4, moved from HANDOFF.md « Done » to keep it under ~80 lines
+
+- **Impact 2.2.0 increment 4 (pack collectif depuis la bibliothèque), `d5f32af` puis `0e3f3e7`, not merged.**
+  New `play_draft_from_pack` action (`impact/lib/play.php`, gated by `IMPACT_BETWEEN_US_ENABLED`): fills an
+  *existing* "Do You Know Me?" group draft (create it first with `play_draft_save`) from a `lib_packs` row
+  (`mode = do_you_know_me_group`). The host supplies their real answer (`option_key`) for the pack's 5
+  templates plus 3 dynamically-computed reserve/tie-break templates (`group_pack_reserve()`: next published
+  group-mode templates by `stable_id`, cycling past the end of the bank — the 10 seeded packs have no spare
+  templates of their own, and this never touches the already-seeded `lib_pack_items` rows). Text and option
+  order are frozen at this instant from each template's latest version — the most recently inserted one
+  (`lib_latest_version()`, same helper `duo.php`/`ourimpact.php` already use; `lib_versions` has no
+  "published" status) — so a later admin re-import/new version never changes an already-built draft or
+  published game (preservation of historical versions). Output reuses the exact
+  `{prompt, options, correct}` shape `draft_question()` already produces and is written through the same
+  `games.draft` JSON as manual drafts: **zero changes** to `draft_clean`, `draft_errors`, `play_publish` or
+  the live game engine. Response returns the full rebuilt draft so the host's client can review/continue
+  editing it with `play_draft_save`.
+  - Tested: `tests/impact/group_pack.php` (new, run behind the flag-enabled second server): disabled by
+    default, refused without login, unknown `option_key` refused per field, 5 rounds + 3 reserves with the
+    right option counts (6/5/4/3/2 then 4) and the host's real answer as the correct one, non-group/unknown
+    pack refused (404), reserve cycling at the end of the bank (G46-G50 pack → reserve picks up at G01), and
+    — in this specific context — reading the library with the flag on, re-import after an admin edit, and
+    historical-version preservation (a published round keeps its frozen text; a fresh draft from the same
+    pack picks up the new version). The three general cases (library read with the flag on, admin re-import,
+    historical versions) were already covered in increment 1's `tests/impact/library.php`; this is extra,
+    narrower coverage for the pack-draft path itself — including, after a second `advisor()` pass, an
+    actual `mod_lib_reimport` call (not just a direct version insert).
+  - Design reviewed via `advisor()` before coding: confirmed the flag constant name, reused the existing
+    `lib_latest_version()` helper instead of hand-rolling version selection, replaced a string-based reserve
+    computation (`'G' . str_pad(...)`, which could pick an unpublished template or break on a non-numeric
+    admin-added id) with one that only ever selects from the published-templates list, and made the action
+    return the rebuilt draft instead of just `{id, saved_at}`.
+  - A second `advisor()` pass (before starting increment 5) caught a real gap in the duo engine, in scope
+    as a § 11 recette item ("impossibilité de lire les réponses … après blocage") rather than this
+    increment itself: `duo_question_for`/`duo_state`/`duo_answer` never checked `blocks`, so a block made
+    mid-session did not stop either side from reading — including answers already revealed before the
+    block. Fixed in `impact/lib/duo.php`: new `duo_blocked()`/`duo_release_if_blocked()` (self-heals an
+    `invited`/`in_progress` session to `canceled`, same pattern as `duo_release_if_no_pending_invite`),
+    called from `duo_state`/`duo_answer`/`duo_skip`; `duo_question_for` now hides partner content whenever
+    blocked, even for a rank revealed earlier. Also tightened the `in_progress`-only guard that promotes a
+    session to `completed` (was `status !== 'completed'`, which could have re-promoted an explicitly
+    canceled session too). New `tests/impact/duo.php` case (53→58 checks): block mid-session auto-cancels,
+    already-revealed rank becomes unreadable for both sides, further answer/skip refused (400).
+  - Full suite after both passes: `run.sh` 151+34+58+54+36 checks, 0 failed. Note: `tests/impact/
+    ourimpact.php`'s own check count has been observed as both 53 and 54 across different runs of this
+    suite with zero change to that test file (confirmed via `git diff` showing no diff across the runs
+    where it varied) — likely a `check()` call guarded by an `if`/`foreach` or a timing-sensitive window,
+    but the exact cause has not been investigated. Treat the count as 53 or 54, not a fixed number, until
+    someone finds the conditional check *(unverified cause)*; `migration.sh` 91+11+3+14, 0 failed; full
+    repo PHP lint: 0 error.
+
+## 2026-12-11 — Impact 2.2.0 increment 5a (notification core) + self-review, moved from HANDOFF.md « Done » to keep it under ~80 lines
+
+- **2026-12-11 — Impact 2.2.0 increment 5a (notification core), committed `c3036f9`, pushed.** New
+  `impact/lib/notify.php` (unconditional `require` in `api.php`, before `duo.php`): `NOTIFY_EVENTS`
+  registry of the spec's 24 event names (ar/fr/en templates, rendered fresh at read time — never stored
+  pre-translated); `notify()` (dedup via `UNIQUE(uid, dedupe_key)` + `INSERT OR IGNORE`; skips a muted kind;
+  skips when an `$actorUid` is given and the two are mutually blocked, in either direction — a blocked
+  person never notifies or is notified by the other); `notify_route()` → `notify_list` (paginated, rendered,
+  unread count), `notify_mark_read` (one id or `all`), `notify_prefs` (GET/POST quiet hours + per-kind mute
+  list). `ref` never carries private content (a message/memory/story text), only ids and an already-visible
+  name. New `migrate_v12` (`notifications`, `notify_mute`, `notify_prefs`) — DB **v12**. Real triggers wired
+  in `duo.php`/`ourimpact.php` for **14 of the 24 events**: duo `invitation_received/accepted/declined/
+  revoked`, `session_started` (both sides), `session_canceled`, `session_completed` (both sides, on the
+  existing `in_progress`-only promotion guard); Our Impact `space_proposed/accepted/declined/closed`,
+  `memory_proposed`, `goal_updated`, `message_received`. **Explicitly deferred, documented, not faked** (10):
+  duo `invitation_expiring/expired`, `session_reminder`, `resume_available` (need a cron scan, none exists
+  yet); `partner_answered`, `reveal_ready`, `next_question` (would spam one notification per answer — needs
+  an anti-spam/coalescing design, not done); `session_ready` (merged into `session_started`, not separately
+  distinguishable at the current state-machine granularity — not counted among the 14 wired); Our Impact
+  `daily_question`/`weekly_challenge` (today created lazily on GET, not a push-style trigger — needs a daily
+  cron tick). Quiet hours are stored (`notify_prefs`) but **not yet enforced** — `notify()` does not check
+  them.
+  - Tested: `tests/impact/notify.php` (44 checks at commit time): 401 without login, unknown action 404,
+    prefs defaults, list/mark_read (single + `all`, idempotent re-mark), every wired duo/Our Impact trigger
+    produces the right event for the right recipient(s) with the actor's name rendered in the text, `ref`
+    never contains the memory/message text, dedup (`session_completed` fires exactly once per participant
+    even after a second `duo_state` once already `completed`), block suppression (a blocked actor's action
+    still succeeds but produces no notification to the blocked party), mute suppression (comparing a
+    before/after count, since the muted account had already received the same kind once, unmuted, earlier
+    in the test), quiet-hour range validation (400 outside 0-1439). `run.sh` 151+34+58+54+44+36, 0 failed;
+    `migration.sh` 91+11+3+14, 0 failed; full repo PHP lint: 0 error.
+  - A real bug was found and fixed **in the test itself, not the app**: `ourimpact_propose` deterministically
+    failed with an uncaught `PDOException` ("database is locked") at the exact same point on every run, even
+    with the second server's `PHP_CLI_SERVER_WORKERS` dropped to 1. Traced (server started with
+    `log_errors`/`error_log` to capture the real exception, then reproduced the call in-process) to the
+    test's own long-lived `$db` connection: a `PDOStatement` left assigned to a reused variable without
+    `closeCursor()` kept an implicit read lock open across the many back-to-back HTTP writes that followed,
+    starving the server's connection past its 5s `busy_timeout`. Fixed by calling `closeCursor()` right
+    after each such direct query in `tests/impact/notify.php`. Confirmed by first reproducing reliably (3
+    full reruns, same failure point each time), then confirming the fix (3 full green reruns).
+  - Increment 4 (pack collectif depuis la bibliothèque, `d5f32af`/`0e3f3e7`) and increments 1-3 (library,
+    duo engine + Web guest page, Our Impact) and all earlier work: `docs/handoff-archive.md`.
+
+- **2026-12-11 — Impact 2.2.0, increment 5a self-review (advisor).** An `advisor()` review of 5a surfaced 6
+  fix items, all applied in `impact/lib/duo.php`/`notify.php`/`impact/go.php` and tested:
+  1. `notify_render`'s `{mode}` placeholder rendered the raw internal slug (e.g.
+     `how_well_do_you_know_me`) instead of a human label. Fixed: new `DUO_MODE_LABELS` constant in
+     `notify.php` (ar/fr/en, reusing `impact/go.php`'s existing mode-label map verbatim, plus a new `mixed`
+     label that map was missing — added to both `go.php` and `notify.php`); `notify_render` substitutes
+     `{mode}` with the label before the generic `$ref` substitution, so the raw slug never reaches the
+     rendered text. `ref` itself still stores the raw slug (deep links unaffected).
+  2. `duo_guest_join` (browser no-install join) never fired `invitation_accepted`/`session_started` to the
+     host — increment 5a only wired `duo_accept`. Fixed: moved those two `notify()` calls from `duo_accept`
+     into `duo_join_session()` (the function both `duo_accept` and `duo_guest_join` call), right after its
+     `$pdo->commit()`.
+  3. `duo_decline`'s `kind === 'internal'` guard wrongly skipped notifying the host when a *logged-in*
+     user declined via an external invite link/token (`require_user()` always gives a real `$uid` at that
+     point, so the guard was never actually protecting against an anonymous decliner). Fixed: unconditional
+     notify except the theoretically-impossible self-decline (host declining their own session).
+  4. `notify_route()` had no `IMPACT_BETWEEN_US_ENABLED` gate, unlike every other 2.2.0 surface
+     (`duo_route`/`ourimpact_route`/`lib_route` all 404 when the flag is off) — would have gone live on
+     merge before the owner approves Between Us. Fixed: `fail('disabled', 404)` at the top of
+     `notify_route()`.
+  5. The commit message/HANDOFF/`notify.php` header all said "15 of 24 wired" — corrected to **14** (7 duo
+     + 7 Our Impact); `session_ready` was documented as merged into `session_started`, not separately
+     triggered, and should not also be counted as wired. "9 deferred" corrected to **10** (24 − 14).
+  6. This file said increment 5a was "not yet committed" after it had in fact already been committed
+     (`c3036f9`) — corrected above.
+  - Tests added to `tests/impact/notify.php` (44 → 53 checks): `notify_list` 404 when the flag is off;
+    rendered text contains the mode label, never the raw `DUO_MODES` slug; a full `duo_guest_join` flow
+    (external link, no prior account) producing `invitation_accepted`+`session_started` for the host and
+    `session_started` for the guest account itself; a logged-in user declining an external-link invite
+    (`duo_decline` by `token`, not `invite_id`) now notifies the host. `duo.php`'s own 58 checks unaffected
+    (no behaviour change visible to its existing scenarios, only where the `notify()` calls live).
+    `run.sh` 151+34+58+54+53+36, 0 failed (full rerun after all fixes); `migration.sh` 91+11+3+14, 0 failed;
+    full repo PHP lint: 0 error.
+  - **Still open, not part of this fix-up** (advisor's non-blocking notes): `tests/impact/ourimpact.php`'s
+    own check count varies 53/54 between runs with no change to that test file — cause not investigated
+    *(unverified)*; a prior archive sentence attributing it to "notify() wiring exercising one more branch"
+    was speculative and has been corrected in `docs/handoff-archive.md`. `duo_cancel` has no status guard
+    and can re-cancel an already-`completed` session (pre-existing, not introduced here) — fix is a one-line
+    status check restricting it to `draft`/`invited`/`in_progress`. `notify_prefs` is still missing the
+    timezone/channel/frequency fields spec §8 calls for, beyond quiet hours. Before any Web unread badge,
+    check what `?action=me`'s existing `"unread":0` field already counts, to avoid two parallel unread
+    counters.
+
 ## Template for the next entry
 
 ```
@@ -773,3 +1040,52 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 - Blockers / open questions:
 - Exact next step:
 ```
+
+## 2026-12-11 — Impact 2.2.0 increment 5b (library version status) + self-review, moved from HANDOFF.md « Done » to keep it under ~80 lines
+
+- **2026-12-11 — Impact 2.2.0 increment 5b (statut de version de bibliothèque) + self-review.** New
+  `migrate_v13`: `lib_versions` gains `status TEXT NOT NULL DEFAULT 'published'` (additive `ALTER TABLE`,
+  existing rows backfilled by the default — matches `lib_templates`/`lib_packs`, spec § 6 "statut
+  draft/published/archived"). `lib_latest_version()` (`library.php`) and the two duplicate raw queries that
+  pick a template's latest version for a **new** session/prompt (`duo.php`, `ourimpact.php`, kept
+  duplicated for the usual file-isolation rule) filter `status = 'published'`. A session/prompt that
+  already froze a `version_id` keeps reading it unfiltered by status (historical versions stay readable,
+  spec § 6 "versions et snapshots immuables en session").
+  - An `advisor()` review of the first pass found 4 real gaps, all fixed and tested:
+    1. A published template whose only version gets archived could still be picked (ourimpact's two
+       picker queries, `lib_templates`/`lib_template`, a pack item) and insert `version_id = 0` or leak
+       an empty-text item. Fixed with `AND EXISTS (SELECT 1 FROM lib_versions v WHERE v.template_id =
+       ... AND v.status = 'published')` everywhere a template is selected for new content, plus a
+       defense-in-depth `fail('not_found', 404)` at each remaining call site (`ourimpact_pick_template`,
+       `lib_templates`/`lib_template` queries, `lib_pack`'s per-item check, `group_pack_questions` in
+       `play.php`) instead of silently serving broken content.
+    2. `tests/impact/notify.php` ran its second server at `PHP_CLI_SERVER_WORKERS=1` with a comment
+       claiming that "fixed" the earlier "database is locked" bug — contradicting the actual diagnosis
+       (an un-closed `PDOStatement` cursor in the test itself; `WORKERS=1` changed nothing when tried).
+       Reverted to `WORKERS=2` (matching every other test file) and rewrote the comment to name the real
+       cause.
+    3. The migration test only asserted `user_version = 13`, not the column itself. Added to
+       `tests/impact/migration/upgrade.php`: `PRAGMA table_info(lib_versions)` contains `status`, and no
+       row has a status other than `published` right after migration (proves the backfill).
+    4. `duo_cancel` had no status guard (pre-existing) and could re-cancel an already-`completed` session,
+       sending a false "session annulée" notification and blocking a later `ourimpact_propose`. Restricted
+       to `draft`/`invited`/`in_progress`.
+  - Tested: `tests/impact/library.php` (34 → 41): draft v3 never served, survives `mod_lib_reimport`
+    unpublished; a template with zero published versions is absent from the list and 404s by id.
+    `tests/impact/duo.php` (58 → 61): archiving an already-served question's version changes nothing for
+    that session; `template_ids` pointing at a version-less template 404s cleanly, never 500s.
+    `tests/impact/ourimpact.php` (+2): the picker's own `EXISTS` filter directly verified against such a
+    template. `tests/impact/notify.php` (+2): canceling an already-completed session is refused (400), zero
+    false notification. `run.sh` 151+41+61+56+55+36, 0 failed (×2 reruns); `migration.sh` 91/93+11+3+14
+    (v13), 0 failed; full repo PHP lint: 0 error. Committed `ce5b6e7` (feature) + `4129375` (self-review),
+    both pushed.
+
+- **2026-12-11 — `docs/impact-2.2.0-api.md` (server API reference for the Android/Web clients).** Documents
+  all 45 server actions (14 `duo_*`, 22 `ourimpact_*`, 3 `notify_*`, 5 `lib_*`/`mod_lib_*`,
+  `play_draft_from_pack`): method, auth, `IMPACT_BETWEEN_US_ENABLED` gating (`mod_lib_reimport` is the one
+  exception, never gated), params, response keys, every `fail()` code. Self-checked against
+  `grep -c "case '"` on the four route functions (12+22+3+4, plus the 4 actions handled outside their
+  `switch` = 45) — written per `advisor()`'s sequencing note, because 5 server increments had zero
+  Android/Web client consuming them. Lists `DUO_MODES` (6, incl. `mixed`) and the 14 events actually
+  emitted today vs. the 10 still deferred; flags that `notify_list.text` embeds a user-chosen name and must
+  be rendered as text, never HTML.
