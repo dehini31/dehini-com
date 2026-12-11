@@ -36,6 +36,7 @@ for _ in $(seq 1 20); do curl -s -o /dev/null "http://127.0.0.1:$PORT/impact/api
 php "$HERE/play.php" "http://127.0.0.1:$PORT/impact/api.php" "$DIR/impact-data/impact.sqlite"
 php "$HERE/library.php" "http://127.0.0.1:$PORT/impact/api.php" "$DIR/impact-data/impact.sqlite" "$DIR" "$PORT"
 php "$HERE/duo.php" "http://127.0.0.1:$PORT/impact/api.php" "$DIR/impact-data/impact.sqlite" "$DIR" "$PORT"
+php "$HERE/ourimpact.php" "http://127.0.0.1:$PORT/impact/api.php" "$DIR/impact-data/impact.sqlite" "$DIR" "$PORT"
 
 # Connexion réelle à /admin puis file de modération d'Impact, avec un pot à cookies qui respecte leur
 # chemin (comme un navigateur) : le cookie « dehini_admin » doit être envoyé aussi à /impact/api.php.

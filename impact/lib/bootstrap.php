@@ -95,6 +95,7 @@ function migrate(PDO $pdo): void
     if ($v < 8) migrate_v8($pdo);
     if ($v < 9) migrate_v9($pdo);
     if ($v < 10) migrate_v10($pdo);
+    if ($v < 11) migrate_v11($pdo);
 }
 
 function migrate_v1(PDO $pdo): void
@@ -982,6 +983,96 @@ function migrate_v10(PDO $pdo): void
     );
     CREATE INDEX IF NOT EXISTS duo_answers_session ON duo_answers(session_id, ord);
     PRAGMA user_version = 10;
+    SQL);
+}
+
+/**
+ * « Our Impact » (docs/impact-2.2.0-spec.md § 4) : espace privé permanent pour deux comptes, créé
+ * uniquement après accord distinct des deux (jamais automatique). member_lo/member_hi = les deux uid
+ * triés (min/max) : une seule paire, pas de doublon de sens ; l'index unique partiel n'autorise qu'un
+ * espace « proposed » ou « active » par paire à la fois (un nouveau peut être proposé après fermeture).
+ */
+function migrate_v11(PDO $pdo): void
+{
+    $pdo->exec(<<<SQL
+    CREATE TABLE IF NOT EXISTS ourimpact_spaces (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        member_lo INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        member_hi INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        proposed_by INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        source_session_id INTEGER REFERENCES duo_sessions(id),
+        relation TEXT NOT NULL DEFAULT '',
+        lang TEXT NOT NULL DEFAULT 'fr',
+        status TEXT NOT NULL DEFAULT 'proposed',
+        daily_question_a INTEGER NOT NULL DEFAULT 0,
+        daily_question_b INTEGER NOT NULL DEFAULT 0,
+        weekly_challenge_a INTEGER NOT NULL DEFAULT 0,
+        weekly_challenge_b INTEGER NOT NULL DEFAULT 0,
+        created INTEGER NOT NULL,
+        updated INTEGER NOT NULL,
+        accepted_at INTEGER NOT NULL DEFAULT 0,
+        closed_at INTEGER NOT NULL DEFAULT 0,
+        closed_by INTEGER NOT NULL DEFAULT 0,
+        close_reason TEXT NOT NULL DEFAULT ''
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS ourimpact_spaces_pair_open ON ourimpact_spaces(member_lo, member_hi) WHERE status IN ('proposed', 'active');
+    CREATE INDEX IF NOT EXISTS ourimpact_spaces_lo ON ourimpact_spaces(member_lo, status);
+    CREATE INDEX IF NOT EXISTS ourimpact_spaces_hi ON ourimpact_spaces(member_hi, status);
+    CREATE TABLE IF NOT EXISTS ourimpact_memories (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        space_id INTEGER NOT NULL REFERENCES ourimpact_spaces(id) ON DELETE CASCADE,
+        author_uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        title TEXT NOT NULL DEFAULT '',
+        memory_date TEXT NOT NULL DEFAULT '',
+        text TEXT NOT NULL DEFAULT '',
+        created INTEGER NOT NULL,
+        updated INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ourimpact_memories_space ON ourimpact_memories(space_id, created);
+    CREATE TABLE IF NOT EXISTS ourimpact_goals (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        space_id INTEGER NOT NULL REFERENCES ourimpact_spaces(id) ON DELETE CASCADE,
+        title TEXT NOT NULL DEFAULT '',
+        target_date TEXT NOT NULL DEFAULT '',
+        created_by INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        status TEXT NOT NULL DEFAULT 'active',
+        done_lo INTEGER NOT NULL DEFAULT 0,
+        done_hi INTEGER NOT NULL DEFAULT 0,
+        created INTEGER NOT NULL,
+        updated INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ourimpact_goals_space ON ourimpact_goals(space_id, status);
+    CREATE TABLE IF NOT EXISTS ourimpact_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        space_id INTEGER NOT NULL REFERENCES ourimpact_spaces(id) ON DELETE CASCADE,
+        sender_uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        text TEXT NOT NULL DEFAULT '',
+        created INTEGER NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0,
+        deleted_at INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS ourimpact_messages_space ON ourimpact_messages(space_id, id);
+    CREATE TABLE IF NOT EXISTS ourimpact_prompts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        space_id INTEGER NOT NULL REFERENCES ourimpact_spaces(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        period_key TEXT NOT NULL,
+        template_id INTEGER NOT NULL REFERENCES lib_templates(id),
+        version_id INTEGER NOT NULL REFERENCES lib_versions(id),
+        created INTEGER NOT NULL,
+        UNIQUE (space_id, kind, period_key)
+    );
+    CREATE TABLE IF NOT EXISTS ourimpact_prompt_answers (
+        prompt_id INTEGER NOT NULL REFERENCES ourimpact_prompts(id) ON DELETE CASCADE,
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        option_key TEXT NOT NULL DEFAULT '',
+        text TEXT NOT NULL DEFAULT '',
+        locked INTEGER NOT NULL DEFAULT 0,
+        created INTEGER NOT NULL,
+        updated INTEGER NOT NULL,
+        PRIMARY KEY (prompt_id, uid)
+    );
+    PRAGMA user_version = 11;
     SQL);
 }
 

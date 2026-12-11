@@ -56,6 +56,7 @@ require __DIR__ . '/lib/automations.php';
 require __DIR__ . '/lib/campaigns.php';
 require __DIR__ . '/lib/library.php';
 require __DIR__ . '/lib/duo.php';
+require __DIR__ . '/lib/ourimpact.php';
 
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
@@ -826,6 +827,11 @@ if (preg_match('/^lib_[a-z_]+$/', $action) || $action === 'mod_lib_reimport') {
 /* « Between Us » — invitations, sessions à deux, réponses (2.2.0) : lib/duo.php. */
 if (preg_match('/^duo_[a-z_]+$/', $action)) {
     duo_route($action, $isPost, $b);
+}
+
+/* « Our Impact » — espace privé permanent après accord des deux (2.2.0) : lib/ourimpact.php. */
+if (preg_match('/^ourimpact_[a-z_]+$/', $action)) {
+    ourimpact_route($action, $isPost, $b);
 }
 
 switch ($action) {
