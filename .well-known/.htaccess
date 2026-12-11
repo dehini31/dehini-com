@@ -8,3 +8,9 @@
   RewriteRule ^openid-configuration/studioma/?$ /studioma/oauth.php?wk=openid-configuration [L,QSA]
   RewriteRule ^oauth-protected-resource(/studioma(/mcp)?)?/?$ /studioma/oauth.php?wk=oauth-protected-resource [L,QSA]
 </IfModule>
+
+# Android App Links d'Impact Challenge (com.dehini.defiimpact) : assetlinks.json est un fichier statique, servi
+# tel quel en application/json, sans réécriture ni redirection (exigence de Google pour la vérification).
+<IfModule mod_mime.c>
+  AddType application/json .json
+</IfModule>

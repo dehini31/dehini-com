@@ -4,12 +4,13 @@ Shared memory between **Claude Code** and **OpenAI Codex** (protocol: `AGENTS.md
 state » block short and true; add a log entry at the top of « Log » after every meaningful task. Never write
 secrets here. Mark anything you could not verify as *(unverified)*.
 
-## Current state — 2026-12-08
+## Current state — 2026-12-11
 
 | | |
 |---|---|
-| Latest work (other branch) | **dehini.com 2027 redesign** (2026-12-08) on **`claude/confident-hamilton-t99rbn`** (from `main` `31083fa`; pushed; no pull request — not asked): new server-rendered personal/consulting site `index.php` + `site/`, admin tabs (leads, diagnostics, articles, settings), `deploy.sh`, `tests/site/`. **Not merged, not live**; the owner must validate (`docs/refonte-2027/RAPPORT.md`), then merge **and** switch the cron line to `deploy.sh` — merging alone keeps the old page (see the Log entry of 2026-12-08). Touches no other platform |
+| Latest work (other branch) | **dehini.com 2027 redesign** (2026-12-08) on **`claude/confident-hamilton-t99rbn`** (from `main` `31083fa`; pushed; no pull request — not asked): new server-rendered personal/consulting site `index.php` + `site/`, admin tabs (leads, diagnostics, articles, settings), `deploy.sh`, `tests/site/`. **Merged into `main`** (PR #98, `06668a4`, 2026-12-08, seen in `git log` on 2026-12-09); whether the cron line was switched to `deploy.sh` is *(unverified)* (see the Log entry of 2026-12-08). Touches no other platform |
 | Parallel work (other branch) | **ELBAHI FERTI multi-page site** (2026-12-03) on **`claude/el-bahi-com`** — since merged into `main` (PR #97, `740cb15`, seen in `git log` on 2026-12-08; see the Log entry of 2026-12-03): independent of Studioma, touches only `elbahiferti/`, `tests/elbahiferti/`, docs |
+| Parallel work (Impact) | **Impact « Do You Know Me? », circles, social profiles, shared-link page `impact/defi.php`** (2026-12-08), then **minimum age 16 from the full date of birth + legal pages** (2026-12-09), then **release 2.1.0 finalisation: `.well-known/assetlinks.json`, social-report moderation queue in the admin, terms (moderation, protection of minors), v7 → v8 migration test, backup and migration-check tools**, then **`main` merged in and the `/admin` cookie path fixed for every platform (D7)** (2026-12-09), on branch **`claude/impact-do-you-know-me`** (from `main` `31083fa`, now includes `main` `06668a4`): imported from the owner's bundle and **pushed on 2026-12-11** (code head `02e3f2f`), **pull request #99 open, not merged, not deployed** — the owner merges only after backing up the production database and validating the v8 migration on a copy (`docs/impact-2.1.0-migration-v8.md`); touches only `impact/`, `tests/impact/`, `.well-known/`, `tools/impact/`, `admin/api.php` (cookie path), docs. See the Log entries of 2026-12-08 to 2026-12-11 |
 | Last agent | Claude Code (cloud session) |
 | Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): fast-forwarded to `main` `4aba1c1` (M3 merged, PR #95), then the **M4 Onboarding commits** on top. **No open pull request** for M4 (not asked yet) |
 | Base code | `main` @ `4aba1c1` (Studioma M1 + M2 + M3, DB **v17**). **`main` = production, deployed automatically**: the README « Installation › 4 » cron runs every 5 minutes on the server (verified 2026-12-02 in the owner's `crontab -l`; errors in `~/deploy-dehini.log`), so **a merge into `main` is live within 5 minutes, migrations included, for every user**. Nightly SQLite backup at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days). M2/M3 live state after PR #93/#95: *(unverified from this session)* |
@@ -156,6 +157,151 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   machine); that check passed in every other run, including this final one run alone.
 
 ## Log (newest first)
+
+### 2026-12-11 — Claude Code — Impact 2.1.0: bundle imported, verified, pushed; pull request #99; v8 procedure
+- Owner's request: import `claude/impact-do-you-know-me` from `impact-do-you-know-me.bundle`, check the commits and
+  the compatibility with `main`, push, open a pull request to `main`, prepare the backup and v8 migration procedure for
+  the dzSecurity server. **No new development**, no merge before the backup and the validation on a copy of the
+  production database, no Android key change, no AAB rebuild (2.1.0, versionCode 4).
+- **Integrity**: `git bundle verify` OK (prerequisites `06668a4`, `31083fa` present); head `02e3f2f`, six commits on
+  `main` `06668a4` (five + the merge of `main`); `git fsck --full --strict` clean; GitHub head = `02e3f2f` after push.
+- **Compatibility with `main`**: merge base = `origin/main` `06668a4` itself → no conflict. The internal merge
+  `4686348` had conflicts only in `HANDOFF.md` and `docs/DECISIONS.md`, resolved keeping both sides (re-merge
+  recomputed; every line `main` added to `DECISIONS.md`, `README.md`, `ROADMAP.md` is present; in `HANDOFF.md` only
+  the « redesign not merged » row was updated to « merged »). No code conflict. `impact/` identical between `31083fa`
+  and `06668a4`. No secret, key, `config.php`, AAB/APK or keystore in the commits.
+- **Tests on `02e3f2f`** (fake hostings): `php -l` whole repo clean; `tests/impact/run.sh` 151/151 + admin-cookie
+  check; `tests/impact/migration.sh` with old code = `06668a4`: 100/100; `verifier-migration.php` on a v7 database
+  filled by the old code: « migration sans perte » (26 tables unchanged, 13 new); `tests/site/run.sh` 54 + 96;
+  `tests/maillage/run.sh` green; `tests/elbahiferti/run.sh` 152/152; `tests/swanbida/run.sh` green;
+  `tests/studioma/run.sh`: exit 0, 20 suites + `billing-config` 13/13, 0 failures (2,193 passed checks).
+- **Procedure** `docs/impact-2.1.0-migration-v8.md` (new, documentation only, + a pointer in README « Défi Impact ›
+  14 »): read-only pre-checks (`user_version = 7`, stop if already 8), tools and branch code downloaded from GitHub
+  **pinned to `02e3f2f`** into `~/impact-essai/` (never touching `~/dehini-com`) with SHA-256 checks, backup
+  (`sauvegarde.php`, `VACUUM INTO` fallback), rehearsal on a copy (`verifier-migration.php`), fresh backup just
+  before merging, post-deploy checks (schema 8, `assetlinks.json`, admin cookie, `IMPACT_NOTIFY_EMAIL`), rollback
+  (code-only revert, or SQLite-backup-API restore). Every PHP command was run against a fake `$HOME`. One read-only
+  public GET to `https://dehini.com/impact/api.php?action=config` was made while testing the commands (200).
+- Not verified (no server access): the server's PHP CLI version and extensions, the real production schema, which
+  cron line is active, the Play Console fingerprints.
+- **Next step (owner)**: run steps 1–4 of the procedure on the server and post the `verifier-migration.php` output
+  on pull request #99; if « migration sans perte », fresh backup, merge, then the step 6 checks.
+
+### 2026-12-09 — Claude Code — Impact 2.1.0: main merged in, `/admin` session cookie fixed for every platform
+- Branch `claude/impact-do-you-know-me` (local, **not pushed, not merged, not deployed**): merge of `origin/main`
+  `06668a4` (2027 redesign, PR #98) — conflicts only in `HANDOFF.md` and `docs/DECISIONS.md`, both sides kept — so
+  the branch merges into `main` without conflict. `deploy.sh` still copies `impact/` and `.well-known/`; the root
+  `.htaccess` rewrites neither.
+- **Production regression found (from PR #98, already in `main`)**: `admin/api.php` set the `dehini_admin` cookie with
+  `path=/admin/`, so browsers stopped sending it to `/impact/api.php`, `/studioma/…`, `/maillage/…`, `/marketing/…`,
+  `/metakpis/…`, which read the same session (S13): their admins answer 401 right after a successful login.
+  Reproduced locally with `main`'s code (login 200 on `/admin/`, then `impact/api.php?action=mod_list` 401; same
+  session id sent by hand: 200). **Live: confirmed** on 2026-12-09 that `https://dehini.com/admin/api.php?action=session`
+  (no login) answers `Set-Cookie: dehini_admin=…; path=/admin/` — so the live platform admins are affected now
+  (the effect after a real login was not observed: it needs the owner's password).
+- **Fix (D7)**: cookie path `/` (HttpOnly, Secure, SameSite=Strict kept); at `login` and `session` the old
+  `/admin/`-scoped cookie is erased and the session re-set on `/`, so an already logged-in browser recovers on its
+  next admin page load without a new login (checked with a cookie jar holding only the old cookie). Regression
+  check added at the end of `tests/impact/run.sh` (real login through `/admin/api.php`, then `mod_social` with a
+  path-aware cookie jar): fails on `main`'s code, passes now. Same evidence for Maillage: `tests/maillage/run.sh`
+  on `main`'s code stops at « Validation par le propriétaire du site » (its admin stays closed after the `/admin`
+  login, real Chromium); with the fix the whole suite is green.
+- **Tests (2026-12-09)**: `tests/impact/run.sh` 151/151 + admin-cookie check; `tests/impact/migration.sh` 100/100;
+  `tests/site/run.sh` 54/54 unit, 96/96 e2e; `tests/maillage/run.sh` all green; `tests/studioma/run.sh` all green;
+  `php -l` clean.
+- **Next step**: owner pushes the branch from the bundle and merges it (deploy plan in the Android project's
+  `docs/DEPLOIEMENT_SERVEUR_2.1.0.md`); the cookie fix alone could also be merged first, since every platform
+  admin is affected now.
+
+### 2026-12-09 — Claude Code — Impact: release 2.1.0 finalisation (App Links, moderation, migration safety)
+- Fourth commit on local branch `claude/impact-do-you-know-me` (base `main` `31083fa`), **not pushed, not merged,
+  not deployed**. Owner's request: finalise Impact Challenge 2.1.0 for the existing closed test track, no new
+  feature, no deployment or Play publication without approval, no key change (no PEPK).
+- **App Links**: `.well-known/assetlinks.json` (new) declares `com.dehini.defiimpact` with the **two Google Play
+  SHA-256** given by the owner (Play app-signing key `9B:01:…:00:A4` and the extra fingerprint of the Play Console
+  file `B3:51:…:0B:C6`). The upload key (the Android project's « DEV » key) is **not** included (owner: not on the
+  production domain without explicit validation). `.well-known/.htaccess`: `AddType application/json .json`. The live
+  URL answered **404** on 2026-12-09 (no other app's association to preserve); the cron copies `.well-known/`.
+- **Moderation** (Google Play UGC policy): reports from challenges and circles were stored (`social_reports`) but no
+  page showed them. `impact/admin.html`, tab Récits: new section « Signalements des défis et des cercles » using the
+  existing `mod_social` / `mod_social_set` actions (hide and close, close, delete the author's account through the
+  existing `mod_user_delete`). `impact/lib/play.php`: `notify_social_report()` emails `IMPACT_NOTIFY_EMAIL` (at most
+  one email per 15 minutes, `meta` key `social_report_mail`).
+- **Terms** (`impact/conditions.html`, fr/ar/en, § 5): reports reviewed by the publisher, content hidden or removed,
+  author's account may be deleted; **protection of minors** clause (child sexual abuse and exploitation prohibited,
+  content removed, account deleted, facts reported to the authorities as the law requires). The Android app now
+  shows « you accept the terms of use » with a link before account creation, before publishing a public story and
+  in the social consent card.
+- **Migration safety**: `tests/impact/migration.sh` (new): the `31083fa` code fills a v7 database (accounts,
+  answers, public/private stories, reaction, report, account deletion), `tools/impact/sauvegarde.php` backs it up,
+  the current code migrates it (v8, `integrity_check`, `foreign_key_check`, every v7 table byte-identical, v7
+  sessions still valid, social consent and circle on v7 accounts), the old code still works on the v8 database
+  (rollback of code only, account deletion cascades the social data), the restored backup equals the v7 snapshot.
+  `tools/impact/verifier-migration.php` (new): the same check on a **copy** of the production database, outside
+  `public_html`, before merging. `tools/` is not deployed by the cron.
+- Tests: `tests/impact/run.sh` **151/151** (10 new moderation checks; `run.sh` writes a test-only admin session
+  file in the fake hosting); `tests/impact/migration.sh` **100/100**; `php -l` clean; admin JS `node --check`;
+  admin queue checked in Chromium (list, « Masquer et clore » hides the message).
+- Legal note for the owner (not legal advice): Algerian Law 18-07, art. 8, requires the legal representative's
+  consent to process a child's data; the age of majority in Algeria is 18. The app accepts 16–17-year-olds. The
+  minimum age is one server constant (`SOCIAL_MIN_AGE`), so it can be raised without an app update. Owner's decision.
+- **Next step (owner)**: review the four commits; back up the production database (`tools/impact/sauvegarde.php`,
+  or the copy shipped in the delivery bundle before the merge); optionally rehearse with
+  `tools/impact/verifier-migration.php` on a copy; then push/merge (deploys v8, the legal pages and
+  `assetlinks.json` within 5 minutes); check `https://dehini.com/.well-known/assetlinks.json` (200,
+  `application/json`); set `IMPACT_NOTIFY_EMAIL` in `impact/config.php` if not set.
+
+### 2026-12-09 — Claude Code — Impact: minimum age 16 from the full date of birth, legal pages
+- Owner's decision: **minimum age 16** for Impact Challenge, as declared in Google Play Console, with the **full date
+  of birth** (day, month, year) asked in the app and on the web page. Third commit on local branch
+  `claude/impact-do-you-know-me` (still **not pushed**, not merged, not deployed; handed over as a git bundle).
+- Server (`impact/lib/play.php`): single source of truth `SOCIAL_MIN_AGE = 16` (`SOCIAL_ADULT_AGE = 18`); exact age
+  from `birth_date` (`YYYY-MM-DD`, server timezone, access from the 16th birthday); bands `too_young` / `minor` /
+  `adult`; `social_user` refuses every social action below 16 (`age`, 403), even if `social_ok` was forced in the
+  database; `social_me` returns `min_age` and, to the person only, `birth_date` + `band`; `social_profile` refuses
+  consent without a date (`required`), rejects impossible/future/pre-1900 dates (`range`), locks the date once set
+  (`locked`), and **keeps a refused date** (consent off) so nobody can retry with another one. Closed a gap: consent
+  was possible without any birth data.
+- Migration **v8 amended** (`birth_year INTEGER` → `birth_date TEXT`): v8 was never deployed (the branch is not
+  merged), so no production database has the old column. If v8 had already reached a server, a v9 would be needed.
+- `impact/defi.php`: date field (`<input type="date">`) in the consent step, messages built from `SOCIAL_MIN_AGE`
+  (fr/ar/en), a calm refusal note that stays after a reload.
+- Legal pages (fr/ar/en, dated 9 December 2026): `conditions.html` new section 5 « Défis et cercles » (16+, date
+  once, never shown, what others see, minors never matched with adults, reports and blocks; sections renumbered);
+  `confidentialite.html` declares the social data (date of birth and its sole uses, social profile, challenges,
+  circles, Impact matching, who sees what, deletion); `suppression-compte.html` lists the social data deleted. These
+  three pages now say **« Impact Challenge »** only (the old app name « Défi Impact » / « تحدي الأثر » removed there;
+  the website itself is unchanged).
+- Decision I4 rewritten; README « Défi Impact » social section.
+- Tests: `tests/impact/run.sh` **141/141** (new: day before / on the 16th birthday, 17 → minor, 18th birthday → adult,
+  locked date after refusal, forced `social_ok` still refused, `required`, `range` ×4, `min_age`, date never in a
+  public card); Playwright on `defi.php` against a throw-away copy: 15-year-old refused (fr, ar), refusal kept after a
+  reload, 16th birthday accepted. `php -l` clean.
+- **Next step**: unchanged — owner reviews the bundle, pushes the branch and opens a pull request; merging deploys
+  migration v8 within 5 minutes. Update the Google Play data safety form (date of birth, see the Android project's
+  `docs/store/PLAY_CONSOLE.md`).
+
+### 2026-12-08 — Claude Code — Impact: « Do You Know Me? », circles, social profiles, shared-link page
+- Branch `claude/impact-do-you-know-me` (base `main` `31083fa`), two commits: engine + circles + profiles (migration
+  **v8**, additive), then `impact/defi.php` (shared links, browser play) with the sign-in return in `index.html`.
+  **Not pushed**: this session was refused push access to the repository; the work was handed over as a git bundle.
+  Not merged, not deployed.
+- For the native Android app **Impact Challenge** (separate Kotlin project, not in this repository), which uses the
+  same accounts and `api.php` (header `X-Impact-Token`).
+- What exists: live challenges (5 rounds, 6/5/4/3/2 choices, tie-breakers, spectators, chat per phase, host mute /
+  hide, reports), personal circles (invite codes, follower tiers, archive/restore, moderation), Impact Circles matched
+  with consent within an age band, profiles (consent, birth year fixed once), follows, blocks, `mod_social` queue.
+  `defi.php?c=CODE|cercle=CODE`: non-indexed public card (never a question or answer), `intent://` to the app,
+  play in the browser with the site account (consent, join, live game, chat, results; circle join).
+- Decisions I1–I6 (`docs/DECISIONS.md`); README « Défi Impact › 14 »; ROADMAP « Blocked » entry.
+- Tests: `tests/impact/run.sh` **129/129** (engine, circles, profiles, `defi.php`); browser run of `defi.php` with
+  Playwright against a throw-away copy (consent → join → lobby chat → 5 rounds → victory; circle invitation; Arabic
+  RTL); the Android app's end-to-end test (`LiveGameE2ETest`, 4 phones) against the same local copy: green.
+  `php -l` clean on every changed PHP file.
+- Owner to decide: the provisional rules (I5); `/.well-known/assetlinks.json` with the Play app-signing SHA-256
+  (verified App Links); a voice service (I3, none connected: the UI says « voice soon »).
+- **Next step**: owner reviews the bundle, pushes the branch and opens a pull request; merging deploys migration v8
+  within 5 minutes.
 
 ### 2026-12-08 — Claude Code — dehini.com: 2027 redesign (consulting site, diagnostic, leads, admin)
 

@@ -14,9 +14,22 @@
 declare(strict_types=1);
 
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['SERVER_PORT'] ?? '') === '443';
-session_set_cookie_params(['lifetime' => 0, 'path' => '/admin/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Strict']);
+// Le cookie vaut pour tout le domaine : les administrations d'Impact, Studioma, Maillage, Marketing et
+// Stats Meta KPIs lisent cette même session (décision S13). Limité à /admin/, il n'était plus envoyé à
+// /impact/api.php ni aux autres, qui répondaient « non connecté » (401) après la connexion.
+session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Strict']);
 session_name('dehini_admin');
 session_start();
+
+// Ancien cookie limité à /admin/ (version du 8 décembre 2026) : envoyé en premier par le navigateur, il
+// masquerait celui de tout le domaine. À la connexion et au contrôle de session, on l'efface puis on remet
+// la session sur « / » (dans cet ordre), sans nouvelle connexion. Rien n'est envoyé aux autres appels.
+function adm_cookie_domaine(bool $https): void
+{
+    $o = ['secure' => $https, 'httponly' => true, 'samesite' => 'Strict'];
+    setcookie('dehini_admin', '', ['expires' => 1, 'path' => '/admin/'] + $o);
+    setcookie('dehini_admin', session_id(), ['expires' => 0, 'path' => '/'] + $o);
+}
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -105,6 +118,7 @@ switch ($action) {
             usleep(400000);
             fail('Mot de passe incorrect.', 401);
         }
+        adm_cookie_domaine($https);
         session_regenerate_id(true);
         if ($SITE_ADMIN) { try { rate_clear('admin-login:' . ip_hash()); } catch (Throwable $e) {} }
         $_SESSION['admin']    = true;
@@ -125,6 +139,7 @@ switch ($action) {
 
     case 'session': {
         if (!is_logged_in()) fail('Non connecté.', 401);
+        adm_cookie_domaine($https);
         if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(24));
         ok(['csrf' => $_SESSION['csrf'], 'site' => $SITE_ADMIN]);
         break;

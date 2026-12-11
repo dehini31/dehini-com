@@ -445,6 +445,9 @@
   <section id="tab-recits" hidden>
     <div class="tabs" id="sTabs"></div>
     <div id="sList"></div>
+    <h2 class="sub-h">Signalements des défis et des cercles <span class="n" id="srCount"></span></h2>
+    <p class="q-en">Messages, défis, cercles et personnes signalés dans l'application. « Masquer et clore » retire le message, annule le défi ou archive le cercle. Supprimer le compte de l'auteur efface aussi ses données.</p>
+    <div id="srList"></div>
   </section>
 
   <section id="tab-soutiens" hidden>
@@ -706,6 +709,43 @@ function storyItem(s) {
       s.status === "published" && s.reports ? act("Garder en ligne", "btn-pos", set("published")) : null,
       s.status !== "hidden" && s.status !== "private" ? act("Masquer", "btn-line", set("hidden")) : null,
       act("Supprimer", "btn-neg", async () => { if (confirm("Supprimer définitivement ce récit ?")) { await call("api.php?action=mod_delete", { id: s.id }); loadStories(); } })));
+}
+
+/* ------------------------------------------- Signalements des défis et des cercles */
+const SRKIND = { user: "Personne", game: "Défi", game_msg: "Message d'un défi", circle: "Cercle", circle_msg: "Message d'un cercle" };
+async function loadSocialReports() {
+  const d = await call("api.php?action=mod_social");
+  $("#srCount").textContent = "(" + d.items.length + ")";
+  $("#srList").replaceChildren(...(d.items.length ? d.items.map(reportItem) : [el("p", { class: "empty", text: "Aucun signalement en attente." })]));
+}
+function reportItem(r) {
+  const c = r.context || {};
+  const act = (label, cls, fn) => el("button", { class: "btn btn-sm " + cls, type: "button", onclick: fn }, label);
+  const who = p => p ? (p.name || "?") + (p.handle ? " @" + p.handle : "") + " (n° " + p.id + ")" : "";
+  const author = { user: c.id ?? r.ref, game: c.host, game_msg: c.uid, circle: c.owner, circle_msg: c.uid }[r.kind] ?? null;
+  const what = r.kind === "game_msg" || r.kind === "circle_msg" ? c.body
+    : r.kind === "game" ? (c.title || "") + " · code " + (c.code || "") + " · " + (c.status || "")
+    : r.kind === "circle" ? (c.name || "") + " · " + (c.status || "")
+    : r.kind === "user" ? who(c) : "";
+  const close = hide => async () => { await call("api.php?action=mod_social_set", { id: r.id, hide }); loadSocialReports(); };
+  return el("article", { class: "item" },
+    el("p", { class: "q-top", text: (SRKIND[r.kind] || r.kind) + " n° " + r.ref }),
+    el("p", { class: "exp", dir: "auto", text: what || "(contenu supprimé)" }),
+    r.reason ? el("p", { class: "imp", dir: "auto", text: "Motif : " + r.reason }) : null,
+    el("div", { class: "meta" },
+      el("span", { text: "Signalé par " + who(r.by) }),
+      author ? el("span", { text: "Auteur : compte n° " + author }) : null,
+      c.hidden ? el("span", { class: "badge b-hidden", text: "Déjà masqué" }) : null,
+      el("span", { text: new Date(r.created * 1000).toLocaleString("fr-FR") })),
+    el("div", { class: "actions" },
+      r.kind !== "user" ? act("Masquer et clore", "btn-line", close(true)) : null,
+      act("Clore sans suite", "btn-pos", close(false)),
+      author ? act("Supprimer le compte de l'auteur", "btn-neg", async () => {
+        if (!confirm("Supprimer définitivement le compte n° " + author + " et toutes ses données ?")) return;
+        await call("api.php?action=mod_user_delete", { id: author });
+        await call("api.php?action=mod_social_set", { id: r.id, hide: true });
+        loadSocialReports();
+      }) : null));
 }
 
 /* ------------------------------------------------------- Soutiens et réglages */
@@ -1364,7 +1404,7 @@ async function showApp() {
   $("#loginView").hidden = true;
   $("#appView").hidden = false;
   showTab();
-  try { await Promise.all([loadStories(), loadQuestions(), loadSettings(), loadDonations()]); } catch (e) { if (e.status !== 401) toast(e.message); }
+  try { await Promise.all([loadStories(), loadSocialReports(), loadQuestions(), loadSettings(), loadDonations()]); } catch (e) { if (e.status !== 401) toast(e.message); }
 }
 
 $("#loginForm").addEventListener("submit", async e => {

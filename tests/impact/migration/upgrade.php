@@ -1,0 +1,43 @@
+<?php
+// Le NOUVEAU code (v8) ouvre la base v7 : migration, intégrité, données conservées, nouvelles fonctions.
+require __DIR__ . '/lib.php';
+[$_, $API, $DBP, $SNAP] = $argv;
+$before = json_decode(file_get_contents($SNAP), true);
+$r = req($API, null, 'config');
+check(($r['code'] ?? 0) === 200, 'premier appel v8 ' . $r['raw']);
+$db = pdo($DBP);
+check((int) $db->query('PRAGMA user_version')->fetchColumn() === 8, 'user_version = 8');
+check($db->query('PRAGMA integrity_check')->fetchColumn() === 'ok', 'integrity_check');
+check(count($db->query('PRAGMA foreign_key_check')->fetchAll()) === 0, 'foreign_key_check vide');
+$after = snapshot($db, ['rate', 'sessions', 'meta']);
+foreach ($before as $t => $v) {
+    if (in_array($t, ['rate', 'sessions', 'meta'], true)) continue;
+    check(isset($after[$t]), "table $t toujours là");
+    check(($after[$t] ?? null) === $v, "table $t inchangée ($v[0] lignes)");
+}
+$new = array_diff(array_keys($after), array_keys($before));
+sort($new);
+echo '  Nouvelles tables : ' . implode(', ', $new) . "\n";
+foreach (['profiles', 'follows', 'blocks', 'user_goals', 'social_reports', 'circles', 'circle_members', 'circle_msgs', 'games', 'game_questions', 'game_players', 'game_answers', 'game_chat'] as $t)
+    check(in_array($t, $new, true), "nouvelle table $t");
+// Les comptes v7 utilisent les nouvelles fonctions.
+$acc = json_decode(file_get_contents(dirname($DBP) . '/accounts.json'), true);
+[$a, $b] = [$acc['a'], $acc['b']];
+$me = req($API, $a, 'me');
+check(($me['user']['email'] ?? '') === 'amina@example.test', 'session v7 toujours valide');
+$r = req($API, $a, 'social_profile', ['social_ok' => true, 'avatar' => 'a3', 'birth_date' => '1990-05-14']);
+check(!empty($r['ok']), 'consentement social (compte v7) ' . $r['raw']);
+$r = req($API, $b, 'social_profile', ['social_ok' => true, 'avatar' => 'a2', 'birth_date' => '1992-02-03']);
+check(!empty($r['ok']), 'consentement social (2e compte v7) ' . $r['raw']);
+$r = req($API, $a, 'circle_create', ['name' => 'Cercle après migration']);
+check(!empty($r['ok']), 'cercle créé ' . $r['raw']);
+$r = req($API, $b, 'answers', ['set' => []]);
+check(!empty($r['ok']), 'réponses (nouveau code, compte v7)');
+$r = req($API, null, 'stories', null, ['lang' => 'fr']);
+check(($r['code'] ?? 0) === 200, 'récits publics ' . $r['raw']);
+check($db->query('PRAGMA integrity_check')->fetchColumn() === 'ok', 'integrity_check après usage');
+check(count($db->query('PRAGMA foreign_key_check')->fetchAll()) === 0, 'foreign_key_check après usage');
+// Migration idempotente : un second passage ne change rien.
+$r = req($API, null, 'config');
+check((int) $db->query('PRAGMA user_version')->fetchColumn() === 8, 'second passage : toujours v8');
+done('Migration v7 → v8');

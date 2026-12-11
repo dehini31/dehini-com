@@ -3327,7 +3327,17 @@ async function resendVerify(e) {
 function ownStoryTokens() {
   return Object.values(S.stories).filter(s => s && s.id && s.token).map(s => ({ id: s.id, token: s.token }));
 }
+/** Retour vers le défi ou le cercle partagé (defi.php) ouvert avant la connexion. */
+function goBack() {
+  let b = null;
+  try { b = sessionStorage.getItem("impact.retour"); sessionStorage.removeItem("impact.retour"); } catch (e) {}
+  if (!b) return false;
+  const [k, code] = b.split(".");
+  location.href = "defi.php?" + k + "=" + encodeURIComponent(code) + (lang === "fr" ? "" : "&lang=" + lang);
+  return true;
+}
 function afterSignIn(d, msg) {
+  setTimeout(goBack, 700);
   applyServer(d);
   setProMe(undefined);
   for (const k of Object.keys(OTH)) delete OTH[k];
@@ -3438,6 +3448,7 @@ $$("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d)
 $("#authDlg").addEventListener("close", () => {
   if (!user && S.pendingPublish) { delete S.pendingPublish; save(); }
   if (!user) PENDING_DM = null;
+  if (!user) { try { sessionStorage.removeItem("impact.retour"); } catch (e) {} }
 });
 $("#accountBtn").addEventListener("click", () => (user ? showMe() : showAuth("signup")));
 $("#joinPrefs").addEventListener("click", showMe);
@@ -4455,6 +4466,9 @@ async function boot() {
   // Lien de confirmation de l'abonnement email (api.php?action=sub_confirm) : ?sub=ok|bad
   const subRes = p.get("sub");
   if (subRes === "ok") { S.subOk = 1; save(); }
+  // Invitation ouverte sans être connecté (defi.php) : ?retour=c.CODE | cercle.CODE, on y revient après connexion.
+  const back = p.get("retour");
+  if (back && /^(c|cercle)\.[A-Za-z0-9]{6,16}$/.test(back)) { try { sessionStorage.setItem("impact.retour", back); } catch (e) {} }
   if (p.toString()) history.replaceState(null, "", location.pathname + location.hash);
 
   setLang(lang);
@@ -4464,6 +4478,7 @@ async function boot() {
   try { const me = await api("me"); online = true; user = me.user; csrf = me.csrf; setUnread(me.unread); }
   catch (e) { online = false; }
   markReady();
+  if (back && online && (user ? goBack() : (showAuth("login"), false))) return;
   renderAccount();
   renderPro();
   if (online) { try { CFG = await api("config"); } catch (e) {} }

@@ -287,6 +287,9 @@ déduit du fuseau horaire du navigateur (jamais de l'adresse IP).
 - `impact/page.php`, `impact/sitemap.php`, `impact/index.php` — pages des questions et page de toutes les
   questions lisibles par Google, plan du site, et en-tête de chaque langue du défi (voir « 10. Pages des
   questions »).
+- `impact/lib/play.php` — défis « Do You Know Me? » en direct, cercles, profils sociaux (actions `play_*`,
+  `circle_*`, `social_*` de l'API) ; `impact/defi.php` — page des liens partagés (défi ou invitation à un
+  cercle), jouable dans le navigateur. Voir « 14 ».
 - La base de données (SQLite) est créée toute seule au premier passage, **hors de
   `public_html`** : `~/impact-data/impact.sqlite`. Elle n'est jamais dans Git ni écrasée par le
   déploiement, et se met à jour toute seule quand le code évolue. Pour la sauvegarder, il suffit
@@ -669,6 +672,78 @@ de session (`token`) qu'elle garde dans le stockage chiffré du téléphone et r
 `X-Impact-Token` à la place du cookie (le site, lui, ne reçoit jamais ce jeton). Les ouvertures de
 l'application apparaissent dans **Statistiques → Pages les plus vues → « Application mobile
 (ouvertures) »**, et les personnes dans l'application dans « en ligne en ce moment ».
+
+### 14. Défis « Do You Know Me? », cercles et liens partagés
+
+Fonctions sociales de l'application **Impact Challenge** (Android), servies par ce même `api.php`
+(`impact/lib/play.php`, migration **v8**, purement additive) :
+
+- **Défi « Do You Know Me? »** : une personne prépare 5 questions sur elle (6, 5, 4, 3 puis 2 choix) et
+  d'éventuels départages, choisit l'heure et le nombre de places, puis partage un lien. Le serveur seul fait
+  avancer la partie (salle d'attente → lecture → réponses → révélation → pause, 5 manches) : pas de
+  WebSocket sur l'hébergement mutualisé, chaque client interroge `play_state` environ une fois par seconde
+  et la partie se déroule à heure fixe même si personne n'est connecté. Une erreur (ou l'absence de
+  réponse) fait passer en spectateur. **La bonne réponse n'est jamais envoyée avant la fin de la manche.**
+- **Discussion** : texte ouvert, en lecture seule ou fermé selon la phase et le rôle (règle appliquée par
+  le serveur). La voix n'est pas disponible (aucun service audio payant n'est branché) : l'interface
+  l'annonce « bientôt ».
+- **Cercles** : cercles personnels sur invitation (nombre de cercles actifs selon les abonnés vérifiés,
+  réglage `circle_tiers`, par défaut `0:1,1000:2,10000:3,100000:5`), archivage et restauration, modération
+  par la personne qui a créé le cercle ; « Cercles Impact » formés avec l'accord de chacun, uniquement entre
+  personnes de la même tranche d'âge (mineurs de 16 à 17 ans, majeurs : jamais mélangés).
+- **Âge minimal : 16 ans**, comme la déclaration Google Play. La règle n'existe qu'à un endroit, la constante
+  `SOCIAL_MIN_AGE` de `impact/lib/play.php` : le serveur calcule l'âge exact à partir de la **date de naissance
+  complète** (accès le jour des 16 ans), le refuse pour chaque action sociale (`social_user`, erreur `age`) et
+  renvoie la valeur `min_age` dans `social_me`, que le site (`defi.php`) et l'application affichent sans la
+  recopier. La date est demandée une fois, ne peut plus être changée (elle reste enregistrée même en cas de
+  refus, pour empêcher un nouvel essai avec une autre date), n'est jamais affichée et disparaît avec le compte.
+- **Profil social** : consentement explicite (avec acceptation des conditions d'utilisation, dont la section 5
+  « Défis et cercles » et la protection des mineurs), date de naissance (voir ci-dessus), prénom et initiale
+  seulement ; abonnements, blocage, signalements.
+- **Modération** : chaque message, défi, cercle ou personne peut être signalé dans l'application. Les signalements
+  apparaissent dans `/impact/admin.html`, onglet **Récits**, section « Signalements des défis et des cercles »
+  (actions `mod_social` / `mod_social_set`, réservées à l'admin) : « Masquer et clore » (masque le message,
+  annule le défi ou archive le cercle), « Clore sans suite », ou « Supprimer le compte de l'auteur » (avec toutes
+  ses données). Si `IMPACT_NOTIFY_EMAIL` est réglé, un email prévient la personne qui modère (au plus un toutes
+  les 15 minutes).
+
+**Liens partagés** : `https://dehini.com/impact/defi.php?c=CODE` (un défi) et `…/defi.php?cercle=CODE`
+(une invitation). La page, non indexée, montre la carte publique (titre, hôte « Prénom I. », horaire,
+nombre de joueurs), jamais une question ni une réponse. Sur Android, « Ouvrir dans l'application » ouvre le
+défi dans Impact Challenge s'il est installé (sinon Google Play). Sans l'application, on **joue dans le
+navigateur** avec son compte du site : connexion (la page d'accueil ramène au défi après la connexion, paramètre
+`?retour=`), accord social, inscription, partie en direct, discussion selon les mêmes règles ; une invitation à
+un cercle se rejoint de la même façon (la suite se passe dans l'application).
+
+Pour que les liens s'ouvrent directement dans l'application (« App Links » vérifiés), le dépôt contient
+`.well-known/assetlinks.json` (déployé avec le reste de `.well-known/`) : il déclare `com.dehini.defiimpact` avec
+les **deux empreintes SHA-256 de Google Play** (clé de signature de l'application gérée par Google, et l'empreinte
+supplémentaire que la Play Console met dans son propre fichier). La clé d'importation (clé « DEV » du projet
+Android) n'y figure pas : elle n'a pas sa place sur le domaine de production sans validation explicite. Le fichier
+se régénère avec `tools/store/assetlinks.py` du dépôt Android (option `--fusionner` pour garder les déclarations
+d'autres applications si le fichier en ligne en contient un jour). Tant qu'il n'est pas en ligne, Android ouvre
+cette page, qui fonctionne seule.
+
+Tests : `tests/impact/run.sh` (moteur, cercles, profils, âge minimal, page des liens, modération : 151
+vérifications, base jetable) et `tests/impact/migration.sh` (migration v7 → v8 d'une base remplie par l'ancien
+code, puis retour arrière : 100 vérifications).
+
+**Mise en production de la v8 (sauvegarde d'abord).** La base passe en v8 toute seule au premier appel après le
+déploiement (ajouts seulement : 13 tables et aucune modification des données existantes). Avant la fusion dans
+`main`, dans le terminal cPanel :
+
+```bash
+php ~/dehini-com/tools/impact/sauvegarde.php            # copie cohérente dans ~/backups/impact/, vérifiée
+```
+
+(`tools/impact/` n'arrive sur le serveur qu'avec la fusion : avant, utiliser la copie fournie avec le paquet de
+livraison, ou `cp ~/impact-data/impact.sqlite ~/backups/impact-avant-v8.sqlite` pendant une période calme.)
+Répétition sans risque sur une copie : `php tools/impact/verifier-migration.php <dossier impact> <copie>`
+(hors de `public_html`). Retour arrière : l'ancien code fonctionne sur une base v8 (testé) ; pour revenir
+exactement à l'état d'avant, remettre la sauvegarde à la place de `~/impact-data/impact.sqlite`.
+Procédure complète, commande par commande (téléchargement des outils épinglé au commit sans toucher
+`~/dehini-com`, sauvegarde, répétition sur une copie, contrôles après déploiement, retour arrière) :
+`docs/impact-2.1.0-migration-v8.md`.
 
 ## Stats Meta KPIs (`/metakpis/`)
 
