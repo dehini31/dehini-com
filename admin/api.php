@@ -20,7 +20,72 @@ declare(strict_types=1);
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['SERVER_PORT'] ?? '') === '443';
 session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
 session_name('dehini_admin');
+
+/**
+ * Cookies « dehini_admin » en double (même nom, mais chemin ou domaine différents : reste d'une version
+ * précédente). Le navigateur envoie d'abord le plus précis ou le plus ancien, PHP ne lit que le premier :
+ * la connexion réussit puis la page suivante répond « Session expirée » (constaté le 12 décembre dans un
+ * navigateur déjà utilisé, alors qu'une fenêtre privée fonctionnait). Quand l'en-tête Cookie en contient
+ * plusieurs, on ouvre celui qui porte une session connectée. Dans ce cas, et à chaque connexion ou déconnexion
+ * (le navigateur peut alors n'envoyer que l'ancien), on efface toutes les variantes qui peuvent accompagner
+ * cette adresse, sauf la bonne (hôte exact, chemin « / »), puis on repose la bonne en dernier (certains
+ * navigateurs confondent la variante « Domain » avec elle). Fait juste avant l'envoi des en-têtes : après
+ * session_regenerate_id(), qui retire les en-têtes Set-Cookie du même nom.
+ */
+function admin_cookie_values(): array
+{
+    $ids = [];
+    foreach (explode(';', (string) ($_SERVER['HTTP_COOKIE'] ?? '')) as $part) {
+        $kv = explode('=', $part, 2);
+        if (trim($kv[0]) === 'dehini_admin' && preg_match('/^[A-Za-z0-9,-]{16,256}$/', trim($kv[1] ?? ''))) $ids[] = trim($kv[1]);
+    }
+    return $ids;
+}
+function admin_cookie_cleanup(bool $https): void
+{
+    $paths = ['/'];
+    $acc = '';
+    $segs = array_values(array_filter(explode('/', str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? '/admin/api.php'))), 'strlen'));
+    foreach ($segs as $i => $seg) {
+        $acc .= '/' . $seg;
+        $paths[] = $acc;                                   // « /admin », « /admin/api.php »
+        if ($i < count($segs) - 1) $paths[] = $acc . '/';  // « /admin/ »
+    }
+    $domains = [''];                                       // '' = cookie de l'hôte exact (sans attribut Domain)
+    $host = strtolower((string) preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? '')));
+    if (preg_match('/^[a-z0-9-]+(\.[a-z0-9-]+)+$/', $host) && !filter_var($host, FILTER_VALIDATE_IP)) {
+        $labels = explode('.', $host);
+        for ($i = 0; $i < count($labels) - 1; $i++) $domains[] = implode('.', array_slice($labels, $i));
+    }
+    foreach ($domains as $d) {
+        foreach ($paths as $p) {
+            if ($d === '' && $p === '/') continue;         // le bon cookie, posé par la session
+            $o = ['expires' => 1, 'path' => $p, 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax'];
+            if ($d !== '') $o['domain'] = $d;
+            setcookie('dehini_admin', '', $o);
+        }
+    }
+    if (session_status() === PHP_SESSION_ACTIVE && session_id() !== '') {
+        setcookie('dehini_admin', session_id(), ['expires' => 0, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
+    }
+}
+$ADMIN_SIDS = admin_cookie_values();
+$ADMIN_COOKIE_CLEAN = count($ADMIN_SIDS) > 1;
+if ($ADMIN_COOKIE_CLEAN) {
+    $pick = $ADMIN_SIDS[0];
+    foreach ($ADMIN_SIDS as $sid) {
+        session_id($sid);
+        session_start(['read_and_close' => true]);
+        $in = !empty($_SESSION['admin']) && (time() - (int) ($_SESSION['login_at'] ?? 0)) < 12 * 60 * 60;
+        $_SESSION = [];
+        if ($in) { $pick = $sid; break; }
+    }
+    session_id($pick);
+}
 session_start();
+header_register_callback(function () use ($https) {
+    if (!empty($GLOBALS['ADMIN_COOKIE_CLEAN'])) admin_cookie_cleanup($https);
+});
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -110,6 +175,7 @@ switch ($action) {
             fail('Mot de passe incorrect.', 401);
         }
         session_regenerate_id(true);
+        $ADMIN_COOKIE_CLEAN = true; // efface un éventuel ancien cookie en double (voir admin_cookie_cleanup)
         if ($SITE_ADMIN) { try { rate_clear('admin-login:' . ip_hash()); } catch (Throwable $e) {} }
         $_SESSION['admin']    = true;
         $_SESSION['login_at'] = time();
@@ -123,6 +189,7 @@ switch ($action) {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail('Méthode non autorisée.', 405);
         $_SESSION = [];
         session_destroy();
+        $ADMIN_COOKIE_CLEAN = true;
         ok();
         break;
     }

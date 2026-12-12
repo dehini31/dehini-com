@@ -166,6 +166,11 @@ const answersAll = v => { const a = {}; ["p1", "p2", "n1", "n2", "s1", "s2", "r1
   ok(/connect\.facebook\.net/.test(csp2) && /googletagmanager/.test(csp2), "CSP élargie aux seuls traceurs configurés");
   const dataJson = await adm.admin("data");
   ok(dataJson.status === 200 && dataJson.json && dataJson.json.hero, "admin data.json : toujours éditable (rien de cassé)");
+  // Deux cookies « dehini_admin » (un ancien, d'une version précédente, envoyé en premier) : avant le 12 décembre,
+  // PHP ne lisait que le premier et l'admin répondait « Session expirée » juste après la connexion.
+  const dupHttp = await new Client().get("/admin/api.php?action=data", { headers: { Cookie: "dehini_admin=ancienidentifiant0000000000000002; dehini_admin=" + adm.jar.dehini_admin } });
+  const dupSet = (dupHttp.headers["set-cookie"] || []).join(" // ");
+  ok(dupHttp.status === 200 && /path=\/admin\/;/.test(dupSet) && /Max-Age=0/.test(dupSet), "admin : avec deux cookies de session, celui qui est connecté est retenu et l'ancien effacé", dupHttp.status + " " + dupSet);
 
   /* ---------------------------------------------------------------- navigateur */
   const browser = await chromium.launch();
@@ -181,7 +186,9 @@ const answersAll = v => { const a = {}; ["p1", "p2", "n1", "n2", "s1", "s2", "r1
   const page = await ctx.newPage();
   const consoleErr = [];
   page.on("console", m => { if (m.type() === "error") consoleErr.push(m.text()); });
-  page.on("pageerror", e => consoleErr.push(e.message));
+  // Chromium signale parfois l'abandon d'une transition de page CSS (@view-transition) quand le test enchaîne
+  // les navigations plus vite qu'un visiteur : ce n'est pas une erreur du code du site, on l'ignore.
+  page.on("pageerror", e => { if (!/ViewTransition|Transition was aborted/.test(e.message)) consoleErr.push(e.message); });
 
   section("Navigateur : consentement et provenance");
   await page.goto(BASE + "/?utm_source=linkedin&utm_medium=paid&utm_campaign=essai-2027", { waitUntil: "networkidle" });
@@ -339,6 +346,17 @@ const answersAll = v => { const a = {}; ["p1", "p2", "n1", "n2", "s1", "s2", "r1
   ok(await pa.isVisible("#saveBtn"), "admin : le bouton Enregistrer revient sur les onglets data.json");
   ok(!admErr.length, "admin : aucune erreur JavaScript", admErr);
   await admCtx.close();
+  // Navigateur déjà utilisé, avec un ancien cookie de session en double sur /admin/ (cas réel du 12 décembre).
+  const dupCtx = await browser.newContext();
+  await dupCtx.addCookies([{ name: "dehini_admin", value: "ancienidentifiant0000000000000001", url: BASE + "/admin/" }]);
+  const pd = await dupCtx.newPage();
+  await pd.goto(BASE + "/admin/");
+  await pd.fill("#pw", "mot-de-passe-test");
+  await pd.click("#loginForm button");
+  const dupIn = await pd.waitForSelector("#appView:not(.hidden)", { timeout: 6000 }).then(() => true, () => false);
+  const dupLeft = (await dupCtx.cookies()).filter(c => c.name === "dehini_admin").map(c => c.path);
+  ok(dupIn && dupLeft.length === 1 && dupLeft[0] === "/", "admin : un ancien cookie de session en double n'empêche plus la connexion, et il est effacé", { dupIn, dupLeft });
+  await dupCtx.close();
 
   section("Navigateur : sans JavaScript et sur mobile");
   const noJsCtx = await browser.newContext({ javaScriptEnabled: false });

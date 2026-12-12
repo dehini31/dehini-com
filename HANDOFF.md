@@ -8,7 +8,7 @@ secrets here. Mark anything you could not verify as *(unverified)*.
 
 | | |
 |---|---|
-| Latest work (other branch) | **dehini.com 2027 site — merged and live**: PR #98 merged into `main` (`06668a4`); the owner ran `deploy.sh` and the new site answers on https://dehini.com (checked 2026-12-12 from outside: new title, `/diagnostic`, `/site/assets/*`, new admin files). **Open issue**: the owner sees « Impossible de charger le contenu » in `/admin/` after logging in — cause not yet known (see the Log entry of 2026-12-12). Follow-up fix (admin cookie path `/` + SameSite=Lax) pushed on `claude/confident-hamilton-t99rbn`, **not merged** |
+| Latest work (other branch) | **dehini.com 2027 site — merged and live**: PR #98 merged into `main` (`06668a4`); the owner ran `deploy.sh` and the new site answers on https://dehini.com (checked 2026-12-12 from outside: new title, `/diagnostic`, `/site/assets/*`, new admin files). **Admin issue found**: « Impossible de charger le contenu » after login in the owner's usual browser only (a private window works) = a stale duplicate `dehini_admin` cookie sent first. Fix (cookie `path=/` + `Lax`; duplicates: signed-in one kept, others erased) pushed on `claude/confident-hamilton-t99rbn`, **not merged** (see the Log entry of 2026-12-12) |
 | Parallel work (other branch) | **ELBAHI FERTI multi-page site** (2026-12-03) on **`claude/el-bahi-com`** — since merged into `main` (PR #97, `740cb15`, seen in `git log` on 2026-12-08; see the Log entry of 2026-12-03): independent of Studioma, touches only `elbahiferti/`, `tests/elbahiferti/`, docs |
 | Last agent | Claude Code (cloud session) |
 | Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): fast-forwarded to `main` `4aba1c1` (M3 merged, PR #95), then the **M4 Onboarding commits** on top. **No open pull request** for M4 (not asked yet) |
@@ -159,6 +159,25 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 
 ### 2026-12-12 — Claude Code — dehini.com 2027: live; admin cookie fix
 
+- **Cause found (second message of the owner)**: in a private window the admin works (login, `action=data` returns
+  `data.json`); in the owner's usual browser `action=data` answers `{"error":"Session expirée, reconnecte-toi."}`
+  right after a successful login. So the browser holds a **stale `dehini_admin` cookie** with another path or domain,
+  sent before the fresh one; PHP reads only the first. Where it came from: *(unverified)*. The live host answers
+  `path=/` even though the merged code asked `/admin/` (other cookies keep their sub-path, e.g. `ef_lang` on
+  `/elbahiferti/`, so it is specific to the session cookie).
+- Reproduced locally (Playwright: cookie `dehini_admin` on `/admin/`, then login) → the exact toast « Impossible de
+  charger le contenu ». **Fix** in `admin/api.php`: when the Cookie header carries several `dehini_admin`, the
+  signed-in session among them is opened (probe with `read_and_close`); then, and at every login / logout, every
+  variant that can reach `/admin/api.php` (paths `/admin`, `/admin/`, `/admin/api.php`; `Domain=<host>` with `/` too)
+  is expired and the good cookie (host only, `/`) is set again last — from a `header_register_callback`, because
+  `session_regenerate_id()` strips earlier `Set-Cookie: dehini_admin=` headers. Two e2e tests added (HTTP: two
+  cookies → 200 + deletion; browser: stale `/admin/` cookie → login works, one cookie left on `/`). The JS-error check
+  now ignores Chromium's « Transition was aborted… ViewTransition » notice (CSS `@view-transition`, seen once when
+  the test navigates fast; not site code). `tests/site/run.sh`: 54/54 + 98/98, three runs (the first had only that
+  Chromium notice).
+- Immediate workaround given to the owner: delete the `dehini.com` cookies in that browser (logs out of the other
+  platforms too), or keep using a private window until the fix is merged.
+
 - PR #98 merged by the owner (`06668a4`); the owner ran `cd ~/dehini-com && git pull && bash deploy.sh` in the cPanel
   terminal (a first `git pull` collided with the cron's own pull: `cannot lock ref`, harmless). Live checks from outside:
   home title is the new one, `/diagnostic`, `/site/assets/site.css`, `/admin/crm.js` answer 200, `robots.txt` has the
@@ -173,8 +192,9 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   from them on hosts that honour the path, and `Strict` drops it on returns from other sites (Marketing's Meta OAuth
   callback), where those platforms would then start a fresh session and overwrite the admin cookie. e2e test updated;
   `tests/site/run.sh` 54/54 + 96/96.
-- **Next step**: read the owner's diagnostic; if the cookie fix is the answer, the owner merges it (new PR when asked)
-  and the cron / `deploy.sh` copies it.
+- **Next step**: open the pull request of `claude/confident-hamilton-t99rbn` → `main` only when the owner asks; once
+  merged, the cron / `deploy.sh` copies it within 5 minutes; then the owner logs in once in the usual browser (the
+  login erases the stale cookie). Still to get from the owner: `crontab -l` and `~/deploy-dehini.log`.
 
 ### 2026-12-08 — Claude Code — dehini.com: 2027 redesign (consulting site, diagnostic, leads, admin)
 

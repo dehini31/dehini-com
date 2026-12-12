@@ -44,9 +44,10 @@ status changes; keep the history of finished items short.
 - **dehini.com 2027 redesign** (2026-12-08, decisions D1–D6): server-rendered consulting site (home, approach, 4
   expertises, 4 sectors, 10 case studies, about, Insights, digital-maturity diagnostic, contact), leads / diagnostics /
   articles / settings in the admin, consent-gated GA4 / GTM / Pixel + CAPI without PII, `deploy.sh`. `tests/site/run.sh`
-  green (54 unit + 96 e2e), Lighthouse 99–100 locally. Pushed on branch `claude/confident-hamilton-t99rbn`, **not
-  merged, not live**; waiting for the owner's validation (`docs/refonte-2027/RAPPORT.md`), then merge **and** the cron
-  line switch to `deploy.sh` (merging alone keeps the old page).
+  green (54 unit + 96 e2e), Lighthouse 99–100 locally. **Merged (PR #98, `06668a4`) and live** since 2026-12-12 (owner
+  ran `deploy.sh`). Follow-up on `claude/confident-hamilton-t99rbn`, **not merged**: admin cookie `path=/` + `Lax`, and
+  stale duplicate `dehini_admin` cookies ignored then erased (cause of « Impossible de charger le contenu » in the
+  owner's usual browser); 54 unit + 98 e2e.
 
 - **ELBAHI FERTI multi-page site** (2026-12-03, decisions E1–E6): pages, appointments by form or WhatsApp, doctors /
   clinics space, admin, blog; `tests/elbahiferti/run.sh` green. Merged into `main` (PR #97, `740cb15`, seen 2026-12-08);

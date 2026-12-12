@@ -2518,6 +2518,12 @@ supprime jamais, redevient la page d'accueil. Remettre l'ancienne commande cron 
   rendez-vous, GTM, GA4, Pixel, code de test CAPI, Search Console.
 - Les onglets du profil (`data.json`) sont inchangés ; le site 2027 y lit le parcours, les compétences, la
   formation, la photo, les liens et les projets avec PDF (lecteur PDF sur `/realisations`).
+- Session : cookie `dehini_admin` (chemin `/`, `HttpOnly`, `SameSite=Lax`), partagé avec Marketing, Impact,
+  Maillage, Stats Meta KPIs et l'admin Studioma. Si un navigateur garde un **ancien cookie du même nom en double**
+  (autre chemin ou domaine), l'admin retient celui qui est connecté et efface les autres, à chaque connexion et
+  dès qu'il en reçoit deux. Symptôme avant cette correction (12 décembre 2026) : « Impossible de charger le
+  contenu » juste après le mot de passe, alors qu'une fenêtre privée fonctionnait. Remède manuel : effacer les
+  cookies de `dehini.com` dans ce navigateur.
 
 ### Formulaires, diagnostic, mesure
 
@@ -2538,7 +2544,7 @@ supprime jamais, redevient la page d'accueil. Remettre l'ancienne commande cron 
 ### Tests
 
 ```bash
-tests/site/run.sh /tmp/site-test      # 54 tests unitaires + 96 de bout en bout (port 8095)
+tests/site/run.sh /tmp/site-test      # 54 tests unitaires + 98 de bout en bout (port 8095)
 node tools/site-captures.js http://127.0.0.1:8095 /tmp/captures   # captures bureau et mobile (faux hébergement)
 ```
 

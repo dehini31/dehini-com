@@ -198,14 +198,15 @@ Objectifs demandés (mobile perf ≥ 90, SEO ≥ 95, accessibilité ≥ 95, LCP 
   jamais touchés), calcul du score, jetons anti-robot, validation des formulaires, réglages, images et PDF locaux,
   adresses d'articles, Markdown sans HTML exécutable, règles éditoriales (aucun chiffre inventé, pas de grille
   tarifaire, pas de « certification »).
-- **96 tests de bout en bout** (`tests/site/e2e.js`, Playwright) : SEO de toutes les pages du plan, redirections,
+- **98 tests de bout en bout** (`tests/site/e2e.js`, Playwright) : SEO de toutes les pages du plan, redirections,
   404, fichiers interdits (`site/lib`, `config.php`, `deploy.sh`, `HANDOFF.md`…), plateformes intactes, protections
   des formulaires (robot, envoi trop rapide, jeton), diagnostic sans JavaScript, connexion admin et CSRF,
   consentement (aucun traceur avant accord), provenance UTM, parcours de contact, alerte email, événements Meta sans
   données personnelles, diagnostic pas à pas, suivi des demandes, export CSV, articles, aperçu en direct, lecteur
-  PDF, écrans de l'admin, mobile (aucun débordement, menu), limite d'envois.
+  PDF, écrans de l'admin, ancien cookie de session en double, mobile (aucun débordement, menu), limite d'envois.
 
-**Résultat du 8 décembre 2026 : 54/54 et 96/96 réussis.**
+**Résultat du 8 décembre 2026 : 54/54 et 96/96 réussis ; le 12 décembre, après la correction du cookie : 54/54 et
+98/98.**
 
 Vérifié aussi à la main : la **transition** — avec l'ancienne ligne cron (qui ne copie pas les nouveaux fichiers),
 l'admin actuelle fonctionne toujours (connexion, lecture et enregistrement de `data.json`), les onglets du nouveau
@@ -219,7 +220,9 @@ site affichent « Disponible une fois le nouveau site déployé ».
   adresse IP** (6 demandes et 30 diagnostics par heure), 10 essais de connexion admin par quart d'heure.
 - En-têtes : Content-Security-Policy stricte (aucun script en ligne), HSTS, `X-Frame-Options`, `Referrer-Policy`,
   `Permissions-Policy`, `nosniff`. Redirection HTTPS. Cookie admin `HttpOnly`, `Secure`, `SameSite=Lax`,
-  chemin `/` car partagé avec les autres plateformes (correction du 12 décembre) ; jeton CSRF sur toute écriture.
+  chemin `/` car partagé avec les autres plateformes (correction du 12 décembre) ; un ancien cookie du même nom
+  resté en double dans le navigateur est écarté puis effacé (cause de « Impossible de charger le contenu » le
+  12 décembre) ; jeton CSRF sur toute écriture.
 - Code, bibliothèques et vues inaccessibles depuis le web (`site/lib`, `site/views`, `config.php`, `deploy.sh`,
   documents du dépôt) ; base de données hors `public_html`.
 - **Aucun secret dans le code ni dans le navigateur** : le jeton de l'API Conversions Meta se dépose dans
