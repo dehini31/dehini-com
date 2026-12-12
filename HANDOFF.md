@@ -121,6 +121,15 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 
 ## Log (newest first)
 
+### 2026-12-12 — Claude Code — OpenSpec 2.4.0 (agent tooling only)
+
+- `tools/dev/agent-tools.sh` (branch `claude/zealous-knuth-inw1pg`, from `main` `1137484`) also installs the OpenSpec
+  CLI 2.4.0 (npm archive checked against a pinned sha512, telemetry off, never runs `openspec init`).
+  `AGENT_TOOLS_SOFT=1` keeps exit 0 on failure: the cloud environment « Default » setup script is this text preceded
+  by that line. Verified: wrong checksum → exit 1 (0 in soft mode); fresh install then idempotent re-run, exit 0.
+- OpenSpec is initialized only in `dehini31/impact-challenge-android` (branch `claude/openspec-setup`), **not here**.
+- No platform code, database or server change; nothing deployed.
+
 ### 2026-12-12 — Claude Code — dehini.com: targeted fixes (réalisations in 3 sections, en/ar + RTL, admin translations)
 
 - Branch `claude/confident-hamilton-t99rbn`, **not merged**. Réalisations: Carrière / Projets — Cas réels / Projets

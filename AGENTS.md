@@ -113,6 +113,8 @@ script; never install them on the dzSecurity server):
   Graphify runs only as a GitHub check on pull requests: do not add a second local index of the same code.
 - **RTK** rewrites Bash commands through a hook and condenses their output (exit codes kept). When a diagnosis needs
   the full output, use the `rtk recall` id it prints or `rtk bypass <command>`; never cut error or test output.
+- **OpenSpec CLI 2.4.0** (spec-driven changes): used by `dehini31/impact-challenge-android` (see its `AGENTS.md` § 4);
+  not initialized in this repository — do not run `openspec init` here unless the owner asks.
 
 ## 6. Handoff protocol (both agents)
 
