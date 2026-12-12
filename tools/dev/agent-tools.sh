@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
-# Outils des agents (Claude Code et Codex) : RTK (sortie des commandes compressée) et codebase-memory-mcp
-# (graphe de code local, serveur MCP). Gratuits, locaux, versions épinglées, binaires vérifiés par SHA-256
-# fixé dans ce script (pas téléchargé depuis le même serveur que l'archive).
+# Outils des agents (Claude Code et Codex) : RTK (sortie des commandes compressée), codebase-memory-mcp
+# (graphe de code local, serveur MCP) et la CLI OpenSpec (spécifications par changement, paquet npm).
+# Gratuits, locaux, versions épinglées, archives vérifiées par une somme fixée dans ce script (pas
+# téléchargée depuis le même serveur que l'archive).
 # Pour un poste de développement Linux/macOS ou un environnement cloud d'agent ; JAMAIS sur le serveur dzSecurity.
 #   bash tools/dev/agent-tools.sh [dossier contenant les dépôts à indexer]   (défaut : le dossier courant)
 # Idempotent ; une étape qui échoue est signalée sans bloquer la suite, mais le script sort en erreur
 # (sortie 1) si une seule étape a échoué, pour que l'échec soit détectable par qui l'appelle.
+# Script d'installation de l'environnement cloud : même texte précédé de « AGENT_TOOLS_SOFT=1 » (sortie 0
+# malgré un échec, car un script d'installation en erreur empêche la session de démarrer).
 set -u
 RTK_V=v1.3.0
 CBM_V=v0.13.0
+OSP_V=2.4.0
+# Intégrité npm (dist.integrity) de l'archive @fission-ai/openspec 2.4.0, relevée le 2026-12-12.
+OSP_SHA512=sha512-FJTFweSS7fTSRQkK3wPkQk7j+QbBqHi4RX30uGQMJpJVtffaPyM/sIdTXOKwyiNAYFZVV6lOeqqWO8fQVT7eRQ==
 BIN="$HOME/.local/bin"
 ROOT=${1:-$PWD}
 FAILED=0
@@ -69,6 +75,21 @@ codebase-memory-mcp config set ui_enabled false >/dev/null 2>&1 \
   || { echo "agent-tools: échec de codebase-memory-mcp config set"; FAILED=1; }
 codebase-memory-mcp install -y --clients=claude,codex >/dev/null 2>&1 \
   || { echo "agent-tools: échec de codebase-memory-mcp install"; FAILED=1; }
+# CLI OpenSpec : archive npm vérifiée (sha512 fixé ci-dessus) puis installée globalement ; télémétrie
+# coupée. Jamais de « openspec init » ici : les dépôts qui utilisent OpenSpec (impact-challenge-android)
+# versionnent déjà leur configuration, une réinitialisation l'écraserait.
+osp() {
+  local tgz actual
+  command -v npm >/dev/null || { echo "agent-tools: npm absent"; return 1; }
+  tgz=$(cd "$T" && npm pack -q "@fission-ai/openspec@$OSP_V" 2>/dev/null | tail -1) && [ -f "$T/$tgz" ] || return 1
+  actual="sha512-$(openssl dgst -sha512 -binary "$T/$tgz" | base64 | tr -d '\n')"
+  [ "$actual" = "$OSP_SHA512" ] || { echo "agent-tools: intégrité invalide pour $tgz"; return 1; }
+  npm install -g --no-fund --no-audit "$T/$tgz" >/dev/null 2>&1
+}
+[ "$(openspec --version 2>/dev/null)" = "$OSP_V" ] || osp \
+  || { echo "agent-tools: échec de l'installation d'OpenSpec"; FAILED=1; }
+OPENSPEC_TELEMETRY=0 openspec config set telemetry.enabled false >/dev/null 2>&1 \
+  || { echo "agent-tools: échec de openspec config set"; FAILED=1; }
 # Graphe des dépôts présents (exclusions : .gitignore + .cbmignore de chaque dépôt). Un « .git » qui est un
 # fichier (worktree, submodule) est aussi reconnu, pas seulement un dossier.
 for g in "$ROOT"/.git "$ROOT"/*/.git; do
@@ -81,6 +102,6 @@ for g in "$ROOT"/.git "$ROOT"/*/.git; do
     && echo "agent-tools: graphe à jour pour $r" \
     || { echo "agent-tools: échec de l'indexation de $r"; FAILED=1; }
 done
-echo "agent-tools: $(rtk --version 2>/dev/null) ; $(codebase-memory-mcp --version 2>/dev/null)"
-[ "$FAILED" -eq 0 ] || { echo "agent-tools: au moins une étape a échoué (voir ci-dessus)"; exit 1; }
+echo "agent-tools: $(rtk --version 2>/dev/null) ; $(codebase-memory-mcp --version 2>/dev/null) ; openspec $(openspec --version 2>/dev/null)"
+[ "$FAILED" -eq 0 ] || { echo "agent-tools: au moins une étape a échoué (voir ci-dessus)"; [ "${AGENT_TOOLS_SOFT:-0}" = 1 ] || exit 1; }
 exit 0
