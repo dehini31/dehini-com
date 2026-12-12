@@ -38,6 +38,9 @@ $defaults = [
     'IMPACT_BETWEEN_US_ENABLED' => false,   // Between Us (2.2.0) : duo_*, lib_*, notify_*, play_draft_from_pack
     'IMPACT_OUR_IMPACT_ENABLED' => false,   // Our Impact (ourimpact_*), reporté à une version ultérieure : exige AUSSI
                                             // IMPACT_BETWEEN_US_ENABLED ; éteint, ses actions répondent 404 « disabled »
+    'IMPACT_DUO_SYNC_ENABLED' => true,      // Between Us 2.4.0 : nouvelles sessions en parcours synchronisé (flow 1) ;
+                                            // false = suspend le nouveau parcours (les nouvelles sessions redeviennent
+                                            // historiques, les sessions flow 1 déjà commencées continuent, rien n'est effacé)
 ];
 foreach ($defaults as $k => $v) {
     if (!defined($k)) define($k, $v);
@@ -103,6 +106,7 @@ function migrate(PDO $pdo): void
     if ($v < 13) migrate_v13($pdo);
     if ($v < 14) migrate_v14($pdo);
     if ($v < 15) migrate_v15($pdo);
+if ($v < 16) migrate_v16($pdo);
 }
 
 function migrate_v1(PDO $pdo): void
@@ -1221,6 +1225,44 @@ function migrate_v15(PDO $pdo): void
     );
     CREATE INDEX IF NOT EXISTS quick_results_rank ON quick_results(game_id, good DESC, ms);
     PRAGMA user_version = 15;
+    SQL);
+}
+
+/**
+ * v16 (2.4.0) — Between Us « parcours synchronisé », additif et réversible (aucune donnée existante modifiée) :
+ *   duo_sessions.flow : 0 = parcours historique (chacun avance à son rythme : toutes les sessions existantes) ;
+ *     1 = parcours synchronisé (rang commun, révélation, puis « prêt » des deux avant le rang suivant) ;
+ *   duo_sessions.cur_ord : rang courant commun, seule autorité pour le flow 1 (0 = pas encore commencé) ;
+ *   duo_ready : « je suis prêt à continuer », par personne et par rang (flow 1) ;
+ *   duo_reactions : une réaction facultative par personne et par rang révélé, visible du seul binôme ;
+ *   duo_participants.typing_ord / typing_until : indicateur de saisie éphémère (jamais de texte ni de longueur) ;
+ *     duo_participants.last_seen (colonne v10 jamais écrite jusqu'ici) : dernière présence au premier plan.
+ * Retour arrière : l'ancien code ignore ces colonnes et tables ; une session flow 1 y redevient un parcours
+ * historique (chacun à son rythme), sans perte de réponse ni révélation anticipée (duo_reveal_ready inchangée).
+ */
+function migrate_v16(PDO $pdo): void
+{
+    add_column($pdo, 'duo_sessions', 'flow', 'INTEGER NOT NULL DEFAULT 0');
+    add_column($pdo, 'duo_sessions', 'cur_ord', 'INTEGER NOT NULL DEFAULT 0');
+    add_column($pdo, 'duo_participants', 'typing_ord', 'INTEGER NOT NULL DEFAULT 0');
+    add_column($pdo, 'duo_participants', 'typing_until', 'INTEGER NOT NULL DEFAULT 0');
+    $pdo->exec(<<<SQL
+    CREATE TABLE IF NOT EXISTS duo_ready (
+        session_id INTEGER NOT NULL REFERENCES duo_sessions(id) ON DELETE CASCADE,
+        ord INTEGER NOT NULL,
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        at INTEGER NOT NULL,
+        PRIMARY KEY (session_id, ord, uid)
+    );
+    CREATE TABLE IF NOT EXISTS duo_reactions (
+        session_id INTEGER NOT NULL REFERENCES duo_sessions(id) ON DELETE CASCADE,
+        ord INTEGER NOT NULL,
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        emoji TEXT NOT NULL,
+        at INTEGER NOT NULL,
+        PRIMARY KEY (session_id, ord, uid)
+    );
+    PRAGMA user_version = 16;
     SQL);
 }
 

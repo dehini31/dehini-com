@@ -129,6 +129,19 @@ function social_user(): array
     return $u;
 }
 
+/**
+ * 2.4.0 : titre par défaut explicite d'un défi sans titre (« هل تعرف محمد؟ », « Connais-tu Mohammed ? »),
+ * depuis le prénom de l'hôte (la partie de display_name déjà publique), dans la langue du défi. Seulement à
+ * la création : les titres existants ne sont jamais modifiés. Sans prénom : l'ancien titre générique.
+ */
+function dykm_default_title(string $name, string $lang): string
+{
+    $first = (string) ((preg_split('/\s+/u', trim($name)) ?: [''])[0] ?? '');
+    if ($first === '') return 'Do You Know Me?';
+    $tpl = ['ar' => 'هل تعرف %s؟', 'fr' => 'Connais-tu %s ?', 'en' => 'Do you know %s?'][$lang] ?? 'Do you know %s?';
+    return mb_substr(sprintf($tpl, $first), 0, 80);
+}
+
 /** Prénom + initiale (comme le mur des soutiens) : jamais le nom complet ni l'email. */
 function display_name(string $name): string
 {
@@ -1424,7 +1437,7 @@ function play_route(string $action, bool $isPost, array $b): void
             $sids = array_values(array_unique(array_map('strval', array_keys($answers))));
             if (count($sids) !== PLAY_ROUNDS || count($answers) !== PLAY_ROUNDS) fail_fields(['answers' => 'count']);
             $title = str_clean(is_string($b['title'] ?? null) ? $b['title'] : '', 80);
-            if (mb_strlen($title) < 3) $title = 'Do You Know Me?';
+            if (mb_strlen($title) < 3) $title = dykm_default_title((string) $u['name'], $lang);
             $now = now_ms();
             $startsAt = max(0, (int) ($b['starts_at'] ?? 0));
             if ($kind === 'live' && $startsAt > 0) {

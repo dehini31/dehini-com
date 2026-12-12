@@ -9,6 +9,17 @@
  * Confidentialité (§ 2) : une réponse n'est jamais exposée avant que les deux rôles aient verrouillé la
  * leur pour ce rang — duo_reveal_ready() est recalculée à chaque lecture, jamais mémorisée, et
  * duo_question_for() n'inclut la réponse du partenaire que lorsqu'elle est vraie.
+ *
+ * 2.4.0 — parcours synchronisé (duo_sessions.flow = 1, migration v16) : les deux avancent ensemble sur un
+ * rang commun (duo_sessions.cur_ord, seule autorité). Rang N : chacun répond, passe ou garde sa réponse
+ * privée (verrou) ; quand les deux ont verrouillé N, N est révélé ; chacun confirme « prêt » (duo_ready) ;
+ * le second « prêt » fait passer les deux à N+1 une seule fois (ou termine la session au dernier rang), dans
+ * une transaction BEGIN IMMEDIATE. Une réponse hors rang est refusée (not_current), « prêt » avant les deux
+ * verrous aussi (not_revealed). Présence et saisie (duo_ping) : éphémères, jamais de texte ni de longueur.
+ * Les sessions existantes (flow 0) gardent exactement l'ancien comportement. Un client qui ne déclare pas le
+ * protocole 2 (en-tête X-Impact-Duo: 2, envoyé par l'application 2.4.0 et par go.php) reçoit 426
+ * « update_required » sur une session synchronisée : une application 2.3.0 ne peut jamais contourner les
+ * barrières de rang ni de « prêt » (docs/impact-2.4.0-contrat.md).
  */
 declare(strict_types=1);
 
@@ -16,6 +27,63 @@ const DUO_MODES = ['how_well_do_you_know_me', 'what_connects_us', 'do_you_rememb
 const DUO_PLAY_MODES = ['direct', 'async', 'single_phone'];
 const DUO_INVITE_DAYS = 7;
 const DUO_MIN_AGE = 16; // alignée sur SOCIAL_MIN_AGE (lib/play.php) : même règle produit, pas de copie qui diverge.
+/** 2.4.0 : réactions privées autorisées après une révélation (une par personne et par rang, jamais de compteur). */
+const DUO_REACTIONS = ['❤️', '😊', '🤗', '😮', '👏'];
+/** Indicateur « écrit sa réponse » : expire DUO_TYPING_TTL s après le dernier signal réel du champ. */
+const DUO_TYPING_TTL = 12;
+/** Présence : « en ligne » si un signal de premier plan (duo_ping) date de moins de DUO_PRESENCE_TTL s ;
+ * « hors ligne » si la personne a déjà envoyé un signal mais plus depuis ; « inconnue » si jamais aucun. */
+const DUO_PRESENCE_TTL = 45;
+
+/** Protocole déclaré par le client : 2 = comprend le parcours synchronisé (application 2.4.0, go.php). */
+function duo_client_proto(): int
+{
+    return (int) ($_SERVER['HTTP_X_IMPACT_DUO'] ?? 0);
+}
+
+/** Session synchronisée ouverte par un client qui ne la comprend pas (application 2.3.0) : refus explicite,
+ * jamais une lecture ni une écriture qui contournerait le rang commun ou les « prêts ». */
+function duo_require_proto(array $session): void
+{
+    if ((int) ($session['flow'] ?? 0) >= 1 && duo_client_proto() < 2) fail('update_required', 426);
+}
+
+/** Annule la transaction ouverte (BEGIN IMMEDIATE) puis répond par une erreur métier. */
+function duo_tx_fail(PDO $pdo, string $code, int $http): void
+{
+    $pdo->exec('ROLLBACK');
+    fail($code, $http);
+}
+
+/** uids ayant verrouillé une réponse (ou un « passer ») au rang $ord, en clés. */
+function duo_locked_uids(PDO $pdo, int $sessionId, int $ord): array
+{
+    $s = $pdo->prepare('SELECT DISTINCT uid FROM duo_answers WHERE session_id = ? AND ord = ? AND locked = 1');
+    $s->execute([$sessionId, $ord]);
+    return array_fill_keys(array_map('intval', $s->fetchAll(PDO::FETCH_COLUMN)), true);
+}
+
+/** uids ayant confirmé « prêt » au rang $ord, en clés. */
+function duo_ready_uids(PDO $pdo, int $sessionId, int $ord): array
+{
+    $s = $pdo->prepare('SELECT uid FROM duo_ready WHERE session_id = ? AND ord = ?');
+    $s->execute([$sessionId, $ord]);
+    return array_fill_keys(array_map('intval', $s->fetchAll(PDO::FETCH_COLUMN)), true);
+}
+
+function duo_total(PDO $pdo, int $sessionId): int
+{
+    $s = $pdo->prepare('SELECT COUNT(*) FROM duo_questions WHERE session_id = ?');
+    $s->execute([$sessionId]);
+    return (int) $s->fetchColumn();
+}
+
+function duo_user_name(PDO $pdo, int $uid): string
+{
+    $s = $pdo->prepare('SELECT name FROM users WHERE id = ?');
+    $s->execute([$uid]);
+    return (string) $s->fetchColumn();
+}
 
 // Copie locale de lib/play.php::fail_fields() — duo.php ne doit pas dépendre de play.php (chargement conditionnel).
 function duo_fail_fields(array $fields): void
@@ -49,6 +117,10 @@ function duo_route(string $action, bool $isPost, array $b): void
         case 'duo_answer':       duo_answer($pdo, $uid, $b); break;
         case 'duo_skip':         duo_skip($pdo, $uid, $b); break;
         case 'duo_cancel':       duo_cancel($pdo, $uid, $b); break;
+        // 2.4.0 — parcours synchronisé (flow 1)
+        case 'duo_ready':        duo_ready_action($pdo, $uid, $b); break;
+        case 'duo_react':        duo_react($pdo, $uid, $b); break;
+        case 'duo_ping':         duo_ping($pdo, $uid, $b); break;
         default: fail('unknown', 404);
     }
 }
@@ -198,10 +270,13 @@ function duo_create(PDO $pdo, int $uid, array $b): void
     $relation = str_clean((string) ($b['relation'] ?? ''), 40);
     $lang = impact_lang((string) ($b['lang'] ?? 'fr'));
     $now = time();
+    // 2.4.0 : parcours synchronisé pour un client qui le comprend (sauf suspension IMPACT_DUO_SYNC_ENABLED) ;
+    // une application 2.3.0 continue de créer des sessions historiques, qu'elle sait jouer.
+    $flow = IMPACT_DUO_SYNC_ENABLED && duo_client_proto() >= 2 ? 1 : 0;
 
     $pdo->beginTransaction();
-    $pdo->prepare('INSERT INTO duo_sessions (code, host_uid, mode, play_mode, relation, lang, status, created, updated, no_repeat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        ->execute([duo_code(), $uid, $mode, $playMode, $relation, $lang, 'draft', $now, $now, $noRepeat]);
+    $pdo->prepare('INSERT INTO duo_sessions (code, host_uid, mode, play_mode, relation, lang, status, created, updated, no_repeat, flow) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        ->execute([duo_code(), $uid, $mode, $playMode, $relation, $lang, 'draft', $now, $now, $noRepeat, $flow]);
     $sessionId = (int) $pdo->lastInsertId();
     $pdo->prepare('INSERT INTO duo_participants (session_id, role, uid, joined) VALUES (?, ?, ?, ?)')->execute([$sessionId, 'A', $uid, $now]);
     $ord = 1;
@@ -341,7 +416,9 @@ function duo_invite_peek(PDO $pdo): void
     // own = la personne connectée est l'hôte : l'interface dit « c'est votre invitation » au lieu de proposer de la rejoindre.
     $me = current_user();
     ok(['mode' => $session['mode'], 'play_mode' => $session['play_mode'], 'lang' => $session['lang'], 'kind' => $inv['kind'],
-        'own' => $me !== null && (int) $me['id'] === (int) $session['host_uid']]);
+        'own' => $me !== null && (int) $me['id'] === (int) $session['host_uid'],
+        // 2.4.0 : prénom de la personne qui invite (déjà affiché dans une invitation interne) et type de parcours.
+        'host_name' => duo_user_name($pdo, (int) $session['host_uid']), 'flow' => (int) ($session['flow'] ?? 0)]);
 }
 
 /** Invitations internes en attente adressées à mon compte (jamais le contenu des questions avant accord). */
@@ -430,6 +507,7 @@ function duo_guest_join(PDO $pdo, array $b): void
     // derrière un échec qui arriverait plus tard dans duo_join_session (qui refait ce contrôle, pour la
     // course concurrente résiduelle, mais ne doit jamais être le seul endroit où il est fait).
     if ($session['status'] !== 'invited') fail('session_closed', 409);
+    duo_require_proto($session); // avant de créer le compte invité, jamais après
     $email = 'guest-' . bin2hex(random_bytes(12)) . '@invite.local';
     $now = time();
     $pdo->prepare('INSERT INTO users (email, name, pass, lang, created, verified, utoken, guest) VALUES (?, ?, ?, ?, ?, 0, ?, 1)')
@@ -457,6 +535,7 @@ function duo_join_session(PDO $pdo, int $inviteId, int $sessionId, int $uid): vo
     if ($hostUid === $uid) fail('own_invite', 409);
     if ($session['status'] !== 'invited') fail('session_closed', 409);
     if (duo_role($pdo, $sessionId, $uid) !== null) fail('already_joined', 409); // déjà participant
+    duo_require_proto($session); // 2.3.0 : ne rejoint jamais un parcours synchronisé qu'elle ne saurait pas jouer
     // Un compte bloqué par l'hôte (ou qui l'a bloqué) ne doit jamais pouvoir rejoindre via un jeton resté
     // valide, même accepté en étant déjà connecté (duo_accept) : le blocage doit être effectif dans toutes
     // les fonctionnalités (§ 7), pas seulement une fois la session déjà en cours.
@@ -469,7 +548,8 @@ function duo_join_session(PDO $pdo, int $inviteId, int $sessionId, int $uid): vo
     $pdo->beginTransaction();
     $pdo->prepare('INSERT INTO duo_participants (session_id, role, uid, joined) VALUES (?, ?, ?, ?)')->execute([$sessionId, 'B', $uid, $now]);
     $pdo->prepare("UPDATE duo_invites SET status = 'accepted', used_at = ? WHERE id = ?")->execute([$now, $inviteId]);
-    $pdo->prepare("UPDATE duo_sessions SET status = 'in_progress', started_at = ?, updated = ? WHERE id = ?")->execute([$now, $now, $sessionId]);
+    // Parcours synchronisé : les deux commencent ensemble au rang 1 (cur_ord reste 0 pour une session historique).
+    $pdo->prepare("UPDATE duo_sessions SET status = 'in_progress', started_at = ?, updated = ?, cur_ord = CASE WHEN flow >= 1 THEN 1 ELSE cur_ord END WHERE id = ?")->execute([$now, $now, $sessionId]);
     if ((int) ($session['no_repeat'] ?? 0) === 1) duo_avoid_repeats($pdo, $sessionId, $hostUid, $uid, (string) $session['mode']);
     $pdo->commit();
 
@@ -558,7 +638,20 @@ function duo_question_for(PDO $pdo, int $sessionId, int $ord, string $lang, int 
         // Le contenu du partenaire ne sort jamais avant la révélation ; au-delà, seul ce qu'il a choisi de
         // partager est inclus (§ 2 « garder pour moi / partager / passer »).
         'partner' => $revealed ? array_values(array_filter(array_map($pub, $partnerRows), fn($r) => $r['share'] !== 'private')) : [],
+        // 2.4.0 : statut seul (shared / private / skip) après révélation, jamais le contenu d'une réponse privée.
+        'partner_share' => $revealed && $partnerRows ? (string) $partnerRows[0]['share'] : null,
+        'reactions' => $revealed ? duo_reactions_for($pdo, $sessionId, $ord, $uid, $partnerUid) : ['mine' => null, 'partner' => null],
     ];
+}
+
+/** Réactions du rang $ord : la mienne et celle du partenaire (jamais un compteur, jamais une troisième personne). */
+function duo_reactions_for(PDO $pdo, int $sessionId, int $ord, int $uid, int $partnerUid): array
+{
+    $s = $pdo->prepare('SELECT uid, emoji FROM duo_reactions WHERE session_id = ? AND ord = ? AND uid IN (?, ?)');
+    $s->execute([$sessionId, $ord, $uid, $partnerUid]);
+    $out = ['mine' => null, 'partner' => null];
+    foreach ($s->fetchAll() as $r) $out[(int) $r['uid'] === $uid ? 'mine' : 'partner'] = (string) $r['emoji'];
+    return $out;
 }
 
 function duo_session_public(PDO $pdo, int $sessionId, int $uid): array
@@ -572,11 +665,38 @@ function duo_session_public(PDO $pdo, int $sessionId, int $uid): array
     $s = $pdo->prepare('SELECT COUNT(DISTINCT ord) FROM duo_answers WHERE session_id = ? AND uid = ? AND locked = 1');
     $s->execute([$sessionId, $uid]);
     $myDone = (int) $s->fetchColumn();
+    // 2.4.0 : phase et progression commune (stations terminées ensemble), nom du partenaire s'il a rejoint
+    // (jamais une réponse, jamais un contenu dans une liste).
+    $flow = (int) ($session['flow'] ?? 0);
+    $blocked = $partnerUid > 0 && duo_blocked($pdo, $uid, $partnerUid);
+    $status = (string) $session['status'];
+    $ord = (int) ($session['cur_ord'] ?? 0);
+    $meReady = false;
+    if ($flow >= 1) {
+        $shared = $status === 'completed' ? $total : max(0, $ord - 1);
+        if ($status === 'in_progress') {
+            $locks = duo_locked_uids($pdo, $sessionId, $ord);
+            $meReady = isset(duo_ready_uids($pdo, $sessionId, $ord)[$uid]);
+            $phase = isset($locks[$uid]) ? (isset($locks[$partnerUid]) ? 'reveal' : 'waiting') : 'answer';
+        }
+    } else {
+        $s = $pdo->prepare('SELECT COUNT(*) FROM (SELECT ord FROM duo_answers WHERE session_id = ? AND locked = 1 GROUP BY ord HAVING COUNT(DISTINCT uid) >= 2)');
+        $s->execute([$sessionId]);
+        $shared = (int) $s->fetchColumn();
+        if ($status === 'in_progress') $phase = $myDone < $total ? 'answer' : 'waiting';
+    }
+    if ($status === 'draft' || $status === 'invited') $phase = 'invite';
+    elseif ($status === 'completed') $phase = 'done';
+    elseif ($status !== 'in_progress') $phase = 'closed';
     return [
         'id' => (int) $session['id'], 'code' => $session['code'], 'mode' => $session['mode'], 'play_mode' => $session['play_mode'],
         'relation' => $session['relation'], 'lang' => $session['lang'], 'status' => $session['status'],
         'role' => $role, 'is_host' => (int) $session['host_uid'] === $uid, 'has_partner' => $partnerUid > 0,
         'total' => $total, 'my_progress' => $myDone,
+        'flow' => $flow, 'ord' => $flow >= 1 ? $ord : 0, 'phase' => $phase ?? 'closed', 'me_ready' => $meReady,
+        'shared_progress' => $shared,
+        'partner_name' => $partnerUid > 0 && !$blocked ? duo_user_name($pdo, $partnerUid) : null,
+        'updated' => (int) $session['updated'],
     ];
 }
 
@@ -589,6 +709,10 @@ function duo_state_action(PDO $pdo, int $uid): void
     duo_release_if_blocked($pdo, $sessionId, $uid, $partnerUid);
     $session = duo_find($pdo, $sessionId);
     $lang = impact_lang((string) ($_GET['lang'] ?? $session['lang']));
+    if ((int) ($session['flow'] ?? 0) >= 1) {
+        duo_require_proto($session);
+        ok(duo_sync_payload($pdo, $sessionId, $uid, $lang));
+    }
 
     $s = $pdo->prepare('SELECT COUNT(*) FROM duo_questions WHERE session_id = ?');
     $s->execute([$sessionId]);
@@ -638,6 +762,7 @@ function duo_answer(PDO $pdo, int $uid, array $b): void
     $role = duo_require_participant($pdo, $sessionId, $uid);
     duo_release_if_blocked($pdo, $sessionId, $uid, duo_partner_uid($pdo, $sessionId, $role));
     $session = duo_find($pdo, $sessionId);
+    duo_require_proto($session);
     if (!in_array($session['status'], ['in_progress'], true)) fail('invalid', 400);
     $ord = (int) ($b['ord'] ?? 0);
     $s = $pdo->prepare('SELECT t.type, q.version_id FROM duo_questions q JOIN lib_templates t ON t.id = q.template_id WHERE q.session_id = ? AND q.ord = ?');
@@ -668,6 +793,11 @@ function duo_answer(PDO $pdo, int $uid, array $b): void
     }
     if ($type === 'open' && $text === '') duo_fail_fields(['text' => 'Réponse requise (ou utilise duo_skip).']);
 
+    if ((int) ($session['flow'] ?? 0) >= 1) {
+        duo_sync_lock($pdo, $session, $role, $uid, $ord, $kind, $optionKey, $text, $share, impact_lang((string) ($b['lang'] ?? $session['lang'])));
+        return;
+    }
+
     $now = time();
     $s = $pdo->prepare('SELECT locked FROM duo_answers WHERE session_id = ? AND ord = ? AND uid = ? AND kind = ?');
     $s->execute([$sessionId, $ord, $uid, $kind]);
@@ -693,9 +823,17 @@ function duo_skip(PDO $pdo, int $uid, array $b): void
     $role = duo_require_participant($pdo, $sessionId, $uid);
     duo_release_if_blocked($pdo, $sessionId, $uid, duo_partner_uid($pdo, $sessionId, $role));
     $session = duo_find($pdo, $sessionId);
+    duo_require_proto($session);
     if (!in_array($session['status'], ['in_progress'], true)) fail('invalid', 400);
     $ord = (int) ($b['ord'] ?? 0);
     $kind = $session['mode'] === 'how_well_do_you_know_me' ? ($role === 'A' ? 'answer' : 'guess') : 'answer';
+    if ((int) ($session['flow'] ?? 0) >= 1) {
+        $s = $pdo->prepare('SELECT 1 FROM duo_questions WHERE session_id = ? AND ord = ?');
+        $s->execute([$sessionId, $ord]);
+        if (!$s->fetchColumn()) fail('not_found', 404);
+        duo_sync_lock($pdo, $session, $role, $uid, $ord, $kind, '', '', 'skip', impact_lang((string) ($b['lang'] ?? $session['lang'])));
+        return;
+    }
     $now = time();
     $s = $pdo->prepare('SELECT locked FROM duo_answers WHERE session_id = ? AND ord = ? AND uid = ? AND kind = ?');
     $s->execute([$sessionId, $ord, $uid, $kind]);
@@ -717,6 +855,7 @@ function duo_cancel(PDO $pdo, int $uid, array $b): void
     if (!in_array($session['status'], ['draft', 'invited', 'in_progress'], true)) fail('invalid', 400);
     $partnerUid = duo_partner_uid($pdo, $sessionId, $role);
     $pdo->prepare("UPDATE duo_sessions SET status = 'canceled', ended_at = ?, updated = ? WHERE id = ?")->execute([time(), time(), $sessionId]);
+    $pdo->prepare('UPDATE duo_participants SET typing_ord = 0, typing_until = 0 WHERE session_id = ?')->execute([$sessionId]);
     // Révoque toute invitation restée « pending » : sans ça, un jeton externe envoyé avant l'annulation
     // reste valable jusqu'à expiration (DUO_INVITE_DAYS) et duo_guest_join/duo_accept pourrait rejoindre une
     // session déjà annulée — duo_join_session s'en protège désormais aussi (garde-fou de second rang), mais
@@ -728,4 +867,214 @@ function duo_cancel(PDO $pdo, int $uid, array $b): void
         notify($pdo, $partnerUid, 'duo.session_canceled', ['actor' => (string) $s->fetchColumn(), 'mode' => $session['mode'], 'session_id' => $sessionId], 'session:' . $sessionId . ':canceled', $uid);
     }
     ok();
+}
+
+/* ------------------------------------------------------- 2.4.0 : parcours synchronisé (flow 1) */
+
+/**
+ * Verrouille ma réponse (ou mon « passer ») au rang courant d'une session synchronisée, dans une transaction :
+ * rang commun relu sous verrou d'écriture, refus hors rang (not_current) ou déjà verrouillé (locked, que le
+ * client traite comme « déjà enregistré »). Quand ce verrou est le second du rang, le partenaire (qui
+ * attendait) reçoit une notification générique, dédupliquée par rang. Répond par l'état complet.
+ */
+function duo_sync_lock(PDO $pdo, array $session, string $role, int $uid, int $ord, string $kind, string $optionKey, string $text, string $share, string $lang): void
+{
+    $sessionId = (int) $session['id'];
+    $partnerUid = duo_partner_uid($pdo, $sessionId, $role);
+    $now = time();
+    $pdo->exec('BEGIN IMMEDIATE');
+    $cur = duo_find($pdo, $sessionId);
+    if ($cur['status'] !== 'in_progress') duo_tx_fail($pdo, 'invalid', 400);
+    if ($ord !== (int) $cur['cur_ord']) duo_tx_fail($pdo, 'not_current', 409);
+    $s = $pdo->prepare('SELECT locked FROM duo_answers WHERE session_id = ? AND ord = ? AND uid = ?');
+    $s->execute([$sessionId, $ord, $uid]);
+    if ((int) $s->fetchColumn() === 1) duo_tx_fail($pdo, 'locked', 409);
+    $pdo->prepare('INSERT OR REPLACE INTO duo_answers (session_id, ord, uid, kind, option_key, text, share, locked, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)')
+        ->execute([$sessionId, $ord, $uid, $kind, $optionKey, $text, $share, $now, $now]);
+    $pdo->prepare('UPDATE duo_participants SET typing_ord = 0, typing_until = 0 WHERE session_id = ? AND uid = ?')->execute([$sessionId, $uid]);
+    $pdo->prepare('UPDATE duo_sessions SET updated = ? WHERE id = ?')->execute([$now, $sessionId]);
+    $both = duo_reveal_ready($pdo, $sessionId, $ord);
+    $pdo->exec('COMMIT');
+    if ($both && $partnerUid > 0) {
+        notify($pdo, $partnerUid, 'duo.reveal_ready', ['mode' => $session['mode'], 'session_id' => $sessionId], 'session:' . $sessionId . ':reveal:' . $ord, $uid);
+    }
+    ok(duo_sync_payload($pdo, $sessionId, $uid, $lang));
+}
+
+/**
+ * État complet d'une session synchronisée pour $uid : phase, rang commun, mon état et celui du partenaire
+ * (verrou, prêt, saisie et présence éphémères), question courante (contenu du partenaire seulement après les
+ * deux verrous, jamais une réponse privée), puis les stations déjà terminées, de la plus récente à la plus
+ * ancienne. Une session annulée, refusée ou expirée ne renvoie plus aucun contenu (perte d'accès).
+ */
+function duo_sync_payload(PDO $pdo, int $sessionId, int $uid, string $lang): array
+{
+    $session = duo_find($pdo, $sessionId);
+    $role = duo_role($pdo, $sessionId, $uid) ?? 'A';
+    $partnerUid = duo_partner_uid($pdo, $sessionId, $role);
+    $blocked = $partnerUid > 0 && duo_blocked($pdo, $uid, $partnerUid);
+    $total = duo_total($pdo, $sessionId);
+    $status = (string) $session['status'];
+    $active = $status === 'in_progress';
+    $n = $active ? max(1, min($total, (int) $session['cur_ord'])) : 0;
+    $now = time();
+
+    $locks = $active ? duo_locked_uids($pdo, $sessionId, $n) : [];
+    $readies = $active ? duo_ready_uids($pdo, $sessionId, $n) : [];
+    $meLocked = isset($locks[$uid]);
+    $pLocked = $partnerUid > 0 && !$blocked && isset($locks[$partnerUid]);
+    $phase = match (true) {
+        $status === 'draft' || $status === 'invited' => 'invite',
+        $active => $meLocked && $pLocked ? 'reveal' : ($meLocked ? 'waiting' : 'answer'),
+        $status === 'completed' => 'done',
+        default => 'closed',
+    };
+
+    $partner = ['joined' => $partnerUid > 0 && !$blocked, 'name' => null, 'locked' => $pLocked,
+        'ready' => $pLocked && isset($readies[$partnerUid]), 'typing' => false, 'presence' => 'unknown'];
+    if ($partnerUid > 0 && !$blocked) {
+        $partner['name'] = duo_user_name($pdo, $partnerUid);
+        $s = $pdo->prepare('SELECT last_seen, typing_ord, typing_until FROM duo_participants WHERE session_id = ? AND uid = ?');
+        $s->execute([$sessionId, $partnerUid]);
+        $p = $s->fetch() ?: ['last_seen' => 0, 'typing_ord' => 0, 'typing_until' => 0];
+        $partner['typing'] = $active && !$pLocked && (int) $p['typing_ord'] === $n && (int) $p['typing_until'] >= $now;
+        $seen = (int) $p['last_seen'];
+        $partner['presence'] = $seen <= 0 ? 'unknown' : ($now - $seen <= DUO_PRESENCE_TTL ? 'online' : 'offline');
+    }
+
+    $current = $active ? duo_question_for($pdo, $sessionId, $n, $lang, $uid, $partnerUid) : null;
+    $history = [];
+    $last = $status === 'completed' ? $total : ($active ? $n - 1 : 0);
+    for ($o = $last; $o >= 1; $o--) $history[] = duo_question_for($pdo, $sessionId, $o, $lang, $uid, $partnerUid);
+
+    return [
+        'session' => duo_session_public($pdo, $sessionId, $uid),
+        'questions' => [],
+        'total' => $total,
+        'journey' => [
+            'flow' => 1, 'phase' => $phase, 'ord' => $n, 'total' => $total,
+            'done' => $status === 'completed' ? $total : max(0, $n - 1),
+            'me' => ['locked' => $meLocked, 'ready' => $meLocked && $pLocked && isset($readies[$uid])],
+            'partner' => $partner,
+            'reactions' => DUO_REACTIONS,
+            'typing_ttl' => DUO_TYPING_TTL, 'presence_ttl' => DUO_PRESENCE_TTL,
+            'now' => $now,
+        ],
+        'current' => $current,
+        'history' => $history,
+    ];
+}
+
+/** Participant d'une session synchronisée encore lisible ; renvoie [session, role, partnerUid]. */
+function duo_sync_context(PDO $pdo, int $uid, array $b): array
+{
+    $session = duo_find($pdo, $b['session'] ?? 0);
+    $sessionId = (int) $session['id'];
+    $role = duo_require_participant($pdo, $sessionId, $uid);
+    $partnerUid = duo_partner_uid($pdo, $sessionId, $role);
+    duo_release_if_blocked($pdo, $sessionId, $uid, $partnerUid);
+    $session = duo_find($pdo, $sessionId);
+    if ((int) ($session['flow'] ?? 0) < 1) fail('not_sync', 409);
+    duo_require_proto($session);
+    return [$session, $role, $partnerUid];
+}
+
+/**
+ * « Je suis prêt à continuer » au rang courant, valable seulement après les deux verrous (not_revealed sinon).
+ * Idempotent : un « prêt » rejoué pour un rang déjà dépassé, ou une session déjà terminée, renvoie l'état sans
+ * rien écrire. Le second « prêt » fait passer les deux au rang suivant une seule fois (UPDATE conditionnel sur
+ * cur_ord, sous BEGIN IMMEDIATE), ou termine la session au dernier rang.
+ */
+function duo_ready_action(PDO $pdo, int $uid, array $b): void
+{
+    [$session, , $partnerUid] = duo_sync_context($pdo, $uid, $b);
+    $sessionId = (int) $session['id'];
+    $lang = impact_lang((string) ($b['lang'] ?? $session['lang']));
+    $ord = (int) ($b['ord'] ?? 0);
+    $now = time();
+    $pdo->exec('BEGIN IMMEDIATE');
+    $cur = duo_find($pdo, $sessionId);
+    $n = (int) $cur['cur_ord'];
+    if ($cur['status'] === 'completed' || ($cur['status'] === 'in_progress' && $ord >= 1 && $ord < $n)) {
+        $pdo->exec('COMMIT');
+        ok(duo_sync_payload($pdo, $sessionId, $uid, $lang));
+    }
+    if ($cur['status'] !== 'in_progress') duo_tx_fail($pdo, 'invalid', 400);
+    if ($ord !== $n) duo_tx_fail($pdo, 'not_current', 409);
+    $locks = duo_locked_uids($pdo, $sessionId, $n);
+    if ($partnerUid <= 0 || !isset($locks[$uid], $locks[$partnerUid])) duo_tx_fail($pdo, 'not_revealed', 409);
+    $pdo->prepare('INSERT OR IGNORE INTO duo_ready (session_id, ord, uid, at) VALUES (?, ?, ?, ?)')->execute([$sessionId, $n, $uid, $now]);
+    $readies = duo_ready_uids($pdo, $sessionId, $n);
+    $moved = '';
+    if (isset($readies[$uid], $readies[$partnerUid])) {
+        if ($n < duo_total($pdo, $sessionId)) {
+            $u = $pdo->prepare('UPDATE duo_sessions SET cur_ord = ?, updated = ? WHERE id = ? AND cur_ord = ?');
+            $u->execute([$n + 1, $now, $sessionId, $n]);
+            if ($u->rowCount() === 1) $moved = 'next';
+        } else {
+            $u = $pdo->prepare("UPDATE duo_sessions SET status = 'completed', ended_at = ?, updated = ? WHERE id = ? AND status = 'in_progress'");
+            $u->execute([$now, $now, $sessionId]);
+            if ($u->rowCount() === 1) $moved = 'done';
+        }
+        $pdo->prepare('UPDATE duo_participants SET typing_ord = 0, typing_until = 0 WHERE session_id = ?')->execute([$sessionId]);
+    } else {
+        $pdo->prepare('UPDATE duo_sessions SET updated = ? WHERE id = ?')->execute([$now, $sessionId]);
+    }
+    $pdo->exec('COMMIT');
+    // Le partenaire attendait (il était prêt le premier) : une notification générique, une seule par rang.
+    if ($moved === 'next') {
+        notify($pdo, $partnerUid, 'duo.next_question', ['mode' => $session['mode'], 'session_id' => $sessionId], 'session:' . $sessionId . ':next:' . ($n + 1), $uid);
+    } elseif ($moved === 'done') {
+        notify($pdo, $uid, 'duo.session_completed', ['mode' => $session['mode'], 'session_id' => $sessionId], 'session:' . $sessionId . ':completed');
+        notify($pdo, $partnerUid, 'duo.session_completed', ['mode' => $session['mode'], 'session_id' => $sessionId], 'session:' . $sessionId . ':completed');
+    }
+    ok(duo_sync_payload($pdo, $sessionId, $uid, $lang));
+}
+
+/**
+ * Réaction privée et facultative à une station révélée : un emoji de DUO_REACTIONS, ou « » pour la retirer.
+ * Une par personne et par rang (rejouer la même requête ne crée rien de plus) ; aucune notification, aucun
+ * compteur ; la progression n'en dépend jamais.
+ */
+function duo_react(PDO $pdo, int $uid, array $b): void
+{
+    rate('duo_react.' . $uid, 60, 60);
+    [$session, , $partnerUid] = duo_sync_context($pdo, $uid, $b);
+    $sessionId = (int) $session['id'];
+    if (!in_array($session['status'], ['in_progress', 'completed'], true)) fail('invalid', 400);
+    $ord = (int) ($b['ord'] ?? 0);
+    $s = $pdo->prepare('SELECT 1 FROM duo_questions WHERE session_id = ? AND ord = ?');
+    $s->execute([$sessionId, $ord]);
+    if (!$s->fetchColumn()) fail('not_found', 404);
+    if ($partnerUid <= 0 || duo_blocked($pdo, $uid, $partnerUid) || !duo_reveal_ready($pdo, $sessionId, $ord)) fail('not_revealed', 409);
+    $emoji = (string) ($b['emoji'] ?? '');
+    if ($emoji === '') {
+        $pdo->prepare('DELETE FROM duo_reactions WHERE session_id = ? AND ord = ? AND uid = ?')->execute([$sessionId, $ord, $uid]);
+    } else {
+        if (!in_array($emoji, DUO_REACTIONS, true)) duo_fail_fields(['emoji' => 'Réaction non autorisée.']);
+        $pdo->prepare('INSERT OR REPLACE INTO duo_reactions (session_id, ord, uid, emoji, at) VALUES (?, ?, ?, ?, ?)')->execute([$sessionId, $ord, $uid, $emoji, time()]);
+    }
+    ok(['ord' => $ord, 'reactions' => duo_reactions_for($pdo, $sessionId, $ord, $uid, $partnerUid)]);
+}
+
+/**
+ * Signal éphémère de premier plan : présence (last_seen) et, si le champ de réponse ouvert vient d'être
+ * réellement modifié, « écrit sa réponse » pour le rang courant (expire après DUO_TYPING_TTL s). Ne reçoit
+ * et ne stocke jamais de texte ni de longueur. {leave: true} (écran quitté, application en arrière-plan) :
+ * plus de saisie, présence passée immédiatement à « hors ligne ».
+ */
+function duo_ping(PDO $pdo, int $uid, array $b): void
+{
+    rate('duo_ping.' . $uid, 120, 60);
+    [$session] = duo_sync_context($pdo, $uid, $b);
+    $sessionId = (int) $session['id'];
+    $now = time();
+    if ($session['status'] !== 'in_progress') ok(['now' => $now]);
+    $leave = !empty($b['leave']);
+    $typing = !$leave && !empty($b['typing']);
+    $ord = (int) ($b['ord'] ?? 0);
+    if ($typing && ($ord !== (int) $session['cur_ord'] || isset(duo_locked_uids($pdo, $sessionId, $ord)[$uid]))) $typing = false;
+    $pdo->prepare('UPDATE duo_participants SET last_seen = ?, typing_ord = ?, typing_until = ? WHERE session_id = ? AND uid = ?')
+        ->execute([$leave ? max(1, $now - DUO_PRESENCE_TTL - 1) : $now, $typing ? $ord : 0, $typing ? $now + DUO_TYPING_TTL : 0, $sessionId, $uid]);
+    ok(['now' => $now]);
 }
