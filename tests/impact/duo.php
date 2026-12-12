@@ -367,6 +367,9 @@ $r = req($A, 'duo_state', null, ['session' => $sid]);
 $after = null;
 foreach ($r['questions'] as $q) if ($q['ord'] === $ord1) $after = $q;
 check($after !== null && $after['text'] === $origTextFr, 'préservation des versions : une session déjà créée garde le texte figé à sa version d’origine, même après l’ajout d’une v2 admin');
+// Cette version de test n'a pas d'options : l'archiver pour ne pas laisser K01 sans réponses possibles aux suites
+// suivantes, qui partagent la même base (duo_sync.php crée de nouvelles sessions sur ce paquet).
+$db->prepare("UPDATE lib_versions SET status = 'archived' WHERE template_id = ? AND version = ?")->execute([$tplRow['template_id'], $nextVersion]);
 
 /* ------------------------- duo_cancel révoque les invitations en attente (jamais de ranimation tardive) */
 

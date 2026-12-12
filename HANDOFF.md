@@ -18,53 +18,50 @@ under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log, incl.
 | In progress | **Studioma evolution program** (decision S42): M1, M2, M6 (« Module 03 ») done and merged; **M8 Onboarding = owner's « Module 04 » done** (decision S46, DB **v18**) — committed and pushed on the branch, **not merged, not deployed**. Stopped as the program requires; waiting for the owner's review (merging deploys it within 5 minutes) and the next module prompt (recommended order: M7 Reports) |
 | Last task changed application code? | **yes** — Studioma (onboarding server + UI, migration v18, welcome replaced, admin funnel, tests, docs) |
 | Codex access | **not verified** — Codex has not been run on this repository from this session |
-## Current state — 2026-12-12 (Claude)
 
-- **`main` = production**: `c17aa1f` (PR #106, Google sign-in server side, merged by the owner; schema v14).
-- **Impact Challenge 2.3.0 — code complete, waiting for the owner**: branch `claude/impact-2-3-0` (from `c17aa1f`),
-  committed and pushed, **not merged, nothing deployed, nothing published**. Android counterpart:
-  `dehini31/impact-challenge-android` branch `claude/impact-2-3-0` (from `e88d6d0`), 2.3.0 / versionCode 8 (subject
-  to Play availability); its `docs/RELEASE_2.3.0.md` has the release notes (fr/ar/en) and the test report.
-- Deployment: `docs/impact-2.3.0-deploiement.md` (exact server changes, v15, PHP upload limits, checks, rollback).
-  **Server before app**: 2.2.x apps show generic errors for Quick links and the new Between Us codes, « Annulé » for
-  Quick games; the Web page `/impact/defi.php` plays Quick for everyone.
-- Between Us / Our Impact switches unchanged (Our Impact stays off). Between Us art redesign dropped by the owner.
+## Current state — 2026-12-12 (Claude, Impact Challenge 2.4.0)
 
-## Done — 2.3.0 (latest first)
+- **`origin/main` = production**: `1137484` (contains Impact 2.3.0, PR #108 `10c1b1e`, schema v15; live state
+  *(unverified)*). Android `main` = `998d7ff` (2.3.0 / 8).
+- **Impact Challenge 2.4.0 « Social Experiences & Shared Journey » — code complete, waiting for the owner**: branch
+  **`claude/impact-2-4-0-journey`** here (from `1137484`) and in `dehini31/impact-challenge-android` (from
+  `998d7ff`), committed and pushed, **draft PRs** dehini31/dehini-com#109 and dehini31/impact-challenge-android#6,
+  **not merged, nothing deployed, nothing signed or published**. Decision I13.
+- Docs: contract `docs/impact-2.4.0-contrat.md`; deployment `docs/impact-2.4.0-deploiement.md` (**server before
+  app**, backup, read-only check, suspension `IMPACT_DUO_SYNC_ENABLED false`, rollback); README Impact § 17;
+  Android `docs/RELEASE_2.4.0.md` (release notes ar/fr/en ≤ 500 chars + test report).
+- Old 2.3.0 sections of this file: `docs/handoff-archive.md` (entry of 2026-12-12).
 
-- **M6 tests and builds**: `tests/impact/run.sh` all suites 0 failed (play 151, library 41, duo 88, ourimpact 55,
-  notify 60, group_pack 36, web.js 19, google 31, v230 68); `migration.sh` OK (v7 to current schema 101/0, old code 11/0,
-  restore 3/0); production code `c17aa1f` on a v15 database: `migration.sh <dir> c17aa1f` step 4 11/0 (its other
-  steps assume a v7 start and do not apply). Android: 101 unit tests 0 failed against a local server with Between Us
-  on (2 skipped by design), E2E with it off 15 tests 0 failed (4 flag-on cases skipped); `lintRelease` 0 errors
-  0 warnings; debug APK and **unsigned** release AAB 2.3.0/8 built (bundletool: `com.dehini.defiimpact`, fr/ar/en).
-  Found and fixed in M6: a startup race in the app's `QuestionRepository` (M2 code; possible crash at launch).
-- **M5 intro video** (`97cb595` server; Android `204555e`, `325057a`): admin tab, storage outside `public_html` by SHA-256,
-  `ftyp` + finfo check, size limit, `config.intro` only when active; app downloads in the background, verifies size
-  and hash before replacing its cache, plays once per version (VideoView, « Passer » at once). Admin tab checked in
-  Chromium with a real MP4.
-- **M4 Between Us** (`ce2f039`): random compatible pack, no question replayed by the same pair, precise invitation
-  errors (Web + app).
-- **M3 Do You Know Me? simplified** (`f780b16`, `cd6e11b`): Quick / Live, circle themes, no repeats, Web Quick.
-- **M2 question groups** (`85d9dc7`): `impact/lib/data/question-groups.json`, served by `questions`.
-- Migration **v15** (additive): `circles.themes`, `games.kind`, `duo_sessions.no_repeat`, `dykm_used`,
-  `quick_results`. DECISIONS I12, README Impact § 16, ROADMAP.
+## Done — 2.4.0 (verified 2026-12-12)
 
-## Not verified
+- **Server** (`86f25ce`, `c38a8f8`, `83622db`, `e96988e` + docs): migration **v16** additive; Between Us synced
+  (`flow 1`, `cur_ord`, `duo_ready`, `duo_react`, `duo_ping`, 426 for old clients); `go.php` synced journey (ar/fr/en,
+  RTL); DYKM default title; **real bug fixed**: `500 database is locked` under concurrent writes (open read cursor;
+  `closeCursor()` in `rate()` and duo writes; deterministic test fails before, passes after).
+- **Tests**: `tests/impact/run.sh` exit 0 — play 151/0, library 41/0, duo 88/0, **duo_sync 114/0**, ourimpact 56/0,
+  notify 60/0, group_pack 36/0, web.js 49 ok, google 31/0, v230 69/0. `migration_v16.sh` OK (2.4.0 on v15 24/0,
+  production code on v16 12/0, restore 3/0). `migration.sh` OK (v7 data 14/0, migration 105/0, old code 11/0,
+  restore 3/0).
+- **Android** (2.4.0 / **versionCode 9**): full `testDebugUnitTest` against a local 2.4.0 server with Between Us on:
+  **115 tests, 0 failures**, 2 skipped by design (reviewer credentials; flag-off case), on `9719812`; after the
+  Arabic-neutral strings (`4e57bba`) the Duo/Social/Accessibility classes again 16 tests, 0 failures. Flag off, E2E
+  only: 21 tests, 0 failures, 7 flag-on cases skipped (run before the final polish commit). `lintRelease`: no issues. Debug APK + **unsigned** release AAB built;
+  bundletool: `com.dehini.defiimpact`, 2.4.0 / 9, fr/ar/en, `validate` OK, no signature files.
+- Screenshots (real, from the tests): Android `duo`, `dykm`, `social` in fr/ar/en; Web `go.php` 11 shots.
 
-- **No real device or emulator here**: language / RTL switching, native Google sign-in, intro video playback and
-  « Passer » on a phone, Quick / Live and Between Us flows on Android are covered only by JVM (Robolectric) tests
-  against a local server and by screenshots. Production state after deploy: not checked (nothing deployed).
-- Intro video download from dehini.com: the host's anti-bot page could answer instead of the file (the app rejects it
-  by size + SHA-256; the video then simply does not appear). The app uses its API client (same User-Agent, cookies).
+## Not verified / known limits
+
+- No real phone or emulator: RTL, presence/typing timing, intro video fit on real screens and the full journeys are
+  covered only by Robolectric tests against a local server, browser tests and screenshots.
+- versionCode 9 free on Play Console *(unverified)*. Live 6 h automatic start: explained in the lobby, rule unchanged.
+- A 2.3.0 app opening a 2.4.0 synced session shows its generic error (426); the browser link works.
+- `impact/lib/play.php` `BEGIN IMMEDIATE` sites not audited for the open-cursor issue (no failure seen).
 
 ## Waiting on the owner (only the owner can do these)
 
-1. Review and merge the server PR (when asked, Claude opens it) after a backup
-   (`php ~/dehini-com/tools/impact/sauvegarde.php`); check the PHP upload limit shown in the admin tab.
-2. Read-only checks of `docs/impact-2.3.0-deploiement.md` § 4 (`config` has `"intro":null`, `play_themes` ok).
-3. Then Android: merge `claude/impact-2-3-0`, check versionCode 8 is free, build the signed AAB with the upload
-   key (never in the repo), closed test. Test on a real phone (Arabic, Google sign-in, intro video).
+1. Review draft PRs #109 (server) and app #6; backup, then merge the server PR (= deploy within 5 minutes).
+2. Read-only check of `docs/impact-2.4.0-deploiement.md` § 4; then Android: check versionCode 9, sign the AAB with
+   the upload key (never in the repo), closed test on a real phone (Arabic, two accounts, journey end to end).
 - Still open from before: Between Us activation (2.2.0 doc), provisional game rules (I5), voice service (I3),
   Studioma next module (M7), PayPal questions — see `docs/handoff-archive.md`.
 
@@ -120,6 +117,13 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   machine); that check passed in every other run, including this final one run alone.
 
 ## Log (newest first)
+
+### 2026-12-12 — Claude Code — Impact Challenge 2.4.0 (Between Us synchronised journey)
+
+- Branch `claude/impact-2-4-0-journey` (here and in the app repository); see « Current state (Impact 2.4.0) » and
+  « Done — 2.4.0 » above. Tests run and results are listed there; nothing merged, deployed, signed or published.
+- The Arabic partner statuses were made gender-neutral at the end (`e96988e` here, `4e57bba` in the app); web.js
+  and the Android Duo screenshots were re-run after it.
 
 ### 2026-12-12 — Claude Code — dehini.com: targeted fixes (réalisations in 3 sections, en/ar + RTL, admin translations)
 

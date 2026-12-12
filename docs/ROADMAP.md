@@ -59,8 +59,16 @@ status changes; keep the history of finished items short.
 
 - **Impact Challenge 2.3.0** (2026-12-12, decision I12): branch `claude/impact-2-3-0` here and in the app repository
   (2.3.0 / versionCode 8, subject to Play availability): My Impact by themes, simplified Do You Know Me? (Quick /
-  Live), Between Us without repeats, admin-managed intro video. Tests green (see `HANDOFF.md`); not merged, not
-  deployed. Owner: deploy the server first per `docs/impact-2.3.0-deploiement.md`, then the signed AAB.
+  Live), Between Us without repeats, admin-managed intro video. Server merged into `main` (PR #108, `10c1b1e`, seen
+  in `git log` on 2026-12-12), so deployed by the cron *(live state unverified)*; app merged into its `main`
+  (`998d7ff`). Play publication of versionCode 8: *(unverified)*.
+
+- **Impact Challenge 2.4.0 « Social Experiences & Shared Journey »** (2026-12-12, decision I13): branch
+  `claude/impact-2-4-0-journey` here (from `main` `1137484`) and in the app repository (2.4.0 / versionCode 9,
+  subject to Play availability): Between Us synchronised station by station (presence, typing, reactions, history),
+  Do You Know Me? separated from Between Us with a one-question-at-a-time flow, intro video kept in proportion.
+  Tests green (see `HANDOFF.md`); not merged, not deployed, nothing signed or published. Owner: deploy the server
+  first per `docs/impact-2.4.0-deploiement.md`, then the signed AAB.
 
 ## Pending — owner actions (outside the code)
 

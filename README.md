@@ -791,6 +791,32 @@ Impact, packs de groupe et navigateur `web.js`).
 Migration **v15** additive. Déploiement (serveur **avant** l'application), vérifications et retour arrière :
 `docs/impact-2.3.0-deploiement.md`. Tests : `tests/impact/run.sh` (suite `v230` en plus).
 
+### 17. Impact Challenge 2.4.0 (Between Us : parcours synchronisé)
+
+- **Between Us**, strictement privé entre deux personnes (quels que soient leur genre ou leur relation), devient
+  un **parcours à deux, station par station** : la réponse de l'autre n'apparaît qu'après les deux confirmations,
+  et la station suivante ne s'ouvre qu'après le « Je suis prêt·e à continuer » des deux. Le serveur est la seule
+  autorité du rang (`duo_sessions.cur_ord`), même par l'API directe.
+- **Présence et saisie réelles** (« est en ligne », « écrit sa réponse… ») : de simples drapeaux à durée de vie
+  courte ; aucun brouillon, aucun texte ni aucune longueur ne quitte l'appareil. **Réactions** facultatives
+  (❤️ 😊 🤗 😮 👏) visibles du seul binôme. Réponses ouvertes empilées en pleine largeur, historique du plus récent
+  au plus ancien. Notifications : seulement celles de l'application (centre de notifications, e-mail selon les
+  préférences) ; aucune notification push, aucun chiffrement de bout en bout annoncé.
+- **Compatibilité** : les clients 2.4.0 (Android et `/impact/go.php`) envoient `X-Impact-Duo: 2` et créent des
+  sessions synchronisées (`flow = 1`) ; les sessions d'avant restent « chacun à son rythme » (`flow = 0`). Une
+  ancienne app reçoit `426 update_required` sur une session synchronisée (l'invitation n'est pas consommée ; le
+  lien s'ouvre aussi dans le navigateur). Suspension sans redéployer : `define('IMPACT_DUO_SYNC_ENABLED', false);`
+  dans `impact/config.php`.
+- **Do You Know Me?** : séparé de Between Us dans l'app ; titre par défaut explicite (« Connais-tu Mohammed ? »)
+  pour un défi créé sans titre. Moteurs Rapide et En direct inchangés (le démarrage automatique d'une partie en
+  direct 6 h après sa création est seulement expliqué dans la salle d'attente).
+- Correctif : plus de `500 database is locked` quand deux requêtes écrivent en même temps (`closeCursor()` avant
+  d'écrire, dans `rate()` et les actions Between Us).
+
+Contrat d'API commun : `docs/impact-2.4.0-contrat.md`. Migration **v16** additive. Déploiement (serveur **avant**
+l'application), vérifications, suspension et retour arrière : `docs/impact-2.4.0-deploiement.md`. Tests :
+`tests/impact/run.sh` (suite `duo_sync` en plus) et `tests/impact/migration_v16.sh`.
+
 ## Stats Meta KPIs (`/metakpis/`)
 
 Extension Chrome pour Meta Ads Manager + son site, en français et en anglais.

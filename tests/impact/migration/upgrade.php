@@ -6,7 +6,7 @@ $before = json_decode(file_get_contents($SNAP), true);
 $r = req($API, null, 'config');
 check(($r['code'] ?? 0) === 200, 'premier appel v8 ' . $r['raw']);
 $db = pdo($DBP);
-check((int) $db->query('PRAGMA user_version')->fetchColumn() === 15, 'user_version = 15');
+check((int) $db->query('PRAGMA user_version')->fetchColumn() === 16, 'user_version = 16');
 check($db->query('PRAGMA integrity_check')->fetchColumn() === 'ok', 'integrity_check');
 check(count($db->query('PRAGMA foreign_key_check')->fetchAll()) === 0, 'foreign_key_check vide');
 // migrate_v13 (additif, ALTER TABLE ADD COLUMN ... DEFAULT 'published') : la colonne existe et toute
@@ -24,6 +24,13 @@ check((int) $db->query("SELECT COUNT(*) FROM games WHERE kind != 'live'")->fetch
 check((int) $db->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('dykm_used', 'quick_results')")->fetchColumn() === 2, 'migrate_v15 : tables dykm_used et quick_results');
 check(in_array('no_repeat', array_column($db->query('PRAGMA table_info(duo_sessions)')->fetchAll(), 'name'), true), 'migrate_v15 : duo_sessions.no_repeat');
 check((int) $db->query('SELECT COUNT(*) FROM duo_sessions WHERE no_repeat != 0')->fetchColumn() === 0, 'migrate_v15 : sessions Between Us existantes jamais modifiées (no_repeat = 0)');
+// migrate_v16 (additif, 2.4.0) : parcours synchronisé ; toute session existante reste historique (flow 0).
+$cols = array_column($db->query('PRAGMA table_info(duo_sessions)')->fetchAll(), 'name');
+check(in_array('flow', $cols, true) && in_array('cur_ord', $cols, true), 'migrate_v16 : duo_sessions.flow et cur_ord');
+check((int) $db->query('SELECT COUNT(*) FROM duo_sessions WHERE flow != 0 OR cur_ord != 0')->fetchColumn() === 0, 'migrate_v16 : sessions existantes historiques (flow 0), jamais converties');
+check((int) $db->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('duo_ready', 'duo_reactions')")->fetchColumn() === 2, 'migrate_v16 : tables duo_ready et duo_reactions');
+$pc = array_column($db->query('PRAGMA table_info(duo_participants)')->fetchAll(), 'name');
+check(in_array('typing_ord', $pc, true) && in_array('typing_until', $pc, true), 'migrate_v16 : duo_participants.typing_ord et typing_until');
 // « users » a gagné la colonne guest (migrate_v10, additive) depuis la fixture v7 : projetée hors du
 // hachage, comme chaque colonne déjà ajoutée par une migration précédente (google_sub, opt_msg…).
 $after = snapshot($db, ['rate', 'sessions', 'meta'], ['users' => [
@@ -60,5 +67,5 @@ check($db->query('PRAGMA integrity_check')->fetchColumn() === 'ok', 'integrity_c
 check(count($db->query('PRAGMA foreign_key_check')->fetchAll()) === 0, 'foreign_key_check après usage');
 // Migration idempotente : un second passage ne change rien.
 $r = req($API, null, 'config');
-check((int) $db->query('PRAGMA user_version')->fetchColumn() === 15, 'second passage : toujours v15');
+check((int) $db->query('PRAGMA user_version')->fetchColumn() === 16, 'second passage : toujours v16');
 done('Migration v7 → v8');

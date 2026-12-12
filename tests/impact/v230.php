@@ -155,6 +155,8 @@ foreach ($s2['items'] as $i) $ans2[$i['stable_id']] = $i['options'][1]['id'];
 $l = req($H, 'play_create', ['kind' => 'live', 'circle_id' => $cid, 'answers' => $ans2]);
 $lg = $l['game'] ?? [];
 check(($lg['status'] ?? '') === 'LOBBY' && ($lg['can_start'] ?? false) === true, 'Live sans date : salle d\'attente ouverte, démarrage par l\'organisateur');
+// 2.4.0 : sans titre, un titre explicite depuis le prénom de l'hôte ; un titre choisi reste tel quel.
+check(($lg['title'] ?? '') === 'Connais-tu Hote ?' && ($q['game']['title'] ?? '') === 'Me connais-tu ?', 'titre par défaut « Connais-tu <prénom> ? » ; titre choisi conservé');
 $s3 = req($H, 'play_suggest', ['circle_id' => $cid]);
 check($s3['code'] === 409 && ($s3['error'] ?? '') === 'stock' && (int) ($s3['available'] ?? -1) === 0, 'stock insuffisant : erreur « stock » explicite');
 check(req($H, 'play_start', ['id' => $lg['id']])['error'] === 'nobody', 'démarrer sans joueur : refusé');
