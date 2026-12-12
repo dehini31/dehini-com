@@ -106,7 +106,7 @@ function migrate(PDO $pdo): void
     if ($v < 13) migrate_v13($pdo);
     if ($v < 14) migrate_v14($pdo);
     if ($v < 15) migrate_v15($pdo);
-if ($v < 16) migrate_v16($pdo);
+    if ($v < 16) migrate_v16($pdo);
 }
 
 function migrate_v1(PDO $pdo): void
