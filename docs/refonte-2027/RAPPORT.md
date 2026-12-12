@@ -218,8 +218,8 @@ site affichent « Disponible une fois le nouveau site déployé ».
 - Anti-spam : champ piège, jeton horodaté signé (envoi refusé s'il est trop rapide ou trop ancien), **limites par
   adresse IP** (6 demandes et 30 diagnostics par heure), 10 essais de connexion admin par quart d'heure.
 - En-têtes : Content-Security-Policy stricte (aucun script en ligne), HSTS, `X-Frame-Options`, `Referrer-Policy`,
-  `Permissions-Policy`, `nosniff`. Redirection HTTPS. Cookie admin `HttpOnly`, `Secure`, `SameSite=Strict`,
-  limité à `/admin/` ; jeton CSRF sur toute écriture.
+  `Permissions-Policy`, `nosniff`. Redirection HTTPS. Cookie admin `HttpOnly`, `Secure`, `SameSite=Lax`,
+  chemin `/` car partagé avec les autres plateformes (correction du 12 décembre) ; jeton CSRF sur toute écriture.
 - Code, bibliothèques et vues inaccessibles depuis le web (`site/lib`, `site/views`, `config.php`, `deploy.sh`,
   documents du dépôt) ; base de données hors `public_html`.
 - **Aucun secret dans le code ni dans le navigateur** : le jeton de l'API Conversions Meta se dépose dans

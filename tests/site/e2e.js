@@ -153,7 +153,8 @@ const answersAll = v => { const a = {}; ["p1", "p2", "n1", "n2", "s1", "s2", "r1
   const login = await adm.post("/admin/api.php?action=login", { json: { password: "mot-de-passe-test" } });
   adm.csrf = login.json && login.json.csrf;
   ok(login.status === 200 && login.json.site === true, "admin : connexion, outils du site détectés");
-  ok(/HttpOnly/i.test((login.headers["set-cookie"] || []).join(";")) && /SameSite=Strict/i.test((login.headers["set-cookie"] || []).join(";")), "cookie de session HttpOnly et SameSite=Strict");
+  const admCookie = (login.headers["set-cookie"] || []).join(";");
+  ok(/HttpOnly/i.test(admCookie) && /SameSite=Lax/i.test(admCookie) && /path=\/(;|$)/i.test(admCookie), "cookie de session HttpOnly, SameSite=Lax, chemin / (partagé avec les autres plateformes)", admCookie);
   ok((await adm.post("/admin/api.php?action=settings_save", { json: { values: { meta_pixel_id: "123456789012" } } })).status === 403, "écriture sans jeton CSRF refusée");
   const badSet = await adm.admin("settings_save", { values: { gtm_id: "\"><script>" } });
   ok(badSet.status === 422 && badSet.json.errors.gtm_id, "réglage invalide refusé avec message");

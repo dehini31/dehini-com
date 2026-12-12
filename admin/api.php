@@ -13,8 +13,12 @@
  */
 declare(strict_types=1);
 
+// Cookie « dehini_admin » partagé avec les autres plateformes (Marketing, Impact, Maillage, Stats Meta KPIs,
+// admin Studioma) : chemin « / » obligatoire, et SameSite=Lax pour qu'il accompagne aussi un retour depuis un
+// autre site (connexion Meta du Marketing Dashboard). Lax bloque déjà les envois POST venus d'ailleurs, et
+// chaque écriture exige en plus le jeton CSRF.
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['SERVER_PORT'] ?? '') === '443';
-session_set_cookie_params(['lifetime' => 0, 'path' => '/admin/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Strict']);
+session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
 session_name('dehini_admin');
 session_start();
 

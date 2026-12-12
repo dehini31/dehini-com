@@ -4,11 +4,11 @@ Shared memory between **Claude Code** and **OpenAI Codex** (protocol: `AGENTS.md
 state » block short and true; add a log entry at the top of « Log » after every meaningful task. Never write
 secrets here. Mark anything you could not verify as *(unverified)*.
 
-## Current state — 2026-12-08
+## Current state — 2026-12-12
 
 | | |
 |---|---|
-| Latest work (other branch) | **dehini.com 2027 redesign** (2026-12-08) on **`claude/confident-hamilton-t99rbn`** (from `main` `31083fa`; pushed; no pull request — not asked): new server-rendered personal/consulting site `index.php` + `site/`, admin tabs (leads, diagnostics, articles, settings), `deploy.sh`, `tests/site/`. **Not merged, not live**; the owner must validate (`docs/refonte-2027/RAPPORT.md`), then merge **and** switch the cron line to `deploy.sh` — merging alone keeps the old page (see the Log entry of 2026-12-08). Touches no other platform |
+| Latest work (other branch) | **dehini.com 2027 site — merged and live**: PR #98 merged into `main` (`06668a4`); the owner ran `deploy.sh` and the new site answers on https://dehini.com (checked 2026-12-12 from outside: new title, `/diagnostic`, `/site/assets/*`, new admin files). **Open issue**: the owner sees « Impossible de charger le contenu » in `/admin/` after logging in — cause not yet known (see the Log entry of 2026-12-12). Follow-up fix (admin cookie path `/` + SameSite=Lax) pushed on `claude/confident-hamilton-t99rbn`, **not merged** |
 | Parallel work (other branch) | **ELBAHI FERTI multi-page site** (2026-12-03) on **`claude/el-bahi-com`** — since merged into `main` (PR #97, `740cb15`, seen in `git log` on 2026-12-08; see the Log entry of 2026-12-03): independent of Studioma, touches only `elbahiferti/`, `tests/elbahiferti/`, docs |
 | Last agent | Claude Code (cloud session) |
 | Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): fast-forwarded to `main` `4aba1c1` (M3 merged, PR #95), then the **M4 Onboarding commits** on top. **No open pull request** for M4 (not asked yet) |
@@ -156,6 +156,25 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
   machine); that check passed in every other run, including this final one run alone.
 
 ## Log (newest first)
+
+### 2026-12-12 — Claude Code — dehini.com 2027: live; admin cookie fix
+
+- PR #98 merged by the owner (`06668a4`); the owner ran `cd ~/dehini-com && git pull && bash deploy.sh` in the cPanel
+  terminal (a first `git pull` collided with the cron's own pull: `cannot lock ref`, harmless). Live checks from outside:
+  home title is the new one, `/diagnostic`, `/site/assets/site.css`, `/admin/crm.js` answer 200, `robots.txt` has the
+  new lines. Whether the cron line was replaced by `deploy.sh` (and the old one removed): *(unverified)* — asked the owner
+  for `crontab -l`.
+- **Owner report**: `/admin/` shows « Impossible de charger le contenu » after login (`boot()` → `action=data` not OK).
+  Login itself succeeds. Cause **not confirmed**: asked the owner to open `/admin/api.php?action=data` after logging in
+  and to retry in a private window. Live headers show the admin cookie as `path=/; secure; HttpOnly; SameSite=Strict`
+  although the code asked for `path=/admin/` (host or proxy rewrites the path *(unverified)*).
+- **Fix pushed (not merged)**: `admin/api.php` cookie back to `path=/` and `SameSite=Lax`. Reason: the `dehini_admin`
+  session is shared with Marketing, Impact, Maillage, Stats Meta KPIs and the Studioma admin; `/admin/` would hide it
+  from them on hosts that honour the path, and `Strict` drops it on returns from other sites (Marketing's Meta OAuth
+  callback), where those platforms would then start a fresh session and overwrite the admin cookie. e2e test updated;
+  `tests/site/run.sh` 54/54 + 96/96.
+- **Next step**: read the owner's diagnostic; if the cookie fix is the answer, the owner merges it (new PR when asked)
+  and the cron / `deploy.sh` copies it.
 
 ### 2026-12-08 — Claude Code — dehini.com: 2027 redesign (consulting site, diagnostic, leads, admin)
 
