@@ -45,6 +45,7 @@ $T = [
         'pitch' => 'Qui connaît le mieux {name} ? 5 manches, de plus en plus serrées : une erreur et vous continuez en spectateur.',
         'starts' => 'Début', 'players' => '{n} / {max} joueurs', 'rounds' => '{n} manches · {p} place(s) à gagner',
         'st_SCHEDULED' => 'Programmé', 'st_LOBBY' => "Salle d'attente", 'st_LIVE' => 'En direct', 'st_FINISHED' => 'Terminé', 'st_CANCELLED' => 'Annulé',
+        'st_QUICK' => 'Rapide', 'q_pitch' => 'Défi rapide : répondez quand vous voulez. Les bonnes réponses et le classement s\'affichent après l\'envoi.', 'q_send' => 'Envoyer mes réponses', 'q_once' => 'Une seule participation par personne.', 'q_all' => 'Répondez à toutes les questions.', 'q_score' => '{g}/{t} bonnes réponses', 'q_rank' => 'Rang {r} sur {n}', 'q_answers' => 'Les réponses', 'q_board' => 'Classement', 'q_host' => 'Vous organisez ce défi : partagez le lien. Participations : {n}.', 'q_create' => 'Créer mon défi dans l\'application', 'err_already' => 'Vous avez déjà participé à ce défi.', 'err_quick' => 'Ce défi rapide se joue directement.',
         'private' => "Ce défi est réservé aux membres d'un cercle.",
         'nf_t' => 'Lien introuvable', 'nf' => "Ce défi ou cette invitation n'existe pas, ou n'est plus disponible.",
         'open_app' => "Ouvrir dans l'application", 'get_app' => 'Télécharger Impact Challenge',
@@ -103,6 +104,7 @@ $T = [
         'pitch' => 'من يعرف {name} أكثر؟ 5 جولات تضيق تدريجياً: خطأ واحد وتتابع كمشاهد.',
         'starts' => 'البداية', 'players' => '{n} / {max} لاعبين', 'rounds' => '{n} جولات · {p} مركز(مراكز) للفوز',
         'st_SCHEDULED' => 'مبرمج', 'st_LOBBY' => 'قاعة الانتظار', 'st_LIVE' => 'مباشر', 'st_FINISHED' => 'انتهى', 'st_CANCELLED' => 'أُلغي',
+        'st_QUICK' => 'سريع', 'q_pitch' => 'تحدٍّ سريع: أجب متى شئت. تظهر الإجابات الصحيحة والترتيب بعد الإرسال.', 'q_send' => 'إرسال إجاباتي', 'q_once' => 'مشاركة واحدة لكلّ شخص.', 'q_all' => 'أجب عن كلّ الأسئلة.', 'q_score' => '{g}/{t} إجابات صحيحة', 'q_rank' => 'المرتبة {r} من {n}', 'q_answers' => 'الإجابات', 'q_board' => 'الترتيب', 'q_host' => 'أنت منظّم هذا التحدي: شارك الرابط. المشاركات: {n}.', 'q_create' => 'أنشئ تحدّيك في التطبيق', 'err_already' => 'لقد شاركت في هذا التحدي من قبل.', 'err_quick' => 'هذا التحدي السريع يُلعب مباشرة.',
         'private' => 'هذا التحدي مخصّص لأعضاء دائرة.',
         'nf_t' => 'الرابط غير موجود', 'nf' => 'هذا التحدي أو هذه الدعوة غير موجودة، أو لم تعد متاحة.',
         'open_app' => 'افتح في التطبيق', 'get_app' => 'حمّل Impact Challenge',
@@ -161,6 +163,7 @@ $T = [
         'pitch' => 'Who knows {name} best? 5 rounds, getting tighter: one mistake and you carry on as a spectator.',
         'starts' => 'Starts', 'players' => '{n} / {max} players', 'rounds' => '{n} rounds · {p} place(s) to win',
         'st_SCHEDULED' => 'Scheduled', 'st_LOBBY' => 'Lobby', 'st_LIVE' => 'Live', 'st_FINISHED' => 'Finished', 'st_CANCELLED' => 'Cancelled',
+        'st_QUICK' => 'Quick', 'q_pitch' => 'Quick challenge: answer whenever you like. The right answers and the ranking show after you send.', 'q_send' => 'Send my answers', 'q_once' => 'One go per person.', 'q_all' => 'Answer every question.', 'q_score' => '{g}/{t} right answers', 'q_rank' => 'Rank {r} of {n}', 'q_answers' => 'The answers', 'q_board' => 'Ranking', 'q_host' => 'You host this challenge: share the link. Players so far: {n}.', 'q_create' => 'Create my challenge in the app', 'err_already' => 'You have already taken this challenge.', 'err_quick' => 'This quick challenge is played directly.',
         'private' => "This challenge is for a circle's members.",
         'nf_t' => 'Link not found', 'nf' => "This challenge or invitation doesn't exist, or is no longer available.",
         'open_app' => 'Open in the app', 'get_app' => 'Get Impact Challenge',
@@ -236,6 +239,7 @@ if ($game) {
         'status' => $st, 'private' => $private, 'starts_at' => (int) $game['starts_at'],
         'players' => count_status($gid, ['registered', 'qualified', 'eliminated', 'left', 'winner', 'finalist']),
         'max' => (int) $game['max_players'], 'places' => (int) $game['places'], 'rounds' => PLAY_ROUNDS,
+        'quick' => ($game['kind'] ?? 'live') === 'quick', // 2.3.0 : défi rapide, joué seul, sans rendez-vous
     ];
 } elseif ($circle) {
     $owner = $circle['owner'] !== null ? (string) (people([(int) $circle['owner']])[(int) $circle['owner']]['name'] ?? '') : '';
@@ -247,6 +251,7 @@ if ($game) {
 if ($view['kind'] === 'none') http_response_code(404);
 
 $phase = function (string $st): string {
+    if ($st === 'QUICK') return 'QUICK';
     if ($st === 'SCHEDULED' || $st === 'LOBBY' || $st === 'FINISHED' || $st === 'CANCELLED') return $st;
     return 'LIVE';
 };
@@ -373,12 +378,16 @@ $boot = ['lang' => $lang, 'view' => $view, 't' => $t, 'intent' => $intent, 'stor
     <?php if ($view['private']): ?>
     <p class="note"><?= h($t['private']) ?></p>
     <?php else: ?>
+    <?php if ($view['quick']): ?>
+    <p style="margin-top:10px"><?= h($t['q_pitch']) ?></p>
+    <?php else: ?>
     <p style="margin-top:10px"><?= h(tr($t, 'pitch', ['name' => $host])) ?></p>
     <div class="meta">
       <span><?= h($t['starts']) ?> : <time id="startsAt" datetime="<?= gmdate('c', intdiv($view['starts_at'], 1000)) ?>"><?= gmdate('Y-m-d H:i', intdiv($view['starts_at'], 1000)) ?> UTC</time></span>
       <span id="playersN"><?= h(tr($t, 'players', ['n' => $view['players'], 'max' => $view['max']])) ?></span>
       <span><?= h(tr($t, 'rounds', ['n' => $view['rounds'], 'p' => $view['places']])) ?></span>
     </div>
+    <?php endif ?>
     <?php endif ?>
   </section>
   <section class="card" id="live" hidden aria-live="polite"></section>
@@ -540,6 +549,7 @@ async function gameGate() {
   try { card = (await api("play_get", undefined, { code: V.code })).game; }
   catch (e) { gate.innerHTML = `<p class="note">${esc(e.code === "not_found" ? T.gone : errText(e))}</p>`; return; }
   if (card.private) { gate.hidden = true; return; }
+  if (card.kind === "quick") return quickGate();
   if (card.role !== "none" || ["FINISHED", "CANCELLED"].includes(card.status)) { V.id = card.id; return startLive(); }
   const late = !["SCHEDULED", "LOBBY"].includes(card.status) || card.players >= card.max_players;
   gate.innerHTML = `<div class="row" style="margin-top:0"><button class="btn" id="gJoin">${esc(late ? T.join_watch : T.join)}</button></div><p class="err" id="gErr"></p>`;
@@ -547,6 +557,44 @@ async function gameGate() {
     e.target.disabled = true;
     try { const d = await api("play_join", { code: V.code }); V.id = d.state.id; take(d.state); startLive(); }
     catch (ex) { $("#gErr").textContent = errText(ex); e.target.disabled = false; }
+  });
+}
+/* Défi rapide (2.3.0) : questions figées, réponses cachées jusqu'à l'envoi, une seule participation, classement. */
+let quickT0 = 0;
+const fill = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => (k in o ? o[k] : m));
+async function quickGate() {
+  let q;
+  try { q = (await api("play_quick", undefined, { code: V.code })).quick; }
+  catch (e) { gate.innerHTML = `<p class="note">${esc(e.code === "not_found" ? T.gone : errText(e))}</p>`; return; }
+  quickRender(q);
+}
+function quickBoard(q) {
+  if (!q.board || !q.board.length) return "";
+  return `<h2>${esc(T.q_board)}</h2><ol class="msgs">${q.board.map(r => `<li><b>${r.rank}.</b> <span dir="auto">${esc(r.name)}</span> · ${r.good}/${r.total}</li>`).join("")}</ol>`;
+}
+function quickAnswers(q, mine) {
+  return `<h2>${esc(T.q_answers)}</h2>` + q.questions.map((x, i) => `<p dir="auto"><b>${esc(x.prompt)}</b><br>${x.options.map((o, j) =>
+    `<span dir="auto" style="${j === x.correct ? "font-weight:700;color:#2f6b4f" : (mine && mine[i] === j ? "text-decoration:line-through" : "")}">${esc(o)}</span>`).join(" · ")}</p>`).join("");
+}
+function quickRender(q) {
+  if (q.is_host) { gate.innerHTML = `<p class="note">${esc(fill(T.q_host, { n: q.players }))}</p>${quickBoard(q)}${quickAnswers(q, null)}`; return; }
+  if (q.me) {
+    gate.innerHTML = `<h2>${esc(fill(T.q_score, { g: q.me.good, t: q.me.total }))}</h2><p class="muted">${esc(fill(T.q_rank, { r: q.me.rank, n: q.players }))}</p>
+      <div class="row"><a class="btn" href="${esc(/Android/i.test(navigator.userAgent) ? B.intent : B.store)}">${esc(T.q_create)}</a></div>${quickBoard(q)}${quickAnswers(q, q.me.choices)}`;
+    return;
+  }
+  if (q.status !== "QUICK") { gate.innerHTML = `<p class="note">${esc(T.gone)}</p>`; return; }
+  quickT0 = Date.now();
+  gate.innerHTML = `<form id="qF">${q.questions.map((x, i) => `<fieldset class="f"><legend dir="auto"><b>${i + 1}. ${esc(x.prompt)}</b></legend>${x.options.map((o, j) =>
+    `<label style="display:block;margin:6px 0"><input type="radio" name="q${i}" value="${j}"> <span dir="auto">${esc(o)}</span></label>`).join("")}</fieldset>`).join("")}
+    <div class="row"><button class="btn" type="submit">${esc(T.q_send)}</button></div><p class="small muted">${esc(T.q_once)}</p><p class="err" id="qErr"></p></form>`;
+  $("#qF").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const choices = q.questions.map((x, i) => { const r = ev.target.querySelector(`input[name="q${i}"]:checked`); return r ? Number(r.value) : -1; });
+    if (choices.includes(-1)) { $("#qErr").textContent = T.q_all; return; }
+    const btn = ev.target.querySelector("button"); btn.disabled = true;
+    try { quickRender((await api("play_quick_submit", { code: V.code, choices, ms: Date.now() - quickT0 })).quick); }
+    catch (ex) { $("#qErr").textContent = errText(ex); btn.disabled = false; if (ex.code === "already") quickGate(); }
   });
 }
 function startLive() {
