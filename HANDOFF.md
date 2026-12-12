@@ -21,12 +21,14 @@ under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log, incl.
 
 ## Current state — 2026-12-12 (Claude, Impact Challenge 2.4.0)
 
-- **`origin/main` = production**: `1137484` (contains Impact 2.3.0, PR #108 `10c1b1e`, schema v15; live state
-  *(unverified)*). Android `main` = `998d7ff` (2.3.0 / 8).
+- **`origin/main` = production**: `7946bf1` = **Impact 2.4.0 merged by the owner** (PR #109, 2026-12-12 22:39 UTC).
+  Checked from outside at 22:40 UTC: `/impact/go.php` serves the 2.4.0 page (`X-Impact-Duo` present). Migration
+  v16 and the `duo_*` actions on the live server: *(unverified: need a test account)*. Android `main` = `d920235`
+  (PR #6 merged, 2.4.0 / 9): **not signed, not published**.
 - **Impact Challenge 2.4.0 « Social Experiences & Shared Journey » — code complete, waiting for the owner**: branch
   **`claude/impact-2-4-0-journey`** here (from `1137484`) and in `dehini31/impact-challenge-android` (from
-  `998d7ff`), committed and pushed, **draft PRs** dehini31/dehini-com#109 and dehini31/impact-challenge-android#6,
-  **not merged, nothing deployed, nothing signed or published**. Decision I13.
+  `998d7ff`); both PRs (dehini31/dehini-com#109, dehini31/impact-challenge-android#6) **merged by the owner**;
+  server deployed by the cron; app **not signed, not published**. Decision I13.
 - Docs: contract `docs/impact-2.4.0-contrat.md`; deployment `docs/impact-2.4.0-deploiement.md` (**server before
   app**, backup, read-only check, suspension `IMPACT_DUO_SYNC_ENABLED false`, rollback); README Impact § 17;
   Android `docs/RELEASE_2.4.0.md` (release notes ar/fr/en ≤ 500 chars + test report).
@@ -59,9 +61,10 @@ under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log, incl.
 
 ## Waiting on the owner (only the owner can do these)
 
-1. Review draft PRs #109 (server) and app #6; backup, then merge the server PR (= deploy within 5 minutes).
-2. Read-only check of `docs/impact-2.4.0-deploiement.md` § 4; then Android: check versionCode 9, sign the AAB with
-   the upload key (never in the repo), closed test on a real phone (Arabic, two accounts, journey end to end).
+1. Done: PRs merged, server live (§ 4 page check passed). Still to do on the live site with two test accounts: one
+   Between Us journey end to end on `/impact/go.php` (`docs/impact-2.4.0-deploiement.md` § 4).
+2. Android: check versionCode 9 is free, sign the AAB with the upload key (never in the repo), closed test on two
+   real phones (Arabic and French, journey end to end), then production (`docs/RELEASE_2.4.0.md` § 5–7).
 - Still open from before: Between Us activation (2.2.0 doc), provisional game rules (I5), voice service (I3),
   Studioma next module (M7), PayPal questions — see `docs/handoff-archive.md`.
 

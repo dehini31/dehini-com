@@ -67,8 +67,8 @@ status changes; keep the history of finished items short.
   `claude/impact-2-4-0-journey` here (from `main` `1137484`) and in the app repository (2.4.0 / versionCode 9,
   subject to Play availability): Between Us synchronised station by station (presence, typing, reactions, history),
   Do You Know Me? separated from Between Us with a one-question-at-a-time flow, intro video kept in proportion.
-  Tests green (see `HANDOFF.md`); not merged, not deployed, nothing signed or published. Owner: deploy the server
-  first per `docs/impact-2.4.0-deploiement.md`, then the signed AAB.
+  Tests green (see `HANDOFF.md`). Merged by the owner on 2026-12-12 (PR #109 `7946bf1`, app PR #6 `d920235`);
+  server page checked live from outside. App not signed, not published: owner signs the AAB, closed test, Play.
 
 ## Pending — owner actions (outside the code)
 

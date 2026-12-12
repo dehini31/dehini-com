@@ -1,7 +1,9 @@
 # Impact Challenge 2.4.0 — déploiement serveur (DZSecurity) puis application
 
 À faire **uniquement sur décision du propriétaire**. Aucun agent ne fusionne dans `main`, n'agit sur cPanel ni ne
-publie sur Google Play (`AGENTS.md` § 3). État au 2026-12-12 : rien fusionné, rien déployé, rien signé, rien publié.
+publie sur Google Play (`AGENTS.md` § 3). État au 2026-12-12 : **serveur fusionné par le propriétaire** (PR #109,
+`7946bf1`, 22:39 UTC) et en ligne (contrôle du § 4 réussi à 22:40 UTC) ; application fusionnée (PR #6), **ni
+signée ni publiée**.
 
 - Serveur : branche `claude/impact-2-4-0-journey` de `dehini31/dehini-com` (depuis `main` `1137484`, qui contient
   2.3.0, schéma v15).
