@@ -6,6 +6,15 @@ and 5a of Impact 2.2.0). No secrets; mark anything not verified *(unverified)*.
 
 ## Current state — 2026-12-12
 
+- **In progress: Impact 2.3.0** on `claude/impact-2-3-0` (from `main` `c17aa1f`; pushed; not merged, nothing deployed).
+  Android counterpart: `dehini31/impact-challenge-android` branch `claude/impact-2-3-0` (from `e88d6d0`), 2.3.0/8.
+  Done: M2 question groups (`impact/lib/data/question-groups.json`, metadata only); M3 simplified Do You Know Me
+  (Quick/Live, circle themes, no repeats, `defi.php` Quick); M4 Between Us (random pack, no replay per pair, clear
+  invitation errors); migration **v15** additive (`circles.themes`, `games.kind`, `duo_sessions.no_repeat`,
+  tables `dykm_used`, `quick_results`). Tests: `run.sh` all suites 0 failed, `migration.sh` OK. Next: M5 intro
+  video (admin + Android), M6 builds, `docs/impact-2.3.0-deploiement.md`. **Deploy the server before shipping the
+  app**: the 2.2.x app shows generic errors for Quick links and the new duo codes, and « Annulé » for Quick games.
+
 - **`main` = production**: `cf22342` (PR #104, merged by the owner 2026-12-12 00:22 UTC: Our Impact behind its own
   switch, hidden on Web, activation doc). Production checked read-only at 00:25 UTC: `me` ok; `lib_packs`, `duo_my`,
   `ourimpact_my`, `notify_list` → `disabled` (flag off). Deploy of `go.php` **not confirmed from here**: the host's
