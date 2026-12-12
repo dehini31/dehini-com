@@ -1197,6 +1197,9 @@ function migrate_v15(PDO $pdo): void
 {
     add_column($pdo, 'circles', 'themes', "TEXT NOT NULL DEFAULT ''");
     add_column($pdo, 'games', 'kind', "TEXT NOT NULL DEFAULT 'live'");
+    // Between Us : 1 = questions déjà jouées par les deux mêmes personnes remplacées à l'acceptation
+    // (sessions créées depuis un pack à partir de 2.3.0 ; 0 pour toutes les sessions existantes, jamais modifiées).
+    add_column($pdo, 'duo_sessions', 'no_repeat', 'INTEGER NOT NULL DEFAULT 0');
     $pdo->exec(<<<SQL
     CREATE TABLE IF NOT EXISTS dykm_used (
         scope TEXT NOT NULL,

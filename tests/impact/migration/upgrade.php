@@ -22,6 +22,8 @@ check(in_array('themes', array_column($db->query('PRAGMA table_info(circles)')->
 check(in_array('kind', array_column($db->query('PRAGMA table_info(games)')->fetchAll(), 'name'), true), 'migrate_v15 : games.kind');
 check((int) $db->query("SELECT COUNT(*) FROM games WHERE kind != 'live'")->fetchColumn() === 0, 'migrate_v15 : toute partie existante reste live');
 check((int) $db->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('dykm_used', 'quick_results')")->fetchColumn() === 2, 'migrate_v15 : tables dykm_used et quick_results');
+check(in_array('no_repeat', array_column($db->query('PRAGMA table_info(duo_sessions)')->fetchAll(), 'name'), true), 'migrate_v15 : duo_sessions.no_repeat');
+check((int) $db->query('SELECT COUNT(*) FROM duo_sessions WHERE no_repeat != 0')->fetchColumn() === 0, 'migrate_v15 : sessions Between Us existantes jamais modifiées (no_repeat = 0)');
 // « users » a gagné la colonne guest (migrate_v10, additive) depuis la fixture v7 : projetée hors du
 // hachage, comme chaque colonne déjà ajoutée par une migration précédente (google_sub, opt_msg…).
 $after = snapshot($db, ['rate', 'sessions', 'meta'], ['users' => [

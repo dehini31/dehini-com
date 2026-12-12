@@ -101,6 +101,7 @@ $sid = (int) ($_GET['s'] ?? 0);
   var MODES = ['how_well_do_you_know_me', 'what_connects_us', 'do_you_remember', 'things_i_never_told_you', 'our_impact_on_each_other'];
   var STR = {
     fr: { bad_token: "Lien invalide.", expired: "Ce lien d'invitation a expiré ou a déjà été utilisé.",
+      own_invite: "C'est votre propre invitation : envoyez ce lien à la personne de votre choix.", invite_used: 'Cette invitation a déjà été utilisée.', invite_closed: "Cette invitation a été retirée ou refusée.", session_closed: "Cette expérience n'est plus ouverte (annulée ou déjà commencée).", already_joined: 'Vous participez déjà à cette expérience.', random_pack: 'Au hasard',
       pseudonym: 'Votre prénom ou pseudonyme', birth: 'Date de naissance', terms_pre: "J'ai au moins 16 ans et j'accepte les ",
       terms_link: "conditions d'utilisation", join: 'Rejoindre', joining: 'Un instant…', accept: 'Accepter', decline: 'Refuser',
       modes: { how_well_do_you_know_me: 'À quel point me connais-tu ?', what_connects_us: 'Ce qui nous rapproche',
@@ -130,6 +131,7 @@ $sid = (int) ($_GET['s'] ?? 0);
       exists: 'Un espace Our Impact existe déjà entre vous.', back: '← Mes parties', error: 'Une erreur est survenue. Réessayez.',
       blocked: 'Cette invitation ne peut pas être acceptée.', full: 'Cette partie a déjà ses deux joueurs.' },
     ar: { bad_token: 'الرابط غير صالح.', expired: 'انتهت صلاحية رابط الدعوة أو تم استخدامه من قبل.',
+      own_invite: 'هذه دعوتك أنت: أرسل هذا الرابط إلى الشخص الذي تختاره.', invite_used: 'استُخدمت هذه الدعوة من قبل.', invite_closed: 'سُحبت هذه الدعوة أو رُفضت.', session_closed: 'لم تعد هذه التجربة مفتوحة (أُلغيت أو بدأت بالفعل).', already_joined: 'أنت مشارك في هذه التجربة بالفعل.', random_pack: 'عشوائي',
       pseudonym: 'اسمك أو لقبك', birth: 'تاريخ الميلاد', terms_pre: 'عمري 16 سنة فأكثر وأوافق على ',
       terms_link: 'شروط الاستخدام', join: 'انضم', joining: 'لحظة...', accept: 'قبول', decline: 'رفض',
       modes: { how_well_do_you_know_me: 'واش تعرفني مليح؟', what_connects_us: 'واش يجمعنا؟',
@@ -159,6 +161,7 @@ $sid = (int) ($_GET['s'] ?? 0);
       exists: 'توجد مساحة Our Impact بينكما.', back: 'ألعابي →', error: 'حدث خطأ. أعد المحاولة.',
       blocked: 'لا يمكن قبول هذه الدعوة.', full: 'هذه اللعبة مكتملة.' },
     en: { bad_token: 'Invalid link.', expired: 'This invitation link has expired or was already used.',
+      own_invite: 'This is your own invitation: send this link to the person of your choice.', invite_used: 'This invitation has already been used.', invite_closed: 'This invitation was withdrawn or declined.', session_closed: 'This experience is no longer open (cancelled or already started).', already_joined: 'You are already part of this experience.', random_pack: 'Surprise me',
       pseudonym: 'Your first name or nickname', birth: 'Date of birth', terms_pre: 'I am at least 16 and I accept the ',
       terms_link: 'terms of use', join: 'Join', joining: 'One moment…', accept: 'Accept', decline: 'Decline',
       modes: { how_well_do_you_know_me: 'How Well Do You Know Me?', what_connects_us: 'What Connects Us?',
@@ -235,6 +238,9 @@ $sid = (int) ($_GET['s'] ?? 0);
     if (r && r.error === 'blocked') return s.blocked;
     if (r && r.error === 'full') return s.full;
     if (r && r.error === 'exists') return s.exists;
+    // 2.3.0 : codes d'invitation explicites (sa propre invitation, déjà utilisée, retirée, session fermée).
+    if (r && ['own_invite', 'invite_used', 'invite_closed', 'session_closed', 'already_joined'].indexOf(r.error) !== -1) return s[r.error];
+    if (r && r.error === 'not_found') return s.expired;
     return s.error;
   }
   function showError(msg) { stopPoll(); render([el('div', { class: 'card err', text: msg })]); }
@@ -287,13 +293,14 @@ $sid = (int) ($_GET['s'] ?? 0);
         if (state.user) return call('duo_my').then(function (r) {
           var item = (r.items || [])[0];
           if (item && item.has_partner) { location.replace(sessionUrl(item.id)); return; }
-          showError(t().expired);
+          showError(errText(p));
         });
-        showError(t().expired);
+        showError(errText(p));
         return;
       }
       if (!localStorage.getItem('duo_lang') && p.lang && STR[p.lang]) { state.lang = p.lang; applyLang(); }
       document.getElementById('t-sub').textContent = t().invited_by + ' ' + modeLabel(p.mode);
+      if (p.own) { showError(t().own_invite); return; } // l'hôte ouvre son propre lien
       if (state.user) showAcceptAsUser(p); else showJoin(p);
     });
   }
@@ -304,7 +311,7 @@ $sid = (int) ($_GET['s'] ?? 0);
     var btn = el('button', { text: s.accept, onclick: function () {
       btn.disabled = true;
       call('duo_accept', { token: TOKEN }).then(function (r) {
-        if (!r.ok) { btn.disabled = false; err.textContent = r.error === 'not_found' ? s.expired : errText(r); err.style.display = ''; return; }
+        if (!r.ok) { btn.disabled = false; err.textContent = errText(r); err.style.display = ''; return; }
         location.replace(sessionUrl(r.session.id));
       });
     } });
@@ -334,7 +341,7 @@ $sid = (int) ($_GET['s'] ?? 0);
       }).then(function (r) {
         if (!r.ok) {
           btn.disabled = false; btn.textContent = s.join;
-          err.textContent = r.error === 'not_found' || r.error === 'invalid' && !r.fields ? s.expired : errText(r);
+          err.textContent = r.error === 'invalid' && !r.fields ? s.expired : errText(r);
           err.style.display = '';
           return;
         }
@@ -453,7 +460,9 @@ $sid = (int) ($_GET['s'] ?? 0);
     var btn = el('button', { text: s.create, id: 'f-create', disabled: true, onclick: function () {
       if (!picked) return;
       btn.disabled = true; btn.textContent = s.creating; err.style.display = 'none';
-      call('duo_create', { mode: modeSel.value, play_mode: playSel.value, pack_id: picked, relation: relation.value, lang: state.lang }).then(function (r) {
+      var body = { mode: modeSel.value, play_mode: playSel.value, relation: relation.value, lang: state.lang };
+      if (picked === 'random') body.random = true; else body.pack_id = picked; // 2.3.0 : pack tiré au sort côté serveur
+      call('duo_create', body).then(function (r) {
         if (!r.ok) { btn.disabled = false; btn.textContent = s.create; err.textContent = errText(r); err.style.display = ''; return; }
         var id = r.session.id;
         call('duo_invite_external', { session: id }).then(function (x) {
@@ -467,12 +476,14 @@ $sid = (int) ($_GET['s'] ?? 0);
       picked = null; btn.disabled = true;
       packsBox.innerHTML = '';
       call('lib_packs', null, { mode: modeSel.value, lang: state.lang }).then(function (r) {
-        (r.items || []).forEach(function (p, i) {
+        var items = r.items || [];
+        if (items.length > 1) items = items.concat([{ id: 'random', name: s.random_pack, size: '' }]);
+        items.forEach(function (p, i) {
           var b = el('button', { type: 'button', class: 'opt', onclick: function () {
             picked = p.id; btn.disabled = false;
             Array.prototype.forEach.call(packsBox.children, function (c) { c.classList.remove('picked'); });
             b.classList.add('picked');
-          } }, [p.name, p.name.indexOf(String(p.size)) === -1 ? el('small', { text: s.questions(p.size) }) : null]);
+          } }, [p.name, p.size !== '' && p.name.indexOf(String(p.size)) === -1 ? el('small', { text: s.questions(p.size) }) : null]);
           packsBox.appendChild(b);
           if (i === 0) b.click();
         });
