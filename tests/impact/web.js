@@ -131,8 +131,8 @@ const LONG_AR = 'رحلتنا الأولى معاً إلى الجبال كانت
     check(await hp.locator('#f-answer').count() === 0, 'hôte : plus de champ éditable après confirmation');
     check(await hp.locator('#waiting .ans.pa').count() === 0, 'hôte : rien de l\'autre avant les deux confirmations');
     await shot(hp, '05-attente-fr');
-    await gp.waitForFunction(() => /أكد إجابته/.test(document.querySelector('#partner-chip .st').textContent), null, { timeout: 10000 })
-      .then(() => check(true, ''), () => check(false, 'invité : « أكد إجابته » après la confirmation de l\'hôte'));
+    await gp.waitForFunction(() => /تم تأكيد الإجابة/.test(document.querySelector('#partner-chip .st').textContent), null, { timeout: 10000 })
+      .then(() => check(true, ''), () => check(false, 'invité : « تم تأكيد الإجابة » après la confirmation de l\'hôte'));
     check(!/رحلتنا الأولى/.test(await gp.evaluate(() => document.body.innerText)), 'invité : réponse de l\'hôte invisible avant sa propre confirmation');
     await gp.fill('#f-answer', 'جوابي الخاص');
     await gp.check('#f-private');
@@ -157,8 +157,8 @@ const LONG_AR = 'رحلتنا الأولى معاً إلى الجبال كانت
     await hp.click('#f-ready');
     await hp.waitForSelector('#ready-wait');
     check((await text(hp, '#station-label')).includes('Station 1'), 'hôte prêt seul : reste à la station 1');
-    await gp.waitForFunction(() => /مستعد للمتابعة/.test(document.querySelector('#partner-chip .st').textContent), null, { timeout: 10000 })
-      .then(() => check(true, ''), () => check(false, 'invité : « مستعد للمتابعة » chez l\'hôte'));
+    await gp.waitForFunction(() => /على استعداد للمتابعة/.test(document.querySelector('#partner-chip .st').textContent), null, { timeout: 10000 })
+      .then(() => check(true, ''), () => check(false, 'invité : « على استعداد للمتابعة » chez l\'hôte'));
     await gp.click('#f-ready');
     await gp.waitForSelector('#active-q', { timeout: 10000 });
     await hp.waitForSelector('#active-q', { timeout: 10000 });
