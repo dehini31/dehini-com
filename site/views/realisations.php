@@ -23,29 +23,31 @@ $bold = fn(string $s): string => preg_replace('/\*\*(.+?)\*\*/u', '<strong>$1</s
     <?= breadcrumbs_html([['Réalisations', 'realisations']]) ?>
     <p class="eyebrow">Réalisations</p>
     <h1 class="page-title">Des marques lancées, des plateformes en ligne, <em>des missions menées.</em></h1>
-    <p class="page-lead">Trois natures de travaux, présentées séparément : les missions menées en poste, les projets que j'ai fondés ou conçus, et les réalisations pour des clients. Aucun résultat n'est affiché s'il n'est pas vérifiable.</p>
+    <p class="page-lead">Trois catégories, présentées séparément : ma carrière en entreprise, les projets réels livrés à des clients, et mes projets personnels. Aucun résultat n'est affiché s'il n'est pas vérifiable.</p>
     <ul class="type-legend">
       <?php foreach ($types as $k => [$label, $txt]): ?><li><a href="#type-<?= e($k) ?>"><span class="tag tag-<?= e($k) ?>"><?= e($label) ?></span><span><?= e($txt) ?></span></a></li><?php endforeach ?>
     </ul>
   </div>
 </section>
 
-<section class="sec sec-dark showcase" id="plateformes" aria-labelledby="sc-t" data-showcase>
+<?php $n = 0; foreach ($types as $k => [$label, $txt]): if (empty($byType[$k])) continue;
+  $grid = array_diff_key($byType[$k], array_flip($inShowcase));   // les plateformes en ligne ont leur vitrine
+  $pls = array_filter(platforms(), fn($pl) => ($cases[$pl['case']]['type'] ?? '') === $k);
+  $dark = (bool) $pls; ?>
+<section class="sec cases<?= $dark ? ' sec-dark showcase' : ($k === 'client' ? ' sec-paper2' : '') ?>" id="type-<?= e($k) ?>" aria-labelledby="type-<?= e($k) ?>-t"<?= $dark ? ' data-showcase' : '' ?>>
   <div class="wrap">
-    <div class="sec-head reveal">
-      <p class="eyebrow"><span class="pulse" aria-hidden="true"></span><?= count(platforms()) ?> plateformes en ligne</p>
-      <h2 id="sc-t" class="sec-title">Conçues, développées et lancées <em>sur dehini.com</em>.</h2>
-      <p class="sec-lead">De vraies plateformes, utilisables aujourd'hui. Ouvrez l'aperçu en direct pour les parcourir sans quitter la page.</p>
-    </div>
+    <div class="sec-head reveal"><p class="eyebrow"><span class="tag tag-<?= e($k) ?>"><?= e($label) ?></span></p><h2 id="type-<?= e($k) ?>-t" class="sec-title sm"><?= e($txt) ?></h2>
+      <?php if ($dark): ?><p class="sec-lead"><span class="pulse" aria-hidden="true"></span> En ligne aujourd'hui : ouvrez l'aperçu en direct pour les parcourir sans quitter la page.</p><?php endif ?></div>
+    <?php if ($pls): ?>
     <div class="sc-list">
-      <?php $n = 0; foreach (platforms() as $key => $pl): $c = $cases[$pl['case']]; $doc = $pdfFor($pl['pdf']); $n++; ?>
+      <?php foreach ($pls as $key => $pl): $c = $cases[$pl['case']]; $doc = $pdfFor($pl['pdf']); $n++; ?>
         <article class="sc-item reveal" id="pf-<?= e($pl['case']) ?>" style="--c:<?= e($pl['c']) ?>">
           <div class="sc-info">
             <p class="sc-cat"><span class="sc-n" aria-hidden="true"><?= sprintf('%02d', $n) ?></span><?= e($pl['type']) ?></p>
             <h3 class="sc-name"><?= e($c['name']) ?></h3>
-            <p class="sc-type"><span class="tag tag-<?= e($c['type']) ?>"><?= e($types[$c['type']][0]) ?></span></p>
             <p class="sc-tagline"><?= e($pl['tagline']) ?></p>
             <p><?= e($c['summary']) ?></p>
+            <?= case_psr($c, 'cc-psr is-dark') ?>
             <dl class="sc-kpis"><?php foreach ($pl['kpis'] as [$v, $l]): ?><div><dt><?= e($v) ?></dt><dd><?= e($l) ?></dd></div><?php endforeach ?></dl>
             <div class="sc-actions">
               <a class="btn btn-light btn-sm" href="<?= e($pl['url']) ?>" target="_blank" rel="noopener"><span>Visiter</span><?= icon('arrow-up-right', 'btn-arrow') ?></a>
@@ -62,26 +64,10 @@ $bold = fn(string $s): string => preg_replace('/\*\*(.+?)\*\*/u', '<strong>$1</s
         </article>
       <?php endforeach ?>
     </div>
-  </div>
-</section>
-
-<?php foreach ($types as $k => [$label, $txt]): if (empty($byType[$k])) continue;
-  $grid = array_diff_key($byType[$k], array_flip($inShowcase));   // les plateformes de la vitrine ne sont pas répétées
-  $online = array_intersect_key($byType[$k], array_flip($inShowcase)); ?>
-<section class="sec cases<?= $k === 'product' ? ' sec-paper2' : '' ?>" id="type-<?= e($k) ?>" aria-labelledby="type-<?= e($k) ?>-t">
-  <div class="wrap">
-    <div class="sec-head reveal"><p class="eyebrow"><span class="tag tag-<?= e($k) ?>"><?= e($label) ?></span></p><h2 id="type-<?= e($k) ?>-t" class="sec-title sm"><?= e($txt) ?></h2></div>
-    <?php if ($grid): ?>
-    <div class="case-grid">
-      <?php foreach ($grid as $slug => $c): ?><?= case_card($slug, $c, '(min-width: 900px) 30vw, 90vw') ?><?php endforeach ?>
-    </div>
     <?php endif ?>
-    <?php if ($online): ?>
-    <div class="online-list<?= $grid ? '' : ' is-alone' ?>">
-      <p class="ol-h"><?= icon('globe') ?><span><?= $grid ? 'Également dans cette catégorie, en ligne (présentées plus haut) :' : 'En ligne, présentée plus haut :' ?></span></p>
-      <ul>
-        <?php foreach ($online as $slug => $c): ?><li><a href="#pf-<?= e($slug) ?>"><strong><?= e($c['name']) ?></strong> — <?= e($c['title']) ?></a> <a class="link-arrow" href="<?= e(url('realisations/' . $slug)) ?>">Étude de cas <?= icon('arrow-right') ?></a></li><?php endforeach ?>
-      </ul>
+    <?php if ($grid): ?>
+    <div class="case-grid<?= $pls ? ' after-sc' : '' ?>">
+      <?php foreach ($grid as $slug => $c): ?><?= case_card($slug, $c, '(min-width: 900px) 30vw, 90vw', 'h3', true) ?><?php endforeach ?>
     </div>
     <?php endif ?>
   </div>

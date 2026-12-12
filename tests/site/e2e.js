@@ -172,6 +172,26 @@ const answersAll = v => { const a = {}; ["p1", "p2", "n1", "n2", "s1", "s2", "r1
   const dupSet = (dupHttp.headers["set-cookie"] || []).join(" // ");
   ok(dupHttp.status === 200 && /path=\/admin\/;/.test(dupSet) && /Max-Age=0/.test(dupSet), "admin : avec deux cookies de session, celui qui est connecté est retenu et l'ancien effacé", dupHttp.status + " " + dupSet);
 
+  /* ---------------------------------------------------------------- langues et réalisations */
+  section("Langues (fr, en, ar) et réalisations");
+  const en = await anon.get("/en");
+  ok(en.status === 200 && /<html lang="en" dir="ltr">/.test(en.text) && /Reveal your/.test(en.text) && /hreflang="ar" href="[^"]*\/ar"/.test(en.text) && /rel="canonical" href="[^"]*\/en"/.test(en.text), "anglais : accueil traduit, canonical et hreflang fr / en / ar");
+  const arR = await anon.get("/ar/realisations");
+  ok(arR.status === 200 && /<html lang="ar" dir="rtl">/.test(arR.text) && /المسار المهني/.test(arR.text), "arabe : réalisations traduites, de droite à gauche");
+  const untr = await anon.get("/en/approche");
+  ok(untr.status === 302 && untr.headers.location === "/approche", "page pas encore traduite : version française (302)", untr.status);
+  const real = await anon.get("/realisations");
+  const order = ["type-experience", "type-client", "type-product"].map(id => real.text.indexOf('id="' + id + '"'));
+  ok(order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])) && /Projets — Cas réels/.test(real.text) && /<dt>Problème<\/dt>/.test(real.text), "réalisations : Carrière, Projets — Cas réels, Projets personnels, avec problème / solution / résultat", order);
+  const smL = await anon.get("/sitemap.xml");
+  ok(/\/en\/realisations</.test(smL.text) && /\/ar\/contact</.test(smL.text), "plan du site : pages en et ar");
+  const tr0 = await adm.admin("i18n");
+  ok(tr0.status === 200 && tr0.json.rows.length > 300, "admin traductions : liste des textes", tr0.status);
+  const trs = await adm.admin("i18n_save", { en: { "Demander un diagnostic": "Get a diagnostic" }, ar: { "Phrase inconnue": "x" } });
+  ok(trs.status === 200 && /Get a diagnostic/.test((await anon.get("/en")).text), "admin traductions : correction visible sur /en (phrases inconnues ignorées)", trs.status);
+  await adm.admin("i18n_save", { en: { "Demander un diagnostic": "" } });
+  ok(/Request a diagnostic/.test((await anon.get("/en")).text), "admin traductions : case vidée = traduction d'origine");
+
   /* ---------------------------------------------------------------- navigateur */
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });

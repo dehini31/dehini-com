@@ -8,7 +8,7 @@ $trackers = setting('gtm_id') !== '' || setting('ga4_id') !== '' || setting('met
 $current = explode('/', $route)[0];
 $booking = setting('booking_url');
 ?><!DOCTYPE html>
-<html lang="<?= e($lang) ?>" dir="ltr">
+<html lang="<?= e($lang) ?>" dir="<?= $lang === 'ar' ? 'rtl' : 'ltr' ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,7 +22,10 @@ $booking = setting('booking_url');
 <meta name="theme-color" content="#121212">
 <meta property="og:type" content="<?= e($p['og_type'] ?? 'website') ?>">
 <meta property="og:site_name" content="Mohammed Dehini">
-<meta property="og:locale" content="fr_DZ">
+<meta property="og:locale" content="<?= ['fr' => 'fr_DZ', 'en' => 'en_US', 'ar' => 'ar_DZ'][$lang] ?>">
+<?php if (!$noindex && in_array($route, DH_I18N_ROUTES, true)): foreach (DH_LANGS as $hl): ?><link rel="alternate" hreflang="<?= e($hl) ?>" href="<?= e(abs_url(lang_url($hl, $route))) ?>">
+<?php endforeach ?><link rel="alternate" hreflang="x-default" href="<?= e(abs_url(lang_url('fr', $route))) ?>">
+<?php endif ?>
 <meta property="og:title" content="<?= e($title) ?>">
 <meta property="og:description" content="<?= e($desc) ?>">
 <meta property="og:url" content="<?= e($canonical) ?>">
@@ -47,7 +50,7 @@ $booking = setting('booking_url');
 <a class="skip" href="#main">Aller au contenu</a>
 <header class="site-head" id="top">
   <div class="wrap head-row">
-    <a class="brand" href="/">
+    <a class="brand" href="<?= e(url()) ?>">
       <span class="brand-dot" aria-hidden="true"></span><span class="brand-name">dehini</span><span class="brand-tag">Stratégie &amp; digital</span><span class="sr-only"> — Mohammed Dehini, accueil</span>
     </a>
     <nav class="main-nav" id="main-nav" aria-label="Navigation principale">
@@ -59,6 +62,7 @@ $booking = setting('booking_url');
       </ul>
       <a class="btn btn-sm btn-accent nav-cta" href="<?= e(url('diagnostic')) ?>"><span>Demander un diagnostic</span><?= icon('arrow-right', 'btn-arrow') ?></a>
     </nav>
+    <nav class="lang-sw" aria-label="Langue — Language — اللغة"><?php foreach (['fr' => 'FR', 'en' => 'EN', 'ar' => 'ع'] as $hl => $hn): ?><a href="<?= e(lang_url($hl, in_array($route, DH_I18N_ROUTES, true) ? $route : '')) ?>" hreflang="<?= $hl ?>" lang="<?= $hl ?>"<?= $hl === $lang ? ' aria-current="true"' : '' ?>><?= $hn ?></a><?php endforeach ?></nav>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav"><span class="menu-lines" aria-hidden="true"></span><span class="menu-label">Menu</span></button>
   </div>
 </header>

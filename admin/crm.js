@@ -3,7 +3,7 @@
    Les actions serveur sont dans admin/site.php ; tout le contenu affiché est échappé (esc). */
 (() => {
   "use strict";
-  const tabs = { "site-leads": renderLeads, "site-diag": renderDiag, "site-posts": renderPosts, "site-settings": renderSettings };
+  const tabs = { "site-leads": renderLeads, "site-diag": renderDiag, "site-posts": renderPosts, "site-settings": renderSettings, "site-i18n": renderI18n };
   const panel = id => document.querySelector(`.tab[data-tab="${id}"]`);
   const dt = t => t ? new Date(t * 1000).toLocaleString("fr-FR", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
   const day = t => t ? new Date(t * 1000).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "";
@@ -60,6 +60,13 @@
   .crm-note{font-size:.82rem;color:var(--paper-600)}
   .crm-form .adm-field input[type=date],.crm-form .adm-field input[type=url],.crm-form .adm-field input[type=email]{width:100%;padding:10px 12px;border:1px solid var(--paper-200);border-radius:10px;background:#fff}
   .crm-form textarea.md{min-height:420px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.86rem;line-height:1.55}
+  .i18n-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--paper-200)}
+  .i18n-row[hidden]{display:none}
+  .i18n-row p{margin:0;font-size:.86rem;color:var(--ink-700)}
+  .i18n-row textarea{width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--paper-200);border-radius:10px;font:inherit;font-size:.86rem;resize:vertical}
+  .i18n-row textarea.edited{border-color:var(--cobalt-500)}
+  .i18n-row textarea[dir=rtl]{font-family:Tahoma,"Segoe UI",sans-serif}
+  @media(max-width:900px){.i18n-row{grid-template-columns:1fr}}
   .crm-form .f-bad input,.crm-form .f-bad textarea,.crm-form .f-bad select{border-color:var(--danger)}
   `;
   document.head.appendChild(el("style", null, css));
@@ -320,6 +327,32 @@
       f.querySelectorAll(".f-bad").forEach(x => x.classList.remove("f-bad"));
       try { await post("settings_save", { values: Object.fromEntries(new FormData(f)) }); toast("Réglages enregistrés ✓"); renderSettings(box); }
       catch (err) { Object.keys(err.errors || {}).forEach(k => f.querySelector(`[data-f="${k}"]`)?.classList.add("f-bad")); toast(err.message, true); }
+    });
+  }
+
+  // Traductions des pages /en et /ar : le français sert de clé ; une case vidée reprend la traduction livrée.
+  async function renderI18n(box) {
+    box.innerHTML = `<p class="crm-note">Chargement…</p>`;
+    let d;
+    try { d = await get("i18n"); } catch (e) { fail(box, e); return; }
+    box.innerHTML = `<div class="crm-box"><p class="crm-note">Pages traduites : ${d.pages.map(p => `<a href="/en${p === "/" ? "" : p}" target="_blank" rel="noopener">EN ${esc(p)}</a> · <a href="/ar${p === "/" ? "" : p}" target="_blank" rel="noopener">AR ${esc(p)}</a>`).join(" · ")}. Les autres pages restent en français. Une case vidée reprend la traduction d'origine ; en bleu : texte déjà modifié.</p></div>
+      <div class="crm-bar"><input type="search" id="i18nQ" placeholder="Rechercher un texte (français, anglais ou arabe)…"><button class="crm-btn primary" id="i18nSave" type="button">Enregistrer les traductions</button></div>
+      <div id="i18nList">${d.rows.map((r, i) => `<div class="i18n-row" data-i="${i}"><p>${esc(r.fr)}</p>
+        <textarea data-l="en" aria-label="Anglais"${r.en_edited ? ' class="edited"' : ""}>${esc(r.en || "")}</textarea>
+        <textarea data-l="ar" dir="rtl" lang="ar" aria-label="Arabe"${r.ar_edited ? ' class="edited"' : ""}>${esc(r.ar || "")}</textarea></div>`).join("")}</div>`;
+    const changed = { en: {}, ar: {} };
+    box.querySelector("#i18nList").addEventListener("input", e => {
+      const t = e.target.closest("textarea"); if (!t) return;
+      changed[t.dataset.l][d.rows[t.closest(".i18n-row").dataset.i].fr] = t.value;
+    });
+    box.querySelector("#i18nQ").addEventListener("input", e => {
+      const q = e.target.value.trim().toLowerCase();
+      box.querySelectorAll(".i18n-row").forEach(row => { const r = d.rows[row.dataset.i]; row.hidden = !!q && ![r.fr, r.en, r.ar].join(" ").toLowerCase().includes(q); });
+    });
+    box.querySelector("#i18nSave").addEventListener("click", async () => {
+      if (!Object.keys(changed.en).length && !Object.keys(changed.ar).length) { toast("Aucune modification."); return; }
+      try { await post("i18n_save", changed); toast("Traductions enregistrées ✓"); renderI18n(box); }
+      catch (err) { toast(err.message, true); }
     });
   }
 })();

@@ -21,8 +21,8 @@ declare(strict_types=1);
 /** Traite une action du site ; renvoie false si l'action n'existe pas ici. */
 function site_admin_action(string $action): bool
 {
-    $get = ['site_overview', 'leads', 'lead', 'leads_csv', 'diagnostics', 'posts', 'post', 'settings'];
-    $post = ['lead_update', 'lead_delete', 'post_save', 'post_delete', 'settings_save'];
+    $get = ['site_overview', 'leads', 'lead', 'leads_csv', 'diagnostics', 'posts', 'post', 'settings', 'i18n'];
+    $post = ['lead_update', 'lead_delete', 'post_save', 'post_delete', 'settings_save', 'i18n_save'];
     if (!in_array($action, $get, true) && !in_array($action, $post, true)) return false;
     require_auth();
     $body = [];
@@ -253,4 +253,47 @@ function sa_settings_save(array $b): void
     if ($errors) { http_response_code(422); echo json_encode(['error' => reset($errors), 'errors' => $errors]); exit; }
     foreach ($clean as $k => $v) setting_set($k, $v);
     ok(['values' => settings_all(true)]);
+}
+
+/* --------------------------------------------------------------- traductions (/en, /ar) */
+
+/** Textes traduits : français (clé), traduction livrée et correction éventuelle, par langue. */
+function sa_i18n(array $b): void
+{
+    $out = [];
+    foreach (['en', 'ar'] as $l) {
+        $base = i18n_base($l);
+        $over = i18n_overrides($l);
+        foreach ($base as $fr => $t) {
+            $out[$fr][$l] = (string) ($over[$fr] ?? $t);
+            if (isset($over[$fr])) $out[$fr][$l . '_edited'] = true;
+        }
+    }
+    $rows = [];
+    foreach ($out as $fr => $r) $rows[] = ['fr' => (string) $fr] + $r;
+    ok(['rows' => $rows, 'pages' => array_map(fn($r) => '/' . $r, DH_I18N_ROUTES)]);
+}
+
+/** Enregistre les traductions modifiées : seules les phrases connues ; vide = traduction livrée. */
+function sa_i18n_save(array $b): void
+{
+    $n = 0;
+    foreach (['en', 'ar'] as $l) {
+        $vals = is_array($b[$l] ?? null) ? $b[$l] : [];
+        if (!$vals) continue;
+        $base = i18n_base($l);
+        $over = i18n_overrides($l);
+        foreach ($vals as $fr => $t) {
+            $fr = (string) $fr;
+            if (!isset($base[$fr]) || !is_string($t)) continue;
+            $t = trim(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $t) ?? '');
+            if (mb_strlen($t) > 2000) fail('Texte trop long (2000 caractères au plus).', 422);
+            if ($t === '' || $t === $base[$fr]) unset($over[$fr]); else $over[$fr] = $t;
+            $n++;
+        }
+        $f = i18n_overrides_path($l);
+        if (@file_put_contents($f, json_encode($over, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), LOCK_EX) === false) fail('Écriture impossible dans le dossier des données.', 500);
+        @chmod($f, 0600);
+    }
+    ok(['saved' => $n]);
 }

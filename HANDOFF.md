@@ -157,6 +157,18 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 
 ## Log (newest first)
 
+### 2026-12-12 — Claude Code — dehini.com: targeted fixes (réalisations in 3 sections, en/ar + RTL, admin translations)
+
+- Branch `claude/confident-hamilton-t99rbn`, **not merged**. Réalisations: Carrière / Projets — Cas réels / Projets
+  personnels (keys `experience` / `client` / `product` unchanged), online platforms shown inside their section, cards
+  with Problème / Solution / Résultat (from existing case data, nothing invented). `/en` and `/ar` (RTL) for home,
+  Réalisations, Contact, Merci (decision D6 updated); other pages 302 to French; hreflang, canonical, og:locale,
+  sitemap, robots. Admin tab « Traductions (EN, AR) » (overrides in `~/dehini-data/i18n-<lang>.json`). Responsive
+  fixes: header at 320 px, honeypot causing RTL overflow, two grids overflowing at 320 px. Form errors translated.
+- Tests: `tests/site/run.sh` 54/54 + 106/106; overflow check 15 pages × 5 widths: none.
+- Next step: owner review; PR only when asked. Untranslated (fr only): approche, services, secteurs, case pages,
+  à propos, diagnostic, insights, confidentialité.
+
 ### 2026-12-12 — Claude Code — dehini.com 2027: live; admin cookie fix
 
 - **Cause found (second message of the owner)**: in a private window the admin works (login, `action=data` returns

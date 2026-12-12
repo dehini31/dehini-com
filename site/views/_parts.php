@@ -11,7 +11,17 @@ function section_head(string $eyebrow, string $title, string $lead = '', string 
 }
 
 /** Carte d'étude de cas : vraie capture/photo si elle existe, sinon carte typographique. */
-function case_card(string $slug, array $c, string $sizes = '(min-width: 900px) 40vw, 90vw', string $h = 'h3'): string
+/** Problème, solution et résultat d'une étude de cas, en trois lignes (résultat : seulement s'il est publié). */
+function case_psr(array $c, string $class = 'cc-psr'): string
+{
+    $first = fn(string $s): string => one_line(preg_split('/(?<=[.!?])\s+/u', $s)[0] ?? $s, 400);
+    $res = $c['results'][0] ?? ($c['results_note'] !== '' ? $c['results_note'] : 'Résultats chiffrés non publiés.');
+    return '<dl class="' . e($class) . '"><div><dt>Problème</dt><dd>' . e($first($c['problem'])) . '</dd></div>'
+        . '<div><dt>Solution</dt><dd>' . e(one_line($c['solutions'][0] ?? '', 220)) . '</dd></div>'
+        . '<div><dt>Résultat</dt><dd>' . e($first($res)) . '</dd></div></dl>';
+}
+
+function case_card(string $slug, array $c, string $sizes = '(min-width: 900px) 40vw, 90vw', string $h = 'h3', bool $psr = false): string
 {
     $type = case_types()[$c['type']][0];
     $img = '';
@@ -24,7 +34,7 @@ function case_card(string $slug, array $c, string $sizes = '(min-width: 900px) 4
     return '<article class="case-card reveal" style="--cc:' . e($c['color']) . '">' . $img
         . '<div class="cc-body"><p class="cc-meta"><span class="tag tag-' . e($c['type']) . '">' . e($type) . '</span><span>' . e($c['sector']) . '</span></p>'
         . '<' . $h . ' class="cc-title"><a href="' . e(url('realisations/' . $slug)) . '"><span class="cc-name">' . e($c['name']) . '</span> ' . e($c['title']) . '</a></' . $h . '>'
-        . '<p class="cc-sum">' . e($c['summary']) . '</p><span class="cc-more" aria-hidden="true">Lire l\'étude de cas ' . icon('arrow-right') . '</span></div></article>';
+        . '<p class="cc-sum">' . e($c['summary']) . '</p>' . ($psr ? case_psr($c) : '') . '<span class="cc-more" aria-hidden="true">Lire l\'étude de cas ' . icon('arrow-right') . '</span></div></article>';
 }
 
 function post_card(array $p, string $h = 'h3'): string

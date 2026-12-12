@@ -4,6 +4,8 @@ Disallow: /admin/
 # Site dehini.com : points d'entrée des formulaires et page de confirmation (rien à indexer).
 Disallow: /api/
 Disallow: /merci
+Disallow: /en/merci
+Disallow: /ar/merci
 Disallow: /impact/admin.html
 Disallow: /impact/support.php
 Disallow: /impact/page.php
