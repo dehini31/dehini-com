@@ -166,5 +166,70 @@ check(req($A, 'play_start', ['id' => $lg['id']])['code'] === 404, 'seul l\'organ
 // Hors cercle, l'hôte a sa propre réserve (autres thèmes, tous autorisés).
 check((int) (req($H, 'play_suggest', [])['available'] ?? 0) === 50, 'hors cercle : réserve propre à l\'hôte');
 
+/* --------------------------------------------- M5 : vidéo d'introduction (admin, config, fichier servi) */
+$base = substr($API, 0, strrpos($API, '/impact/') + 1);
+$adminSid = trim((string) file_get_contents($base . 'test-admin.php'));
+function admin(string $action, ?array $json = null, ?array $file = null, bool $withAdmin = true): array
+{
+    global $API, $adminSid;
+    $ch = curl_init($API . '?action=' . $action);
+    $h = ['X-Requested-With: impact'];
+    if ($withAdmin) { $h[] = 'Cookie: dehini_admin=' . $adminSid; $h[] = 'X-CSRF: test-admin-csrf'; }
+    if ($json !== null) { $h[] = 'Content-Type: application/json'; curl_setopt($ch, CURLOPT_POST, true); curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($json)); }
+    if ($file !== null) { curl_setopt($ch, CURLOPT_POST, true); curl_setopt($ch, CURLOPT_POSTFIELDS, ['video' => new CURLFile($file[0], 'video/mp4', $file[1])]); }
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 30]);
+    $raw = (string) curl_exec($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $j = json_decode($raw, true);
+    return ['code' => $code] + (is_array($j) ? $j : ['error' => 'not_json']);
+}
+function introNull(): bool { $c = req(null, 'config'); return array_key_exists('intro', $c) && $c['intro'] === null; }
+$tmp = sys_get_temp_dir() . '/impact-intro-' . bin2hex(random_bytes(4));
+@mkdir($tmp);
+// MP4 minimal (boîtes ftyp, moov, mdat) : reconnu video/mp4 par finfo, sans dépendre de ffmpeg.
+$mp4 = pack('N', 24) . 'ftypisom' . pack('N', 512) . 'isommp42' . pack('N', 8) . 'moov' . pack('N', 1032) . 'mdat' . random_bytes(1024);
+file_put_contents("$tmp/ok.mp4", $mp4);
+file_put_contents("$tmp/evil.mp4", "<?php echo 'x'; ?>" . str_repeat(' ', 200));
+check(introNull(), 'config : intro null sans vidéo');
+check(admin('mod_intro', null, null, false)['code'] === 401, 'mod_intro : réservé à l\'admin');
+check(admin('mod_intro_upload', null, ["$tmp/ok.mp4", 'ok.mp4'], false)['code'] === 401, 'envoi refusé sans session admin');
+$u = social('Intrus');
+check(req($u, 'mod_intro_set', ['enabled' => true])['code'] === 401, 'un compte de l\'application n\'est pas admin');
+$r = admin('mod_intro_upload', null, ["$tmp/evil.mp4", 'evil.php.mp4']);
+check($r['code'] === 415 && ($r['error'] ?? '') === 'bad_video', 'fichier PHP déguisé en .mp4 : refusé (bad_video)');
+$limit = (int) (admin('mod_intro')['limit'] ?? 0);
+check($limit > 0, 'limite effective annoncée (' . $limit . ' octets)');
+$fp = fopen("$tmp/big.mp4", 'wb'); fwrite($fp, substr($mp4, 0, 32)); ftruncate($fp, $limit + 1024); fclose($fp);
+$r = admin('mod_intro_upload', null, ["$tmp/big.mp4", 'big.mp4']);
+check($r['code'] === 413 && ($r['error'] ?? '') === 'too_big', 'fichier au-delà de la limite : « too_big » explicite');
+$r = admin('mod_intro_upload', null, ["$tmp/ok.mp4", '../../etc/x.mp4']);
+$sha = hash('sha256', $mp4);
+check($r['code'] === 200 && ($r['video']['sha256'] ?? '') === $sha && ($r['video']['enabled'] ?? null) === false, 'vidéo valide enregistrée, inactive au départ');
+check(is_file(dirname($DBP) . "/intro/$sha.mp4") && !glob($DIR . '/public_html/impact/**/*.mp4'), 'fichier rangé hors public_html, nommé par son empreinte');
+check(introNull(), 'inactive : config.intro reste null');
+admin('mod_intro_set', ['enabled' => true]);
+$intro = req(null, 'config')['intro'] ?? null;
+check(is_array($intro) && $intro['sha256'] === $sha && $intro['size'] === strlen($mp4) && $intro['id'] === substr($sha, 0, 16), 'active : config.intro {id, sha256, size, url}');
+$ch = curl_init($intro['url'] ?? $API);
+curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_TIMEOUT => 20]);
+$raw = (string) curl_exec($ch);
+$hs = (int) curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+$head = strtolower(substr($raw, 0, $hs));
+check((int) curl_getinfo($ch, CURLINFO_HTTP_CODE) === 200 && substr($raw, $hs) === $mp4, 'fichier servi à l\'identique');
+check(str_contains($head, 'content-type: video/mp4') && str_contains($head, 'nosniff') && str_contains($head, 'immutable'), 'en-têtes : video/mp4, nosniff, cache immuable');
+check(req(null, 'intro_video', null, ['v' => str_repeat('a', 64)])['code'] === 404, 'autre empreinte : 404');
+$mp4b = $mp4 . 'v2';
+file_put_contents("$tmp/ok2.mp4", $mp4b);
+$r = admin('mod_intro_upload', null, ["$tmp/ok2.mp4", 'ok2.mp4']);
+clearstatcache();
+check(($r['video']['enabled'] ?? null) === true && !is_file(dirname($DBP) . "/intro/$sha.mp4"), 'remplacer : reste active, ancien fichier effacé');
+check((req(null, 'config')['intro']['sha256'] ?? '') === hash('sha256', $mp4b), 'remplacer : nouvelle version annoncée (nouveau téléchargement côté application)');
+admin('mod_intro_set', ['enabled' => false]);
+check(introNull(), 'désactiver : config.intro null');
+admin('mod_intro_delete', []);
+check(admin('mod_intro')['video'] === null && !glob(dirname($DBP) . '/intro/*.mp4'), 'supprimer : plus de vidéo ni de fichier');
+array_map('unlink', glob("$tmp/*"));
+@rmdir($tmp);
+
 echo "v230 : $pass ok, " . count($failed) . " échec(s)\n";
 exit($failed ? 1 : 0);

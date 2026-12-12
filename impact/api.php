@@ -7,7 +7,8 @@
  * X-Requested-With: impact, et pour un compte connecté le jeton X-CSRF.
  *
  *   GET  me                       session courante -> {user|null, csrf, unread}
- *   GET  config                   connexion Google, moyens de soutien, mur des soutiens
+ *   GET  config                   connexion Google, moyens de soutien, mur des soutiens, vidéo d'introduction active (intro)
+ *   GET  intro_video ?v=<sha256>  fichier MP4 de la vidéo d'introduction (lib/intro.php) ; admin : mod_intro, mod_intro_upload (fichier « video »), mod_intro_set {enabled}, mod_intro_delete
  *   GET  questions                questions actives (cache navigateur par ETag)
  *   GET  stats                    compteurs publics, répartition par question, pays, profils
  *   POST answers   {device,set,reset?,tz}  enregistre des réponses (compte ou appareil)
@@ -57,6 +58,7 @@ require __DIR__ . '/lib/automations.php';
 require __DIR__ . '/lib/campaigns.php';
 require __DIR__ . '/lib/library.php';
 require __DIR__ . '/lib/notify.php';
+require __DIR__ . '/lib/intro.php';
 require __DIR__ . '/lib/duo.php';
 require __DIR__ . '/lib/ourimpact.php';
 
@@ -86,6 +88,7 @@ if ($action === 'unsub') page_unsub($isPost);
 if ($action === 'sub_confirm') page_sub_confirm();
 if ($action === 'sub_unsub') page_sub_unsub($isPost);
 if ($action === 'go') page_go();
+if ($action === 'intro_video') intro_serve(); // vidéo d'introduction (2.3.0), fichier binaire
 if ($action === 'inv_unsub') page_inv_unsub($isPost);
 
 header('Content-Type: application/json; charset=utf-8');
@@ -858,6 +861,8 @@ switch ($action) {
         }
         ok([
             'google'  => google_client_id() ?: null,
+            // 2.3.0 : vidéo d'introduction active, ou null (champ ignoré par les anciennes applications).
+            'intro'   => intro_public(),
             'support' => [
                 'card' => sofiz_active(), 'test' => sofiz_active() && sofiz_sandbox(),
                 'min' => DON_MIN, 'max' => DON_MAX, 'amounts' => DON_AMOUNTS, 'methods' => support_methods(),
@@ -1780,6 +1785,35 @@ switch ($action) {
     }
 
     /* ------------------------------------------- soutiens et réglages (admin) */
+
+    /* ------------------------------------- vidéo d'introduction (2.3.0, lib/intro.php) */
+
+    case 'mod_intro': {
+        require_admin();
+        ok(intro_admin_view());
+        break;
+    }
+
+    case 'mod_intro_upload': {
+        if (!$isPost) fail('generic', 405);
+        require_admin();
+        ok(intro_store($_FILES['video'] ?? []));
+        break;
+    }
+
+    case 'mod_intro_set': {
+        if (!$isPost) fail('generic', 405);
+        require_admin();
+        ok(intro_set_enabled(!empty($b['enabled'])));
+        break;
+    }
+
+    case 'mod_intro_delete': {
+        if (!$isPost) fail('generic', 405);
+        require_admin();
+        ok(intro_delete());
+        break;
+    }
 
     case 'mod_settings': {
         require_admin();
