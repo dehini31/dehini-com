@@ -25,7 +25,8 @@ under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log, incl.
   *(unverified)*). Android `main` = `998d7ff` (2.3.0 / 8).
 - **Impact Challenge 2.4.0 « Social Experiences & Shared Journey » — code complete, waiting for the owner**: branch
   **`claude/impact-2-4-0-journey`** here (from `1137484`) and in `dehini31/impact-challenge-android` (from
-  `998d7ff`), committed and pushed, **not merged, nothing deployed, nothing signed or published**. Decision I13.
+  `998d7ff`), committed and pushed, **draft PRs** dehini31/dehini-com#109 and dehini31/impact-challenge-android#6,
+  **not merged, nothing deployed, nothing signed or published**. Decision I13.
 - Docs: contract `docs/impact-2.4.0-contrat.md`; deployment `docs/impact-2.4.0-deploiement.md` (**server before
   app**, backup, read-only check, suspension `IMPACT_DUO_SYNC_ENABLED false`, rollback); README Impact § 17;
   Android `docs/RELEASE_2.4.0.md` (release notes ar/fr/en ≤ 500 chars + test report).
@@ -58,7 +59,7 @@ under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log, incl.
 
 ## Waiting on the owner (only the owner can do these)
 
-1. Review the two branches (draft PRs if opened); backup, then merge the server PR (= deploy within 5 minutes).
+1. Review draft PRs #109 (server) and app #6; backup, then merge the server PR (= deploy within 5 minutes).
 2. Read-only check of `docs/impact-2.4.0-deploiement.md` § 4; then Android: check versionCode 9, sign the AAB with
    the upload key (never in the repo), closed test on a real phone (Arabic, two accounts, journey end to end).
 - Still open from before: Between Us activation (2.2.0 doc), provisional game rules (I5), voice service (I3),
