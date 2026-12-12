@@ -411,5 +411,14 @@ $r = req($B, 'duo_accept', ['invite_id' => $inviteBlockedAccept]);
 check($r['code'] === 200, 'duo_accept : redevient possible une fois le blocage levé (même invitation, toujours pending)');
 
 
+// Our Impact reporté : son interrupteur propre reste éteint ici alors que Between Us répond.
+$r = req($A, 'ourimpact_my', []);
+check($r['code'] === 404 && ($r['error'] ?? '') === 'disabled', 'Our Impact éteint (IMPACT_OUR_IMPACT_ENABLED absent) : ourimpact_my répond 404 disabled');
+$r = req($A, 'ourimpact_propose', ['session' => $sidBlockedAccept]);
+check($r['code'] === 404 && ($r['error'] ?? '') === 'disabled', 'Our Impact éteint : ourimpact_propose refusé, indépendamment de Between Us');
+$r = req($A, 'duo_my', []);
+check($r['code'] === 200, 'Between Us reste actif quand Our Impact est éteint (duo_my 200)');
+
+
 echo "\n$pass vérifications réussies, " . count($failed) . " en échec\n";
 exit($failed ? 1 : 0);

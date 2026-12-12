@@ -38,8 +38,10 @@ define('IMPACT_DAILY_HOUR', 9);     // la question du jour part à partir de 9 h
 define('IMPACT_DIGEST_DAYS', 7);    // au plus un email « impacts positifs » par semaine
 define('IMPACT_MAIL_BATCH', 80);    // emails max par passage du cron
 
-// Impact Challenge 2.2.0 (« Between Us »), en construction : désactivé par défaut tant que les
-// fonctionnalités ne sont pas livrées et validées (docs/impact-2.2.0-spec.md § 11). Active la lecture
-// publique de la bibliothèque de questions (lib_*) ; l'import/réimport admin (mod_lib_reimport) marche
-// toujours, flag ou pas.
+// Impact Challenge 2.2.0 (« Between Us ») : désactivé par défaut ; à activer seulement selon
+// docs/impact-2.2.0-activation.md (sauvegarde, vérifications, retour arrière). Active duo_*, lib_*, notify_*
+// et play_draft_from_pack ; l'import/réimport admin (mod_lib_reimport) marche toujours, flag ou pas.
 // define('IMPACT_BETWEEN_US_ENABLED', true);
+// « Our Impact » (ourimpact_*) : reporté à une version ultérieure, laisser éteint. N'a d'effet qu'avec
+// IMPACT_BETWEEN_US_ENABLED.
+// define('IMPACT_OUR_IMPACT_ENABLED', false);

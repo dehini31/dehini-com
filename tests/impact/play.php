@@ -108,7 +108,9 @@ $noDate = account('Sans Date', 'nodate@test.local');
 $adult18 = account('Majeur Jour', 'adult18@test.local');
 $almost18 = account('Presque Majeur', 'almost18@test.local');
 // Dates relatives au jour du serveur : la veille des 16 ans, le jour des 16 ans, etc.
-$today = new DateTimeImmutable('today');
+// Fuseau du serveur (IMPACT_TIMEZONE par défaut) : en UTC, entre 23 h et minuit, « demain » serait déjà « aujourd'hui »
+// côté serveur et la date future serait acceptée.
+$today = new DateTimeImmutable('today', new DateTimeZone('Africa/Algiers'));
 $born = fn (string $mod): string => $today->modify($mod)->format('Y-m-d');
 
 // ------------------------------------------------------------------ profils et consentement

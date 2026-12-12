@@ -94,6 +94,8 @@ $sid = (int) ($_GET['s'] ?? 0);
   var SID = <?= json_encode($sid) ?>;
   var API = './api.php';
   var POLL_MS = 4000;
+  // Our Impact est reporté après 2.2.0 : sa proposition reste codée (proposeCard) mais n'est pas affichée.
+  var OUR_IMPACT = false;
   var state = { lang: 'fr', csrf: null, user: null, sessionId: null, poll: null };
 
   var MODES = ['how_well_do_you_know_me', 'what_connects_us', 'do_you_remember', 'things_i_never_told_you', 'our_impact_on_each_other'];
@@ -522,7 +524,7 @@ $sid = (int) ($_GET['s'] ?? 0);
     questions.slice(active ? 1 : 0).reverse().forEach(function (q) { nodes.push(renderPast(q)); });
     if (sess.status === 'completed') {
       nodes.splice(head.length + 2, 0, el('div', { class: 'card ok', text: s.done }));
-      nodes.push(proposeCard());
+      if (OUR_IMPACT) nodes.push(proposeCard());
     } else if (!active) {
       nodes.splice(head.length + 2, 0, el('div', { class: 'card muted', text: s.waiting }));
     }

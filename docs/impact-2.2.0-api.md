@@ -24,6 +24,11 @@ toutes les actions duo_*, ourimpact_*, notify_*, et les 4 actions lib_* du switc
 n'est jamais gatée** — l'admin peut réimporter la bibliothèque même avec la fonctionnalité désactivée côté
 joueurs (c'est voulu : préparer le contenu avant l'activation).
 
+`IMPACT_OUR_IMPACT_ENABLED` (défaut `false`) : **Our Impact est reporté après 2.2.0**. Ses 20 actions `ourimpact_*`
+exigent les **deux** constantes ; avec Between Us actif et Our Impact éteint, elles répondent 404 `disabled` et
+aucune notification `ourimpact.*` n'est émise. Les clients 2.2.0 (Web `go.php`, Android) n'affichent ni entrée ni
+proposition Our Impact ; le code reste en place. Activation en production : `docs/impact-2.2.0-activation.md`.
+
 ## Authentification
 
 - **Tout POST** exige l'en-tête `X-Requested-With: impact` (sinon 403 `generic`), et pour un compte connecté
@@ -107,7 +112,7 @@ automatiquement le nouveau compte invité (`signed_in()`), la réponse suit le f
 ## `ourimpact_*` (`impact/lib/ourimpact.php`, dispatch `ourimpact_route()`)
 
 Toutes les 20 actions exigent `require_user()`, sans exception pré-auth ; toutes gatées par
-`IMPACT_BETWEEN_US_ENABLED`.
+`IMPACT_BETWEEN_US_ENABLED` **et** `IMPACT_OUR_IMPACT_ENABLED` (reporté, éteint en 2.2.0).
 
 | Action | Méthode | Paramètres | `fail()` possibles |
 |---|---|---|---|

@@ -745,6 +745,17 @@ Procédure complète, commande par commande (téléchargement des outils épingl
 `~/dehini-com`, sauvegarde, répétition sur une copie, contrôles après déploiement, retour arrière) :
 `docs/impact-2.1.0-migration-v8.md`.
 
+### 15. « Between Us » (Impact Challenge 2.2.0)
+
+Jeu à deux (une personne invite l'autre par lien ou depuis son compte, questions de la bibliothèque, réponses
+révélées ensemble, réponse gardée pour soi possible) : page `/impact/go.php` sur le Web, écrans dédiés dans l'app
+Android 2.2.0. Contrat d'API : `docs/impact-2.2.0-api.md`. **Désactivé par défaut** (`IMPACT_BETWEEN_US_ENABLED`) :
+l'activation en production se fait seulement dans `impact/config.php` du serveur, sur décision du propriétaire,
+selon `docs/impact-2.2.0-activation.md` (sauvegarde, vérifications, retour arrière immédiat). « Our Impact » est
+reporté : code conservé, derrière son propre interrupteur `IMPACT_OUR_IMPACT_ENABLED` (éteint), sans entrée ni
+proposition dans les clients 2.2.0. Tests : `tests/impact/run.sh` (suites duo, bibliothèque, notifications, Our
+Impact, packs de groupe et navigateur `web.js`).
+
 ## Stats Meta KPIs (`/metakpis/`)
 
 Extension Chrome pour Meta Ads Manager + son site, en français et en anglais.
