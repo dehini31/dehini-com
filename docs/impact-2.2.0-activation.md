@@ -9,8 +9,11 @@
   (v13) et la migration importe la bibliothèque (150 modèles + packs de départ) — *déduit du code, pas vérifié* :
   le contrôle `lib_packs` du § 3 le confirme.
 - Drapeau éteint : `lib_packs`, `duo_my`, `ourimpact_list`, `notify_list` répondent `{"error":"disabled"}` (404).
-- La branche de release (Our Impact derrière son propre interrupteur, proposition masquée sur le Web) doit être
-  **fusionnée avant** l'activation : sans elle, activer Between Us activerait aussi Our Impact.
+- La branche de release (Our Impact derrière son propre interrupteur, proposition masquée sur le Web) a été
+  **fusionnée** (PR #104, `cf22342`, 2026-12-12 00:22 UTC). Attendre au moins 10 minutes après la fusion et que
+  `~/deploy-dehini.log` soit vide avant d'activer. Les robots de vérification sont souvent arrêtés par la page
+  « One moment, please... » de l'hébergeur : dans votre navigateur, le code source de `/impact/go.php` doit
+  contenir `var OUR_IMPACT = false`.
 
 ## 1. Ce que l'activation change
 
@@ -62,7 +65,9 @@ signifie que la bibliothèque n'a pas été importée : retirer le drapeau (§ 4
 ```bash
 curl -s 'https://dehini.com/impact/api.php?action=ourimpact_my'
 ```
-Attendu : `{"error":"disabled"}` (Our Impact toujours éteint).
+Attendu : `{"error":"disabled"}` (Our Impact toujours éteint). **Ce contrôle prouve aussi que le code de la PR #104
+est en ligne** : avec l'ancien code, Our Impact suivrait le drapeau Between Us et répondrait autre chose (par
+exemple `{"error":"auth"}`, 401). Toute autre réponse que `disabled` : retirer le drapeau immédiatement (§ 4).
 
 Puis, dans un navigateur : `https://dehini.com/impact/` affiche le lien « Between Us » ; une partie complète
 entre deux comptes de test (créer, partager le lien, rejoindre en invité, répondre, révélations, terminer) ;

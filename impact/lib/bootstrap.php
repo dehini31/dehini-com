@@ -100,6 +100,7 @@ function migrate(PDO $pdo): void
     if ($v < 11) migrate_v11($pdo);
     if ($v < 12) migrate_v12($pdo);
     if ($v < 13) migrate_v13($pdo);
+    if ($v < 14) migrate_v14($pdo);
 }
 
 function migrate_v1(PDO $pdo): void
@@ -1129,6 +1130,23 @@ function migrate_v13(PDO $pdo): void
     $pdo->exec(<<<SQL
     ALTER TABLE lib_versions ADD COLUMN status TEXT NOT NULL DEFAULT 'published';
     PRAGMA user_version = 13;
+    SQL);
+}
+
+/**
+ * v14 : anti-rejeu de « Se connecter avec Google » (site et application Android). Chaque jeton
+ * d'identité accepté est noté (empreinte SHA-256, jamais le jeton) jusqu'à son expiration : le même
+ * jeton présenté une seconde fois est refusé. Table nouvelle, aucune donnée existante touchée.
+ */
+function migrate_v14(PDO $pdo): void
+{
+    $pdo->exec(<<<SQL
+    CREATE TABLE IF NOT EXISTS google_seen (
+        h TEXT PRIMARY KEY,
+        exp INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS google_seen_exp ON google_seen(exp);
+    PRAGMA user_version = 14;
     SQL);
 }
 

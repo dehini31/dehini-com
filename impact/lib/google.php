@@ -71,3 +71,27 @@ function google_verify(string $jwt, string $clientId): ?array
     if (empty($claims['sub']) || empty($claims['email']) || !($verified === true || $verified === 'true')) return null;
     return $claims;
 }
+
+/**
+ * Anti-rejeu : un jeton d'identité ne sert qu'une fois. Renvoie false s'il a déjà été accepté.
+ * L'empreinte est gardée jusqu'à l'expiration du jeton (plus la marge de google_verify), puis purgée.
+ */
+function google_once(string $jwt, int $exp): bool
+{
+    $pdo = db();
+    $now = time();
+    $pdo->prepare('DELETE FROM google_seen WHERE exp < ?')->execute([$now - 120]);
+    $s = $pdo->prepare('INSERT OR IGNORE INTO google_seen (h, exp) VALUES (?, ?)');
+    $s->execute([hash('sha256', $jwt), max($exp, $now) + 60]);
+    return $s->rowCount() === 1;
+}
+
+/**
+ * Google fait autorité sur l'adresse (Gmail, ou domaine Google Workspace signalé par « hd ») :
+ * l'adresse appartient alors bien à la personne qui vient de se connecter.
+ */
+function google_authoritative(array $claims): bool
+{
+    $email = strtolower((string) ($claims['email'] ?? ''));
+    return str_ends_with($email, '@gmail.com') || str_ends_with($email, '@googlemail.com') || !empty($claims['hd']);
+}

@@ -52,6 +52,7 @@ API="http://127.0.0.1:$PORT/impact/api.php"; DB="$DIR/impact-data/impact.sqlite"
 suite() { local f=$1; shift; timeout -k 5 120 php "$HERE/$f" "$@" || { local c=$?; [ $c -eq 124 ] && echo "ÉCHEC : $f a dépassé 120 s"; exit $c; }; }
 suite play.php "$API" "$DB"
 for f in library duo ourimpact notify group_pack web; do suite "$f.php" "$API" "$DB" "$DIR" "$PORT"; done
+suite google.php "$API" "$DB"
 
 # Connexion réelle à /admin puis file de modération d'Impact, avec un pot à cookies qui respecte leur
 # chemin (comme un navigateur) : le cookie « dehini_admin » doit être envoyé aussi à /impact/api.php.

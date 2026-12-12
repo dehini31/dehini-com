@@ -390,6 +390,22 @@ dont l'adresse existe déjà sur le défi est relié à ce compte (l'adresse est
 Un compte créé avec Google n'a pas de mot de passe : « Mot de passe oublié ? » permet d'en choisir
 un si besoin. Vider le champ dans l'admin retire le bouton.
 
+**Application Android (2.2.0).** L'application lit le même identifiant client par l'action `config` et
+envoie le jeton obtenu par Credential Manager à la même action `google` (rien d'autre à régler sur le
+serveur). Dans le **même projet** Google Cloud, il faut en plus des ID client OAuth de type « Android »
+(nom de package + empreinte SHA-1) : `com.dehini.defiimpact` avec l'empreinte de la **clé de signature
+d'application de Google Play** (Play Console › Intégrité de l'application) et celle de la clé d'importation,
+et `com.dehini.defiimpact.debug` avec la clé de débogage. Pas de nouvel identifiant à coller dans l'admin :
+seul l'ID client Web sert de destinataire du jeton.
+
+Sécurité de l'action `google` (2026-12-12, schéma v14) : signature RS256 et clés publiques de Google,
+émetteur, destinataire = ID client Web, expiration, adresse confirmée ; **chaque jeton ne sert qu'une fois**
+(empreinte gardée jusqu'à son expiration, table `google_seen`) ; l'identité est le `sub` de Google : une
+adresse déjà reliée à un **autre** compte Google est refusée (`google_link`) ; un compte existant dont
+l'adresse n'a **jamais été confirmée** n'est relié que si Google fait autorité sur l'adresse (Gmail ou
+domaine Workspace), et son mot de passe et ses sessions sont alors supprimés (protection contre la
+création préalable d'un compte avec l'adresse d'autrui). Tests : `tests/impact/google.php`.
+
 ### 7. Soutiens
 
 Onglet « Soutiens » de `https://dehini.com/impact/admin.html` :
