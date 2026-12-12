@@ -6,7 +6,7 @@ $before = json_decode(file_get_contents($SNAP), true);
 $r = req($API, null, 'config');
 check(($r['code'] ?? 0) === 200, 'premier appel v8 ' . $r['raw']);
 $db = pdo($DBP);
-check((int) $db->query('PRAGMA user_version')->fetchColumn() === 14, 'user_version = 14');
+check((int) $db->query('PRAGMA user_version')->fetchColumn() === 15, 'user_version = 15');
 check($db->query('PRAGMA integrity_check')->fetchColumn() === 'ok', 'integrity_check');
 check(count($db->query('PRAGMA foreign_key_check')->fetchAll()) === 0, 'foreign_key_check vide');
 // migrate_v13 (additif, ALTER TABLE ADD COLUMN ... DEFAULT 'published') : la colonne existe et toute
@@ -17,6 +17,11 @@ check((int) $db->query("SELECT COUNT(*) FROM lib_versions WHERE status IS NULL O
     'migrate_v13 : toutes les versions existantes sont rétro-remplies à published (aucune NULL, aucun autre statut)');
 // migrate_v14 (additif) : table d'anti-rejeu des jetons Google, vide après la mise à niveau.
 check((int) $db->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'google_seen'")->fetchColumn() === 1, 'migrate_v14 : table google_seen créée');
+// migrate_v15 (additif, 2.3.0) : thèmes des cercles, type de défi (live par défaut), réserve sans répétition, résultats Quick.
+check(in_array('themes', array_column($db->query('PRAGMA table_info(circles)')->fetchAll(), 'name'), true), 'migrate_v15 : circles.themes');
+check(in_array('kind', array_column($db->query('PRAGMA table_info(games)')->fetchAll(), 'name'), true), 'migrate_v15 : games.kind');
+check((int) $db->query("SELECT COUNT(*) FROM games WHERE kind != 'live'")->fetchColumn() === 0, 'migrate_v15 : toute partie existante reste live');
+check((int) $db->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('dykm_used', 'quick_results')")->fetchColumn() === 2, 'migrate_v15 : tables dykm_used et quick_results');
 // « users » a gagné la colonne guest (migrate_v10, additive) depuis la fixture v7 : projetée hors du
 // hachage, comme chaque colonne déjà ajoutée par une migration précédente (google_sub, opt_msg…).
 $after = snapshot($db, ['rate', 'sessions', 'meta'], ['users' => [
@@ -53,5 +58,5 @@ check($db->query('PRAGMA integrity_check')->fetchColumn() === 'ok', 'integrity_c
 check(count($db->query('PRAGMA foreign_key_check')->fetchAll()) === 0, 'foreign_key_check après usage');
 // Migration idempotente : un second passage ne change rien.
 $r = req($API, null, 'config');
-check((int) $db->query('PRAGMA user_version')->fetchColumn() === 14, 'second passage : toujours v14');
+check((int) $db->query('PRAGMA user_version')->fetchColumn() === 15, 'second passage : toujours v15');
 done('Migration v7 → v8');

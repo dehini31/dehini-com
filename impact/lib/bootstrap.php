@@ -101,6 +101,7 @@ function migrate(PDO $pdo): void
     if ($v < 12) migrate_v12($pdo);
     if ($v < 13) migrate_v13($pdo);
     if ($v < 14) migrate_v14($pdo);
+    if ($v < 15) migrate_v15($pdo);
 }
 
 function migrate_v1(PDO $pdo): void
@@ -1181,6 +1182,41 @@ function migrate_v14(PDO $pdo): void
     );
     CREATE INDEX IF NOT EXISTS google_seen_exp ON google_seen(exp);
     PRAGMA user_version = 14;
+    SQL);
+}
+
+/**
+ * v15 (2.3.0) — Do You Know Me? simplifié, additif et réversible (aucune donnée existante modifiée) :
+ *   circles.themes : thèmes de questions autorisés par le propriétaire du cercle (JSON, vide = tous) ;
+ *   games.kind : 'live' (moteur actuel, valeur par défaut de toutes les parties existantes) ou 'quick' ;
+ *   dykm_used : modèles déjà utilisés par un cercle (c:<id>) ou un hôte hors cercle (h:<uid>), jamais
+ *     reproposés automatiquement ; quick_results : une participation par personne à un défi Quick.
+ * Retour arrière : l'ancien code ignore ces colonnes et tables (voir docs/impact-2.3.0-deploiement.md).
+ */
+function migrate_v15(PDO $pdo): void
+{
+    add_column($pdo, 'circles', 'themes', "TEXT NOT NULL DEFAULT ''");
+    add_column($pdo, 'games', 'kind', "TEXT NOT NULL DEFAULT 'live'");
+    $pdo->exec(<<<SQL
+    CREATE TABLE IF NOT EXISTS dykm_used (
+        scope TEXT NOT NULL,
+        stable_id TEXT NOT NULL,
+        game_id INTEGER NOT NULL,
+        used INTEGER NOT NULL,
+        PRIMARY KEY (scope, stable_id)
+    );
+    CREATE TABLE IF NOT EXISTS quick_results (
+        game_id INTEGER NOT NULL,
+        uid INTEGER NOT NULL,
+        choices TEXT NOT NULL,
+        good INTEGER NOT NULL DEFAULT 0,
+        total INTEGER NOT NULL DEFAULT 0,
+        ms INTEGER NOT NULL DEFAULT 0,
+        submitted INTEGER NOT NULL,
+        PRIMARY KEY (game_id, uid)
+    );
+    CREATE INDEX IF NOT EXISTS quick_results_rank ON quick_results(game_id, good DESC, ms);
+    PRAGMA user_version = 15;
     SQL);
 }
 
