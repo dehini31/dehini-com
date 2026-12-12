@@ -13,23 +13,80 @@
  */
 declare(strict_types=1);
 
+// Cookie « dehini_admin » partagé avec les autres plateformes (Marketing, Impact, Maillage, Stats Meta KPIs,
+// admin Studioma) : chemin « / » obligatoire, et SameSite=Lax pour qu'il accompagne aussi un retour depuis un
+// autre site (connexion Meta du Marketing Dashboard). Lax bloque déjà les envois POST venus d'ailleurs, et
+// chaque écriture exige en plus le jeton CSRF.
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['SERVER_PORT'] ?? '') === '443';
-// Le cookie vaut pour tout le domaine : les administrations d'Impact, Studioma, Maillage, Marketing et
-// Stats Meta KPIs lisent cette même session (décision S13). Limité à /admin/, il n'était plus envoyé à
-// /impact/api.php ni aux autres, qui répondaient « non connecté » (401) après la connexion.
-session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Strict']);
+session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
 session_name('dehini_admin');
-session_start();
 
-// Ancien cookie limité à /admin/ (version du 8 décembre 2026) : envoyé en premier par le navigateur, il
-// masquerait celui de tout le domaine. À la connexion et au contrôle de session, on l'efface puis on remet
-// la session sur « / » (dans cet ordre), sans nouvelle connexion. Rien n'est envoyé aux autres appels.
-function adm_cookie_domaine(bool $https): void
+/**
+ * Cookies « dehini_admin » en double (même nom, mais chemin ou domaine différents : reste d'une version
+ * précédente). Le navigateur envoie d'abord le plus précis ou le plus ancien, PHP ne lit que le premier :
+ * la connexion réussit puis la page suivante répond « Session expirée » (constaté le 12 décembre dans un
+ * navigateur déjà utilisé, alors qu'une fenêtre privée fonctionnait). Quand l'en-tête Cookie en contient
+ * plusieurs, on ouvre celui qui porte une session connectée. Dans ce cas, et à chaque connexion ou déconnexion
+ * (le navigateur peut alors n'envoyer que l'ancien), on efface toutes les variantes qui peuvent accompagner
+ * cette adresse, sauf la bonne (hôte exact, chemin « / »), puis on repose la bonne en dernier (certains
+ * navigateurs confondent la variante « Domain » avec elle). Fait juste avant l'envoi des en-têtes : après
+ * session_regenerate_id(), qui retire les en-têtes Set-Cookie du même nom.
+ */
+function admin_cookie_values(): array
 {
-    $o = ['secure' => $https, 'httponly' => true, 'samesite' => 'Strict'];
-    setcookie('dehini_admin', '', ['expires' => 1, 'path' => '/admin/'] + $o);
-    setcookie('dehini_admin', session_id(), ['expires' => 0, 'path' => '/'] + $o);
+    $ids = [];
+    foreach (explode(';', (string) ($_SERVER['HTTP_COOKIE'] ?? '')) as $part) {
+        $kv = explode('=', $part, 2);
+        if (trim($kv[0]) === 'dehini_admin' && preg_match('/^[A-Za-z0-9,-]{16,256}$/', trim($kv[1] ?? ''))) $ids[] = trim($kv[1]);
+    }
+    return $ids;
 }
+function admin_cookie_cleanup(bool $https): void
+{
+    $paths = ['/'];
+    $acc = '';
+    $segs = array_values(array_filter(explode('/', str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? '/admin/api.php'))), 'strlen'));
+    foreach ($segs as $i => $seg) {
+        $acc .= '/' . $seg;
+        $paths[] = $acc;                                   // « /admin », « /admin/api.php »
+        if ($i < count($segs) - 1) $paths[] = $acc . '/';  // « /admin/ »
+    }
+    $domains = [''];                                       // '' = cookie de l'hôte exact (sans attribut Domain)
+    $host = strtolower((string) preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? '')));
+    if (preg_match('/^[a-z0-9-]+(\.[a-z0-9-]+)+$/', $host) && !filter_var($host, FILTER_VALIDATE_IP)) {
+        $labels = explode('.', $host);
+        for ($i = 0; $i < count($labels) - 1; $i++) $domains[] = implode('.', array_slice($labels, $i));
+    }
+    $keep = session_status() === PHP_SESSION_ACTIVE && session_id() !== '';   // faux après une déconnexion
+    foreach ($domains as $d) {
+        foreach ($paths as $p) {
+            if ($keep && $d === '' && $p === '/') continue; // le bon cookie, reposé ci-dessous
+            $o = ['expires' => 1, 'path' => $p, 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax'];
+            if ($d !== '') $o['domain'] = $d;
+            setcookie('dehini_admin', '', $o);
+        }
+    }
+    if ($keep) {
+        setcookie('dehini_admin', session_id(), ['expires' => 0, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
+    }
+}
+$ADMIN_SIDS = admin_cookie_values();
+$ADMIN_COOKIE_CLEAN = count($ADMIN_SIDS) > 1;
+if ($ADMIN_COOKIE_CLEAN) {
+    $pick = $ADMIN_SIDS[0];
+    foreach ($ADMIN_SIDS as $sid) {
+        session_id($sid);
+        session_start(['read_and_close' => true]);
+        $in = !empty($_SESSION['admin']) && (time() - (int) ($_SESSION['login_at'] ?? 0)) < 12 * 60 * 60;
+        $_SESSION = [];
+        if ($in) { $pick = $sid; break; }
+    }
+    session_id($pick);
+}
+session_start();
+header_register_callback(function () use ($https) {
+    if (!empty($GLOBALS['ADMIN_COOKIE_CLEAN'])) admin_cookie_cleanup($https);
+});
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -118,8 +175,8 @@ switch ($action) {
             usleep(400000);
             fail('Mot de passe incorrect.', 401);
         }
-        adm_cookie_domaine($https);
         session_regenerate_id(true);
+        $ADMIN_COOKIE_CLEAN = true; // efface un éventuel ancien cookie en double (voir admin_cookie_cleanup)
         if ($SITE_ADMIN) { try { rate_clear('admin-login:' . ip_hash()); } catch (Throwable $e) {} }
         $_SESSION['admin']    = true;
         $_SESSION['login_at'] = time();
@@ -133,13 +190,13 @@ switch ($action) {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail('Méthode non autorisée.', 405);
         $_SESSION = [];
         session_destroy();
+        $ADMIN_COOKIE_CLEAN = true;
         ok();
         break;
     }
 
     case 'session': {
         if (!is_logged_in()) fail('Non connecté.', 401);
-        adm_cookie_domaine($https);
         if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(24));
         ok(['csrf' => $_SESSION['csrf'], 'site' => $SITE_ADMIN]);
         break;

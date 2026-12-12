@@ -188,9 +188,9 @@ function secteurs(): array
 function case_types(): array
 {
     return [
-        'experience' => ['Expérience professionnelle', 'Missions menées en poste, au sein d\'entreprises.'],
-        'product'    => ['Projet propre', 'Marques, plateformes et SaaS que j\'ai fondés ou conçus.'],
-        'client'     => ['Prestation', 'Réalisations conçues pour un client.'],
+        'experience' => ['Carrière', 'Missions menées en poste, au sein d\'entreprises.'],
+        'client'     => ['Projets — Cas réels', 'Réalisations livrées à des clients : problème, solution et résultats.'],
+        'product'    => ['Projets personnels', 'Marques, plateformes et SaaS que j\'ai fondés ou conçus.'],
     ];
 }
 

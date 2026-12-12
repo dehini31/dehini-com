@@ -153,7 +153,8 @@ const answersAll = v => { const a = {}; ["p1", "p2", "n1", "n2", "s1", "s2", "r1
   const login = await adm.post("/admin/api.php?action=login", { json: { password: "mot-de-passe-test" } });
   adm.csrf = login.json && login.json.csrf;
   ok(login.status === 200 && login.json.site === true, "admin : connexion, outils du site détectés");
-  ok(/HttpOnly/i.test((login.headers["set-cookie"] || []).join(";")) && /SameSite=Strict/i.test((login.headers["set-cookie"] || []).join(";")), "cookie de session HttpOnly et SameSite=Strict");
+  const admCookie = [].concat(login.headers["set-cookie"] || []).filter(h => /^dehini_admin=(?!deleted;)[^;]+/.test(h)).pop() || "";
+  ok(/HttpOnly/i.test(admCookie) && /SameSite=Lax/i.test(admCookie) && /path=\/(;|$)/i.test(admCookie), "cookie de session HttpOnly, SameSite=Lax, chemin / (partagé avec les autres plateformes)", admCookie);
   ok((await adm.post("/admin/api.php?action=settings_save", { json: { values: { meta_pixel_id: "123456789012" } } })).status === 403, "écriture sans jeton CSRF refusée");
   const badSet = await adm.admin("settings_save", { values: { gtm_id: "\"><script>" } });
   ok(badSet.status === 422 && badSet.json.errors.gtm_id, "réglage invalide refusé avec message");
@@ -165,6 +166,36 @@ const answersAll = v => { const a = {}; ["p1", "p2", "n1", "n2", "s1", "s2", "r1
   ok(/connect\.facebook\.net/.test(csp2) && /googletagmanager/.test(csp2), "CSP élargie aux seuls traceurs configurés");
   const dataJson = await adm.admin("data");
   ok(dataJson.status === 200 && dataJson.json && dataJson.json.hero, "admin data.json : toujours éditable (rien de cassé)");
+  // Deux cookies « dehini_admin » (un ancien, d'une version précédente, envoyé en premier) : avant le 12 décembre,
+  // PHP ne lisait que le premier et l'admin répondait « Session expirée » juste après la connexion.
+  const dupHttp = await new Client().get("/admin/api.php?action=data", { headers: { Cookie: "dehini_admin=ancienidentifiant0000000000000002; dehini_admin=" + adm.jar.dehini_admin } });
+  const dupSet = (dupHttp.headers["set-cookie"] || []).join(" // ");
+  ok(dupHttp.status === 200 && /path=\/admin\/;/.test(dupSet) && /Max-Age=0/.test(dupSet), "admin : avec deux cookies de session, celui qui est connecté est retenu et l'ancien effacé", dupHttp.status + " " + dupSet);
+  const outC = new Client();
+  await outC.post("/admin/api.php?action=login", { json: { password: "mot-de-passe-test" } });
+  const out = await outC.post("/admin/api.php?action=logout", { json: {} });
+  const outSet = [].concat(out.headers["set-cookie"] || []);
+  ok(out.status === 200 && outSet.some(h => /^dehini_admin=deleted;/.test(h) && /path=\/;/.test(h) && !/domain=/i.test(h)) && !outSet.some(h => /^dehini_admin=(?!deleted;)[^;]+/.test(h)), "admin : la déconnexion efface aussi le cookie de session lui-même", outSet.join(" // "));
+
+  /* ---------------------------------------------------------------- langues et réalisations */
+  section("Langues (fr, en, ar) et réalisations");
+  const en = await anon.get("/en");
+  ok(en.status === 200 && /<html lang="en" dir="ltr">/.test(en.text) && /Reveal your/.test(en.text) && /hreflang="ar" href="[^"]*\/ar"/.test(en.text) && /rel="canonical" href="[^"]*\/en"/.test(en.text), "anglais : accueil traduit, canonical et hreflang fr / en / ar");
+  const arR = await anon.get("/ar/realisations");
+  ok(arR.status === 200 && /<html lang="ar" dir="rtl">/.test(arR.text) && /المسار المهني/.test(arR.text), "arabe : réalisations traduites, de droite à gauche");
+  const untr = await anon.get("/en/approche");
+  ok(untr.status === 302 && untr.headers.location === "/approche", "page pas encore traduite : version française (302)", untr.status);
+  const real = await anon.get("/realisations");
+  const order = ["type-experience", "type-client", "type-product"].map(id => real.text.indexOf('id="' + id + '"'));
+  ok(order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])) && /Projets — Cas réels/.test(real.text) && /<dt>Problème<\/dt>/.test(real.text), "réalisations : Carrière, Projets — Cas réels, Projets personnels, avec problème / solution / résultat", order);
+  const smL = await anon.get("/sitemap.xml");
+  ok(/\/en\/realisations</.test(smL.text) && /\/ar\/contact</.test(smL.text), "plan du site : pages en et ar");
+  const tr0 = await adm.admin("i18n");
+  ok(tr0.status === 200 && tr0.json.rows.length > 300, "admin traductions : liste des textes", tr0.status);
+  const trs = await adm.admin("i18n_save", { en: { "Demander un diagnostic": "Get a diagnostic" }, ar: { "Phrase inconnue": "x" } });
+  ok(trs.status === 200 && /Get a diagnostic/.test((await anon.get("/en")).text), "admin traductions : correction visible sur /en (phrases inconnues ignorées)", trs.status);
+  await adm.admin("i18n_save", { en: { "Demander un diagnostic": "" } });
+  ok(/Request a diagnostic/.test((await anon.get("/en")).text), "admin traductions : case vidée = traduction d'origine");
 
   /* ---------------------------------------------------------------- navigateur */
   const browser = await chromium.launch();
@@ -180,7 +211,9 @@ const answersAll = v => { const a = {}; ["p1", "p2", "n1", "n2", "s1", "s2", "r1
   const page = await ctx.newPage();
   const consoleErr = [];
   page.on("console", m => { if (m.type() === "error") consoleErr.push(m.text()); });
-  page.on("pageerror", e => consoleErr.push(e.message));
+  // Chromium signale parfois l'abandon d'une transition de page CSS (@view-transition) quand le test enchaîne
+  // les navigations plus vite qu'un visiteur : ce n'est pas une erreur du code du site, on l'ignore.
+  page.on("pageerror", e => { if (!/Transition was aborted/.test(e.message) && !(e.name === "AbortError" && /ViewTransition/.test(e.message))) consoleErr.push(e.message); });
 
   section("Navigateur : consentement et provenance");
   await page.goto(BASE + "/?utm_source=linkedin&utm_medium=paid&utm_campaign=essai-2027", { waitUntil: "networkidle" });
@@ -338,6 +371,17 @@ const answersAll = v => { const a = {}; ["p1", "p2", "n1", "n2", "s1", "s2", "r1
   ok(await pa.isVisible("#saveBtn"), "admin : le bouton Enregistrer revient sur les onglets data.json");
   ok(!admErr.length, "admin : aucune erreur JavaScript", admErr);
   await admCtx.close();
+  // Navigateur déjà utilisé, avec un ancien cookie de session en double sur /admin/ (cas réel du 12 décembre).
+  const dupCtx = await browser.newContext();
+  await dupCtx.addCookies([{ name: "dehini_admin", value: "ancienidentifiant0000000000000001", url: BASE + "/admin/" }]);
+  const pd = await dupCtx.newPage();
+  await pd.goto(BASE + "/admin/");
+  await pd.fill("#pw", "mot-de-passe-test");
+  await pd.click("#loginForm button");
+  const dupIn = await pd.waitForSelector("#appView:not(.hidden)", { timeout: 6000 }).then(() => true, () => false);
+  const dupLeft = (await dupCtx.cookies()).filter(c => c.name === "dehini_admin").map(c => c.path);
+  ok(dupIn && dupLeft.length === 1 && dupLeft[0] === "/", "admin : un ancien cookie de session en double n'empêche plus la connexion, et il est effacé", { dupIn, dupLeft });
+  await dupCtx.close();
 
   section("Navigateur : sans JavaScript et sur mobile");
   const noJsCtx = await browser.newContext({ javaScriptEnabled: false });

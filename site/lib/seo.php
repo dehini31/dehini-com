@@ -35,6 +35,9 @@ function sitemap_xml(): string
         $x .= '  <url><loc>' . e(abs_url(url($route))) . '</loc>' . ($mod ? '<lastmod>' . date('Y-m-d', $mod) . '</lastmod>' : '')
             . '<changefreq>' . $freq . '</changefreq></url>' . "\n";
     }
+    foreach (['en', 'ar'] as $l) foreach (array_diff(DH_I18N_ROUTES, ['merci']) as $route) {
+        $x .= '  <url><loc>' . e(abs_url(lang_url($l, $route))) . '</loc><changefreq>monthly</changefreq></url>' . "\n";
+    }
     foreach (OTHER_PLATFORMS as $p) $x .= '  <url><loc>' . e(abs_url($p)) . '</loc><changefreq>monthly</changefreq></url>' . "\n";
     return $x . "</urlset>\n";
 }

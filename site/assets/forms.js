@@ -27,21 +27,24 @@
     const input = field.querySelector("input, select, textarea");
     if (input) { input.setAttribute("aria-invalid", "true"); input.setAttribute("aria-describedby", p.id); }
   }
+  // Messages en anglais ou en arabe sur /en/ et /ar/ (le français sert de clé).
+  const TR = {"en": {"Choisissez une option.": "Choose an option.", "Ce champ est obligatoire.": "This field is required.", "Adresse email invalide.": "Invalid email address.", "Cochez au moins un besoin.": "Tick at least one need.", "Indiquez un numéro pour être rappelé.": "Enter a number so I can call you back.", "Votre accord est nécessaire pour que je puisse vous répondre.": "Your consent is needed so that I can reply to you."}, "ar": {"Choisissez une option.": "اختر خياراً.", "Ce champ est obligatoire.": "هذا الحقل إلزامي.", "Adresse email invalide.": "عنوان بريد إلكتروني غير صالح.", "Cochez au moins un besoin.": "اختر احتياجاً واحداً على الأقل.", "Indiquez un numéro pour être rappelé.": "أدخل رقماً لنعاود الاتصال بك.", "Votre accord est nécessaire pour que je puisse vous répondre.": "موافقتك ضرورية لأتمكن من الرد عليك."}}[d.documentElement.lang] || {};
+  const T = s => TR[s] || s;
   function check(f) {
     let first = null;
     const fail = (el, msg) => { setErr(el.closest(".field"), msg); if (!first) first = el; };
     f.querySelectorAll(".field").forEach(fl => setErr(fl, ""));
     f.querySelectorAll("input[required]:not([type=checkbox]):not([type=radio]), select[required]").forEach(i => {
-      if (!i.value.trim()) fail(i, i.tagName === "SELECT" ? "Choisissez une option." : "Ce champ est obligatoire.");
+      if (!i.value.trim()) fail(i, i.tagName === "SELECT" ? T("Choisissez une option.") : T("Ce champ est obligatoire."));
     });
     const email = f.querySelector("input[type=email]");
-    if (email && email.value.trim() && !EMAIL.test(email.value.trim())) fail(email, "Adresse email invalide.");
+    if (email && email.value.trim() && !EMAIL.test(email.value.trim())) fail(email, T("Adresse email invalide."));
     const needs = f.querySelectorAll("input[name='needs[]']");
-    if (needs.length && ![...needs].some(c => c.checked)) fail(needs[0], "Cochez au moins un besoin.");
+    if (needs.length && ![...needs].some(c => c.checked)) fail(needs[0], T("Cochez au moins un besoin."));
     const pref = f.querySelector("input[name=contact_pref]:checked"), phone = f.querySelector("input[name=phone]");
-    if (pref && phone && /phone|whatsapp/.test(pref.value) && !phone.value.trim()) fail(phone, "Indiquez un numéro pour être rappelé.");
+    if (pref && phone && /phone|whatsapp/.test(pref.value) && !phone.value.trim()) fail(phone, T("Indiquez un numéro pour être rappelé."));
     const ok = f.querySelector("input[name=consent]");
-    if (ok && !ok.checked) fail(ok, "Votre accord est nécessaire pour que je puisse vous répondre.");
+    if (ok && !ok.checked) fail(ok, T("Votre accord est nécessaire pour que je puisse vous répondre."));
     if (first) { first.focus({ preventScroll: true }); first.closest(".field")?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
     return !first;
   }

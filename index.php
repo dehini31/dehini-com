@@ -34,6 +34,11 @@ $seg = $route === '' ? [] : explode('/', $route);
 if ($seg && in_array($seg[0], ['en', 'ar'], true)) {
     if (!in_array($seg[0], DH_LANGS, true)) { page_not_found(); exit; }
     current_lang(array_shift($seg));
+    // Page pas encore traduite : version française (302, la traduction pourra venir plus tard).
+    if (!in_array(implode('/', $seg), DH_I18N_ROUTES, true) && $method === 'GET') {
+        header('Location: /' . implode('/', $seg), true, 302);
+        exit;
+    }
 }
 
 try {

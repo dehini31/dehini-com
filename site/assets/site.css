@@ -47,7 +47,7 @@ em{font-style:italic}
 ::selection{background:var(--accent);color:var(--ink)}
 .i{width:1.15em;height:1.15em;flex:none}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.hp{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 .skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-weight:700;text-decoration:none}
 .skip:focus{top:12px}
 .muted{color:var(--muted)}.small{font-size:.875rem}.center{text-align:center}
@@ -815,3 +815,30 @@ dialog.live,dialog.reader{max-width:none;max-height:none;width:100%;height:100%;
 .online-list li{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.4em 1.2em;padding-top:.7em;border-top:1px solid var(--line)}
 .online-list li:first-child{border-top:0;padding-top:0}
 .online-list li > a:first-child{color:inherit;text-decoration:none}.online-list li > a:first-child:hover strong{text-decoration:underline}
+
+/* langues : sélecteur FR / EN / ع */
+.lang-sw{display:flex;gap:2px;font-size:.78rem;font-weight:700}
+.lang-sw a{display:grid;place-items:center;min-width:34px;height:34px;padding:0 6px;border-radius:999px;text-decoration:none;color:var(--muted)}
+.lang-sw a:hover{color:var(--ink);background:rgba(18,18,18,.06)}
+.lang-sw a[aria-current]{background:var(--ink);color:var(--paper)}
+/* réalisations : problème, solution, résultat */
+.cc-psr{display:grid;gap:8px;margin:4px 0 0;font-size:.86rem}
+.cc-psr div{display:grid;grid-template-columns:6.2em 1fr;gap:10px}
+.cc-psr dt{font-weight:700;color:var(--ink);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;padding-top:.2em}
+.cc-psr dd{margin:0;color:var(--muted)}
+.cc-psr.is-dark{margin:18px 0 0;padding:16px 18px;border:1px solid rgba(255,255,255,.14);border-radius:var(--r)}
+.cc-psr.is-dark dt{color:var(--paper)}
+.cc-psr.is-dark dd{color:var(--muted-dark)}
+.case-grid.after-sc{margin-top:clamp(56px,8vw,110px)}
+/* arabe : de droite à gauche (les grilles et flex suivent dir="rtl") */
+[dir=rtl]{--f-display:"Noto Naskh Arabic","Segoe UI","Geeza Pro",Tahoma,serif;--f-body:"Noto Sans Arabic","Segoe UI","Geeza Pro",Tahoma,system-ui,sans-serif}
+[dir=rtl] body{line-height:1.75}
+[dir=rtl] .eyebrow,[dir=rtl] .cc-psr dt,[dir=rtl] .brand-tag{letter-spacing:0;text-transform:none}
+[dir=rtl] .brand{margin-right:0;margin-left:auto}
+[dir=rtl] .brand-tag{padding-left:0;border-left:0;padding-right:10px;border-right:1px solid var(--line-2)}
+[dir=rtl] .i.btn-arrow,[dir=rtl] .link-arrow .i,[dir=rtl] .cc-more .i,[dir=rtl] .xp-go .i{transform:scaleX(-1)}
+[dir=rtl] .btn:hover .btn-arrow{transform:scaleX(-1) translateX(4px)}
+[dir=rtl] .case-card:hover .cc-more .i{transform:scaleX(-1) translateX(5px)}
+@media (max-width:420px){.head-row{gap:10px}.lang-sw a{min-width:28px;padding:0 4px}.menu-btn{padding:0 12px}.menu-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+.svc>*,.lancer-box>*{min-width:0}
+@media (max-width:420px){.lancer-box .btn,.svc .btn{white-space:normal;text-align:start}}

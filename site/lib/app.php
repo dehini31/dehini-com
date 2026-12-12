@@ -14,5 +14,6 @@ require_once __DIR__ . '/diagnostic.php';
 require_once __DIR__ . '/mail.php';
 require_once __DIR__ . '/meta.php';
 require_once __DIR__ . '/seo.php';
+require_once __DIR__ . '/i18n.php';
 require_once DH_SITE . '/views/_art.php';
 require_once DH_SITE . '/views/_parts.php';

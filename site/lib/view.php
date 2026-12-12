@@ -19,8 +19,7 @@ function current_lang(?string $set = null): string
 /** Adresse interne d'une page dans la langue courante (« / » + route). */
 function url(string $route = ''): string
 {
-    $lang = current_lang();
-    return '/' . ($lang === 'fr' ? '' : $lang . '/') . ltrim($route, '/');
+    return lang_url(current_lang(), $route);
 }
 
 /** Lien WhatsApp avec un message déjà écrit. */
@@ -32,7 +31,7 @@ function wa_url(string $text = ''): string
 
 function wa_hello(): string
 {
-    return 'Bonjour Mohammed, je souhaite échanger sur la stratégie digitale de mon entreprise.';
+    return tr('Bonjour Mohammed, je souhaite échanger sur la stratégie digitale de mon entreprise.');
 }
 
 /** Bloc de données lu par le JavaScript de la page (pas de script en ligne : CSP). */
@@ -95,7 +94,7 @@ function jsonld_base(): array
     return [
         $person,
         $business,
-        ['@type' => 'WebSite', '@id' => abs_url('/#website'), 'url' => abs_url('/'), 'name' => 'Mohammed Dehini', 'inLanguage' => 'fr', 'publisher' => ['@id' => abs_url('/#service')]],
+        ['@type' => 'WebSite', '@id' => abs_url('/#website'), 'url' => abs_url('/'), 'name' => 'Mohammed Dehini', 'inLanguage' => DH_LANGS, 'publisher' => ['@id' => abs_url('/#service')]],
     ];
 }
 
@@ -113,7 +112,7 @@ function jsonld_breadcrumbs(array $crumbs): array
 function breadcrumbs_html(array $crumbs): string
 {
     if (!$crumbs) return '';
-    $h = '<nav class="crumbs" aria-label="Fil d\'Ariane"><ol><li><a href="/">Accueil</a></li>';
+    $h = '<nav class="crumbs" aria-label="Fil d\'Ariane"><ol><li><a href="' . e(url()) . '">Accueil</a></li>';
     $last = count($crumbs) - 1;
     foreach ($crumbs as $i => [$name, $route]) {
         $h .= $i === $last ? '<li aria-current="page">' . e($name) . '</li>' : '<li><a href="' . e(url($route)) . '">' . e($name) . '</a></li>';
@@ -157,7 +156,8 @@ function page(array $p): void
     security_headers(!empty($p['private']), $p['csp'] ?? []);
     header('Content-Type: text/html; charset=utf-8');
     if (empty($p['private'])) header('Cache-Control: no-cache');
-    echo view('layout', compact('p', 'lang', 'route', 'canonical', 'noindex', 'graph'));
+    $html = view('layout', compact('p', 'lang', 'route', 'canonical', 'noindex', 'graph'));
+    echo $lang === 'fr' ? $html : i18n_apply($html, $lang);
 }
 
 function page_not_found(): void
