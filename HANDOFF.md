@@ -25,7 +25,7 @@ under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log, incl.
   on (2 skipped by design), E2E with it off 15 tests 0 failed (4 flag-on cases skipped); `lintRelease` 0 errors
   0 warnings; debug APK and **unsigned** release AAB 2.3.0/8 built (bundletool: `com.dehini.defiimpact`, fr/ar/en).
   Found and fixed in M6: a startup race in the app's `QuestionRepository` (M2 code; possible crash at launch).
-- **M5 intro video** (`97cb595` server; Android `204555e`): admin tab, storage outside `public_html` by SHA-256,
+- **M5 intro video** (`97cb595` server; Android `204555e`, `325057a`): admin tab, storage outside `public_html` by SHA-256,
   `ftyp` + finfo check, size limit, `config.intro` only when active; app downloads in the background, verifies size
   and hash before replacing its cache, plays once per version (VideoView, « Passer » at once). Admin tab checked in
   Chromium with a real MP4.
@@ -41,6 +41,8 @@ under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log, incl.
 - **No real device or emulator here**: language / RTL switching, native Google sign-in, intro video playback and
   « Passer » on a phone, Quick / Live and Between Us flows on Android are covered only by JVM (Robolectric) tests
   against a local server and by screenshots. Production state after deploy: not checked (nothing deployed).
+- Intro video download from dehini.com: the host's anti-bot page could answer instead of the file (the app rejects it
+  by size + SHA-256; the video then simply does not appear). The app uses its API client (same User-Agent, cookies).
 
 ## Waiting on the owner (only the owner can do these)
 
