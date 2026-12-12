@@ -4,19 +4,19 @@ Short shared state for Claude Code and Codex (`AGENTS.md` § 6): current state, 
 under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log until 2026-12-11, incl. increments 1-3
 and 5a of Impact 2.2.0). No secrets; mark anything not verified *(unverified)*.
 
-## Current state — 2026-12-11 (release pass)
+## Current state — 2026-12-12
 
-- **`main` = production**: `b85be0d` (PR #103 merged 2026-12-11 20:24 UTC: Impact 2.2.0 server code). Production
-  Impact DB should be at **v13** with the library seeded (*inferred from the code, not verified*). Verified read-only: `me` ok; `lib_packs`, `duo_my`,
-  `ourimpact_list`, `notify_list` → `{"error":"disabled"}` (flag off).
-- **Owner's priority (2026-12-11)**: ship Impact Challenge 2.2.0 now, Between Us only; **Our Impact postponed**
-  (code kept, hidden, actions off independently); no new feature; no merge, activation or publication without
-  explicit approval.
-- Working branch: **`claude/impact-2-2-0-release-17970212895897`** (from `origin/main` `b85be0d`; the two handoff
-  commits of the old branch cherry-picked). The old branch `claude/compassionate-goldberg-186fhn` is fully merged
-  except handoff commits; do not reuse it.
-- Android: `dehini31/impact-challenge-android`, branch `claude/impact-2-2-0-between-us` (`0df1ac1`, pushed, not
-  merged), version **2.2.0 / versionCode 5**; release doc `docs/RELEASE_2.2.0.md` in that repo.
+- **`main` = production**: `cf22342` (PR #104, merged by the owner 2026-12-12 00:22 UTC: Our Impact behind its own
+  switch, hidden on Web, activation doc). Production checked read-only at 00:25 UTC: `me` ok; `lib_packs`, `duo_my`,
+  `ourimpact_my`, `notify_list` → `disabled` (flag off). Deploy of `go.php` **not confirmed from here**: the host's
+  « One moment, please... » anti-bot page answers automated clients (curl and headless Chromium) on `go.php` and,
+  intermittently, on `api.php`. Production DB v13 + library: *inferred, not verified*.
+- Owner authorized (2026-12-12): merges, production activation, signed AAB and closed-test upload. Done by Claude:
+  Android merge. Owner-only (no server, key or Play Console access here, `AGENTS.md` § 3): activation,
+  versionCode check, signed AAB, upload.
+- Android: `dehini31/impact-challenge-android` PR #3 merged by Claude with that authorization (`2b578ff`),
+  2.2.0 / versionCode 5; release doc `docs/RELEASE_2.2.0.md` there.
+- Branch `claude/impact-2-2-0-release-17970212895897` restarted from `main` `cf22342` for docs/handoff only.
 
 ## Done (latest first)
 
@@ -34,14 +34,15 @@ and 5a of Impact 2.2.0). No secrets; mark anything not verified *(unverified)*.
   Compatibility My Impact / circles / Do You Know Me: covered by both runs (`LiveGameE2ETest`, social screenshots).
 - Earlier 2.2.0 work (increments 1-5b, Web and Android Between Us, test-server lifecycle): `docs/handoff-archive.md`.
 
-## Waiting on the owner (nothing done without explicit approval)
+## Waiting on the owner (authorized 2026-12-12; only the owner can do these)
 
-1. Confirm in the Play Console that **versionCode 5 is unused** (App bundle explorer); else use 6.
-2. Review, push a PR if wanted, and **merge `claude/impact-2-2-0-release-17970212895897`** (no schema change; Our
-   Impact switch + Web hiding). Must be merged **before** activating Between Us, otherwise Our Impact turns on too.
-3. **Activate Between Us in production** per `docs/impact-2.2.0-activation.md` (makes the Web link public at once).
-4. Merge the Android branch; build the signed AAB with the current upload key (`docs/RELEASE_2.2.0.md` § 4, SHA-1
-   check); upload to the existing closed test with the release notes (§ 5–6).
+1. Play Console: confirm **versionCode 5 is unused** (App bundle explorer); else bump to 6 on a new branch.
+2. **Activate Between Us** per `docs/impact-2.2.0-activation.md` § 2 (backup, one `config.php` line, `php -l`), at
+   least 10 min after the merge, `~/deploy-dehini.log` empty, `go.php` source showing `var OUR_IMPACT = false`.
+3. Tell Claude: run § 3 checks (`lib_packs` non-empty `items`; `ourimpact_my` → `disabled`, which also proves PR
+   #104 is live; anything else → remove the flag at once).
+4. Build the signed AAB with the current upload key (`docs/RELEASE_2.2.0.md` § 4, SHA-1 `AA:8E:41:…:D8:1B`), upload
+   to the existing closed test (§ 5–6).
 - Still open from before: provisional game rules (I5), voice service (I3), Studioma next module (M7), PayPal
   questions — see `docs/handoff-archive.md`.
 
