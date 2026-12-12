@@ -34,6 +34,7 @@ $defaults = [
     'IMPACT_GOOGLE_CLIENT_ID' => '',        // « Se connecter avec Google » (le réglage de l'admin a priorité)
     'IMPACT_GOOGLE_CERTS'   => 'https://www.googleapis.com/oauth2/v1/certs', // clés publiques de Google
     'IMPACT_SOFIZPAY_URL'   => '',          // vide = sofizpay.com (ou son bac à sable, selon l'admin)
+    'IMPACT_INTRO_MAX_MB'   => 40,          // vidéo d'introduction (2.3.0) : taille max en Mo (limites PHP de l'hébergeur en plus)
     'IMPACT_BETWEEN_US_ENABLED' => false,   // Between Us (2.2.0) : duo_*, lib_*, notify_*, play_draft_from_pack
     'IMPACT_OUR_IMPACT_ENABLED' => false,   // Our Impact (ourimpact_*), reporté à une version ultérieure : exige AUSSI
                                             // IMPACT_BETWEEN_US_ENABLED ; éteint, ses actions répondent 404 « disabled »
@@ -101,6 +102,7 @@ function migrate(PDO $pdo): void
     if ($v < 12) migrate_v12($pdo);
     if ($v < 13) migrate_v13($pdo);
     if ($v < 14) migrate_v14($pdo);
+    if ($v < 15) migrate_v15($pdo);
 }
 
 function migrate_v1(PDO $pdo): void
@@ -523,6 +525,40 @@ function qtext(array $q, string $lang): string
         if (!empty($q[$l])) return (string) $q[$l];
     }
     return '';
+}
+
+/**
+ * Groupes thématiques des expériences My Impact (2.3.0, lib/data/question-groups.json) : métadonnées seules,
+ * par plages d'identifiants ; ni texte ni identifiant de question modifié. Renvoie la structure du fichier.
+ */
+function question_groups(): array
+{
+    static $g = null;
+    if ($g === null) {
+        $g = json_decode((string) @file_get_contents(__DIR__ . '/data/question-groups.json'), true);
+        if (!is_array($g) || !is_array($g['groups'] ?? null)) $g = ['v' => 0, 'groups' => [], 'sensitive_ids' => [], 'fallback' => ''];
+    }
+    return $g;
+}
+
+/** Clé du groupe d'une question (groupe de repli si elle est hors des plages, par exemple ajoutée par l'admin). */
+function question_group_key(int $qid): string
+{
+    $g = question_groups();
+    foreach ($g['groups'] as $grp) {
+        foreach ($grp['ranges'] as [$a, $b]) if ($qid >= $a && $qid <= $b) return (string) $grp['key'];
+    }
+    return (string) ($g['fallback'] ?? '');
+}
+
+/** Question privée ou sensible : jamais proposée automatiquement dans un jeu ou un cercle social. */
+function question_sensitive(int $qid): bool
+{
+    $g = question_groups();
+    if (in_array($qid, array_map('intval', $g['sensitive_ids'] ?? []), true)) return true;
+    $key = question_group_key($qid);
+    foreach ($g['groups'] as $grp) if ($grp['key'] === $key) return !empty($grp['sensitive']);
+    return false;
 }
 
 /** Version des questions : change à chaque modification depuis l'admin (cache navigateur). */
@@ -1147,6 +1183,44 @@ function migrate_v14(PDO $pdo): void
     );
     CREATE INDEX IF NOT EXISTS google_seen_exp ON google_seen(exp);
     PRAGMA user_version = 14;
+    SQL);
+}
+
+/**
+ * v15 (2.3.0) — Do You Know Me? simplifié, additif et réversible (aucune donnée existante modifiée) :
+ *   circles.themes : thèmes de questions autorisés par le propriétaire du cercle (JSON, vide = tous) ;
+ *   games.kind : 'live' (moteur actuel, valeur par défaut de toutes les parties existantes) ou 'quick' ;
+ *   dykm_used : modèles déjà utilisés par un cercle (c:<id>) ou un hôte hors cercle (h:<uid>), jamais
+ *     reproposés automatiquement ; quick_results : une participation par personne à un défi Quick.
+ * Retour arrière : l'ancien code ignore ces colonnes et tables (voir docs/impact-2.3.0-deploiement.md).
+ */
+function migrate_v15(PDO $pdo): void
+{
+    add_column($pdo, 'circles', 'themes', "TEXT NOT NULL DEFAULT ''");
+    add_column($pdo, 'games', 'kind', "TEXT NOT NULL DEFAULT 'live'");
+    // Between Us : 1 = questions déjà jouées par les deux mêmes personnes remplacées à l'acceptation
+    // (sessions créées depuis un pack à partir de 2.3.0 ; 0 pour toutes les sessions existantes, jamais modifiées).
+    add_column($pdo, 'duo_sessions', 'no_repeat', 'INTEGER NOT NULL DEFAULT 0');
+    $pdo->exec(<<<SQL
+    CREATE TABLE IF NOT EXISTS dykm_used (
+        scope TEXT NOT NULL,
+        stable_id TEXT NOT NULL,
+        game_id INTEGER NOT NULL,
+        used INTEGER NOT NULL,
+        PRIMARY KEY (scope, stable_id)
+    );
+    CREATE TABLE IF NOT EXISTS quick_results (
+        game_id INTEGER NOT NULL,
+        uid INTEGER NOT NULL,
+        choices TEXT NOT NULL,
+        good INTEGER NOT NULL DEFAULT 0,
+        total INTEGER NOT NULL DEFAULT 0,
+        ms INTEGER NOT NULL DEFAULT 0,
+        submitted INTEGER NOT NULL,
+        PRIMARY KEY (game_id, uid)
+    );
+    CREATE INDEX IF NOT EXISTS quick_results_rank ON quick_results(game_id, good DESC, ms);
+    PRAGMA user_version = 15;
     SQL);
 }
 

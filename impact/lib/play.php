@@ -268,6 +268,7 @@ function circle_view(array $c, int $uid, int $after = 0): array
         'invite' => $canManage && $c['kind'] === 'personal' && $c['status'] === 'active' ? $c['invite'] : null,
         'list' => $list, 'games' => $games, 'messages' => $m ? circle_msgs($cid, $uid, $after) : [],
         'chat' => (bool) $c['chat'], 'voice' => (bool) $c['voice'], 'created' => (int) $c['created'],
+        'themes' => circle_themes($c),
         'waiting' => $c['kind'] !== 'personal' && count($list) < 2,
     ];
 }
@@ -301,6 +302,8 @@ function rarest_experience(int $uid): int
         $n = (int) $r['n'];
         // Au moins une autre personne l'a vécue : sinon personne ne pourrait jamais rejoindre ce cercle.
         if (!isset($mine[$q]) || !isset($qs[$q]) || $n < 2) continue;
+        // Une expérience privée ou sensible de My Impact n'est jamais choisie automatiquement (2.3.0).
+        if (question_sensitive($q)) continue;
         if ($n < $bestN) {
             $best = $q;
             $bestN = $n;
@@ -515,7 +518,9 @@ function game_card(array $g, int $uid): array
         'host' => person((int) $g['host']), 'circle' => $c ? ['id' => (int) $c['id'], 'name' => $c['name']] : null,
         'players' => count_status($gid, ['registered', 'qualified', 'eliminated', 'left', 'winner', 'finalist']),
         'max_players' => (int) $g['max_players'], 'places' => (int) $g['places'], 'rounds' => PLAY_ROUNDS,
-        'role' => $role, 'outcome' => $g['outcome'],
+        'role' => $role, 'outcome' => $g['outcome'], 'kind' => (string) ($g['kind'] ?? 'live'),
+        // 2.3.0 : l'organisateur démarre lui-même un défi Live quand les joueurs sont prêts (date facultative).
+        'can_start' => $role === 'host' && ($g['kind'] ?? 'live') === 'live' && in_array($g['status'], ['SCHEDULED', 'LOBBY'], true),
     ];
 }
 
@@ -742,31 +747,7 @@ function group_pack_questions(int $packId, array $correct, string $lang): array
     if (count($mainIds) !== PLAY_ROUNDS) fail('invalid', 400);
     $reserveIds = group_pack_reserve($mainIds, PLAY_TIES_MAX);
 
-    $build = function (string $stableId, int $shown) use ($correct, $lang) {
-        $t = row1("SELECT * FROM lib_templates WHERE stable_id = ? AND mode = 'do_you_know_me_group' AND status = 'published'", [$stableId]);
-        if (!$t) fail('not_found', 404);
-        $v = lib_latest_version(db(), (int) $t['id']);
-        // Un modèle publié peut n'avoir plus aucune version publiée (archivée après coup, incrément 5b) :
-        // échouer clairement ici plutôt que de laisser le « correct » requis plus bas donner une erreur
-        // trompeuse sur une liste d'options vide.
-        if (!$v) fail('not_found', 404);
-        $opts = rows('SELECT * FROM lib_options WHERE version_id = ? ORDER BY ord', [(int) $v['id']]);
-        $correctKey = (string) ($correct[$stableId] ?? '');
-        $correctOpt = null;
-        foreach ($opts as $o) if ($o['option_key'] === $correctKey) { $correctOpt = $o; break; }
-        if (!$correctOpt) fail_fields(['correct.' . $stableId => 'required']);
-        $others = array_values(array_filter($opts, fn($o) => $o['option_key'] !== $correctKey));
-        shuffle($others);
-        $shownOpts = array_merge([$correctOpt], array_slice($others, 0, max(0, $shown - 1)));
-        shuffle($shownOpts);
-        $correctIdx = 0;
-        foreach ($shownOpts as $i => $o) if ($o['option_key'] === $correctKey) { $correctIdx = $i; break; }
-        return [
-            'prompt' => $v ? lib_pick($v, 'text', $lang) : '',
-            'options' => array_map(fn($o) => lib_pick($o, 'text', $lang), $shownOpts),
-            'correct' => $correctIdx,
-        ];
-    };
+    $build = fn (string $stableId, int $shown) => dykm_freeze($stableId, (string) ($correct[$stableId] ?? ''), $shown, $lang);
 
     $questions = [];
     foreach ($mainIds as $i => $sid) $questions[] = $build($sid, PLAY_ROUND_OPTIONS[$i + 1]);
@@ -775,12 +756,135 @@ function group_pack_questions(int $packId, array $correct, string $lang): array
     return ['questions' => $questions, 'ties' => $ties];
 }
 
+/* ------------------------------------------- défi simplifié 2.3.0 (Quick / Live, thèmes du cercle) */
+
+/** Thèmes des questions collectives (les dix packs, LIB_GROUP_THEMES) : slug et nom dans la langue. */
+function dykm_themes(string $lang): array
+{
+    $out = [];
+    foreach (LIB_GROUP_THEMES as [$from, $to, $slug, $fr, $ar, $en]) {
+        $out[] = ['key' => $slug, 'name' => ['fr' => $fr, 'ar' => $ar, 'en' => $en][impact_lang($lang)] ?? $fr];
+    }
+    return $out;
+}
+
+/** Thèmes autorisés par le propriétaire du cercle ([] = tous). */
+function circle_themes(?array $c): array
+{
+    if (!$c) return [];
+    $t = json_decode((string) ($c['themes'] ?? ''), true);
+    $valid = array_column(dykm_themes('fr'), 'key');
+    return is_array($t) ? array_values(array_intersect($valid, array_map('strval', $t))) : [];
+}
+
+/** Portée du « sans répétition » : le cercle, ou l'hôte pour un défi hors cercle. */
+function dykm_scope(int $circleId, int $uid): string
+{
+    return $circleId > 0 ? 'c:' . $circleId : 'h:' . $uid;
+}
+
+/** Modèles collectifs encore disponibles (publiés, version publiée, thème autorisé, jamais utilisés dans la portée). */
+function dykm_pool(array $themes, string $scope, array $exclude = []): array
+{
+    $ids = array_column(rows(
+        "SELECT t.stable_id FROM lib_templates t WHERE t.mode = 'do_you_know_me_group' AND t.status = 'published'
+           AND EXISTS (SELECT 1 FROM lib_versions v WHERE v.template_id = t.id AND v.status = 'published')
+           AND t.stable_id NOT IN (SELECT stable_id FROM dykm_used WHERE scope = ?) ORDER BY t.stable_id", [$scope]), 'stable_id');
+    $out = [];
+    foreach ($ids as $sid) {
+        if (in_array($sid, $exclude, true)) continue;
+        if ($themes && !in_array(lib_seed_theme($sid), $themes, true)) continue;
+        $out[] = $sid;
+    }
+    return $out;
+}
+
+/** Un modèle collectif tel que le créateur y répond : texte et toutes ses options (aucune « bonne réponse » côté serveur). */
+function dykm_template(string $sid, string $lang): ?array
+{
+    $t = row1("SELECT * FROM lib_templates WHERE stable_id = ? AND mode = 'do_you_know_me_group' AND status = 'published'", [$sid]);
+    $v = $t ? lib_latest_version(db(), (int) $t['id']) : null;
+    if (!$v) return null;
+    $opts = [];
+    foreach (rows('SELECT option_key, text_fr, text_ar, text_en FROM lib_options WHERE version_id = ? ORDER BY ord', [(int) $v['id']]) as $o) {
+        $opts[] = ['id' => $o['option_key'], 'text' => lib_pick($o, 'text', $lang)];
+    }
+    return ['stable_id' => $sid, 'theme' => lib_seed_theme($sid), 'text' => lib_pick($v, 'text', $lang), 'options' => $opts];
+}
+
+/**
+ * Gèle une question à cet instant (texte de la dernière version publiée, $shown options mélangées dont la
+ * réponse du créateur) : forme {prompt, options, correct} de draft_question(). Utilisé par les packs (2.2.0)
+ * et le défi simplifié (2.3.0) ; une nouvelle version du modèle ne change plus un défi déjà construit.
+ */
+function dykm_freeze(string $stableId, string $correctKey, int $shown, string $lang): array
+{
+    $t = row1("SELECT * FROM lib_templates WHERE stable_id = ? AND mode = 'do_you_know_me_group' AND status = 'published'", [$stableId]);
+    if (!$t) fail('not_found', 404);
+    $v = lib_latest_version(db(), (int) $t['id']);
+    if (!$v) fail('not_found', 404);
+    $opts = rows('SELECT * FROM lib_options WHERE version_id = ? ORDER BY ord', [(int) $v['id']]);
+    $correctOpt = null;
+    foreach ($opts as $o) if ($o['option_key'] === $correctKey) { $correctOpt = $o; break; }
+    if (!$correctOpt) fail_fields(['correct.' . $stableId => 'required']);
+    $others = array_values(array_filter($opts, fn($o) => $o['option_key'] !== $correctKey));
+    shuffle($others);
+    $shownOpts = array_merge([$correctOpt], array_slice($others, 0, max(0, $shown - 1)));
+    shuffle($shownOpts);
+    $correctIdx = 0;
+    foreach ($shownOpts as $i => $o) if ($o['option_key'] === $correctKey) { $correctIdx = $i; break; }
+    return ['prompt' => lib_pick($v, 'text', $lang), 'options' => array_map(fn($o) => lib_pick($o, 'text', $lang), $shownOpts), 'correct' => $correctIdx];
+}
+
+/** Cercle où la personne peut lancer un défi (propriétaire ou modérateur d'un cercle personnel actif), sinon erreur. */
+function dykm_circle_for_host(int $cid, int $uid): ?array
+{
+    if ($cid <= 0) return null;
+    $c = circle_row($cid);
+    $m = $c ? member_of($cid, $uid) : null;
+    if (!$c || $c['kind'] !== 'personal' || $c['status'] !== 'active' || !$m || !in_array($m['role'], ['owner', 'mod'], true)) fail('forbidden', 403);
+    return $c;
+}
+
+/** Classement d'un défi Quick : bonnes réponses, puis temps, puis ordre d'arrivée. */
+function quick_board(int $gid, int $limit = 50): array
+{
+    $list = rows('SELECT uid, good, total, ms FROM quick_results WHERE game_id = ? ORDER BY good DESC, ms ASC, submitted ASC LIMIT ' . (int) $limit, [$gid]);
+    $ppl = people(array_column($list, 'uid'));
+    $out = [];
+    foreach ($list as $i => $r) $out[] = ($ppl[(int) $r['uid']] ?? person((int) $r['uid'])) + ['rank' => $i + 1, 'good' => (int) $r['good'], 'total' => (int) $r['total'], 'ms' => (int) $r['ms']];
+    return $out;
+}
+
+/** Vue d'un défi Quick : jamais la bonne réponse avant que la personne ait soumis les siennes (l'hôte la connaît). */
+function quick_view(array $g, int $uid): array
+{
+    $gid = (int) $g['id'];
+    $mine = $uid ? row1('SELECT * FROM quick_results WHERE game_id = ? AND uid = ?', [$gid, $uid]) : null;
+    $isHost = $uid === (int) $g['host'];
+    $reveal = $mine !== null || $isHost;
+    $qs = [];
+    foreach (rows('SELECT ord, prompt, options, correct FROM game_questions WHERE game_id = ? AND tie = 0 ORDER BY ord', [$gid]) as $q) {
+        $qs[] = ['ord' => (int) $q['ord'], 'prompt' => $q['prompt'], 'options' => json_decode((string) $q['options'], true) ?: [],
+            'correct' => $reveal ? (int) $q['correct'] : null];
+    }
+    $me = null;
+    if ($mine) {
+        $rank = 1 + (int) val('SELECT COUNT(*) FROM quick_results WHERE game_id = ? AND (good > ? OR (good = ? AND ms < ?))', [$gid, (int) $mine['good'], (int) $mine['good'], (int) $mine['ms']]);
+        $me = ['good' => (int) $mine['good'], 'total' => (int) $mine['total'], 'ms' => (int) $mine['ms'], 'rank' => $rank,
+            'choices' => json_decode((string) $mine['choices'], true) ?: []];
+    }
+    return game_card($g, $uid) + ['kind' => 'quick', 'questions' => $qs, 'me' => $me, 'is_host' => $isHost,
+        'players' => (int) val('SELECT COUNT(*) FROM quick_results WHERE game_id = ?', [$gid]),
+        'board' => $reveal ? quick_board($gid) : null];
+}
+
 /* =============================================================== routes */
 
 function play_route(string $action, bool $isPost, array $b): void
 {
     $needPost = !in_array($action, ['social_me', 'social_user', 'social_search', 'circle_list', 'circle_get', 'circle_msgs',
-        'play_home', 'play_get', 'play_state', 'play_draft', 'mod_social'], true);
+        'play_home', 'play_get', 'play_state', 'play_draft', 'mod_social', 'play_themes', 'play_quick'], true);
     if ($needPost && !$isPost) fail('generic', 405);
     $id = (int) ($isPost ? ($b['id'] ?? 0) : ($_GET['id'] ?? 0));
 
@@ -1151,7 +1255,7 @@ function play_route(string $action, bool $isPost, array $b): void
                 foreach ($list as $g) $out[] = game_card(game_tick((int) $g['id']) ?? $g, $uid);
                 return $out;
             };
-            $live = "'SCHEDULED','LOBBY','QUESTION_READING','ANSWERING','ANSWER_REVEAL','INTERMISSION','TIE_BREAKER'";
+            $live = "'SCHEDULED','LOBBY','QUESTION_READING','ANSWERING','ANSWER_REVEAL','INTERMISSION','TIE_BREAKER','QUICK'";
             ok([
                 'now' => now_ms(),
                 'hosting' => $cards(rows("SELECT * FROM games WHERE host = ? AND status IN ('DRAFT',$live) ORDER BY (status = 'DRAFT'), starts_at LIMIT 20", [$uid])),
@@ -1269,6 +1373,150 @@ function play_route(string $action, bool $isPost, array $b): void
             ok(['game' => game_card(game_row($id), $uid)]);
         }
 
+        /* ---- 2.3.0 : thèmes du cercle, suggestion, création simplifiée, démarrage par l'organisateur, Quick */
+
+        case 'circle_themes_set': {
+            if (!$isPost) fail('generic', 405);
+            $u = social_user();
+            $c = circle_for_member($id, (int) $u['id']);
+            $m = member_of($id, (int) $u['id']);
+            if ($c['kind'] !== 'personal' || $m['role'] !== 'owner') fail('forbidden', 403);
+            $valid = array_column(dykm_themes('fr'), 'key');
+            $themes = array_values(array_unique(array_filter(array_map('strval', is_array($b['themes'] ?? null) ? $b['themes'] : []), fn($t) => in_array($t, $valid, true))));
+            run('UPDATE circles SET themes = ? WHERE id = ?', [$themes ? json_encode($themes) : '', $id]);
+            ok(['circle' => circle_view(circle_row($id), (int) $u['id'])]);
+        }
+
+        case 'play_themes': {
+            ok(['themes' => dykm_themes((string) ($_GET['lang'] ?? 'fr'))]);
+        }
+
+        case 'play_suggest': {
+            if (!$isPost) fail('generic', 405);
+            $u = social_user();
+            $uid = (int) $u['id'];
+            rate('suggest.' . $uid, 300, 3600);
+            $cid = max(0, (int) ($b['circle_id'] ?? 0));
+            $c = dykm_circle_for_host($cid, $uid);
+            $count = max(1, min(PLAY_ROUNDS, (int) ($b['count'] ?? PLAY_ROUNDS)));
+            $exclude = array_map('strval', is_array($b['exclude'] ?? null) ? $b['exclude'] : []);
+            $lang = impact_lang((string) ($b['lang'] ?? 'fr'));
+            $pool = dykm_pool(circle_themes($c), dykm_scope($cid, $uid), $exclude);
+            // Jamais de réutilisation silencieuse : stock insuffisant = erreur explicite (créer manuellement, ou élargir les thèmes).
+            if (count($pool) < $count) out(['error' => 'stock', 'available' => count($pool)], 409);
+            shuffle($pool);
+            $items = [];
+            foreach (array_slice($pool, 0, $count) as $sid) if ($t = dykm_template($sid, $lang)) $items[] = $t;
+            ok(['items' => $items, 'available' => count($pool), 'themes' => circle_themes($c)]);
+        }
+
+        case 'play_create': {
+            if (!$isPost) fail('generic', 405);
+            $u = social_user();
+            $uid = (int) $u['id'];
+            rate('publish.' . $uid, 20, 86400);
+            $kind = (string) ($b['kind'] ?? '');
+            if (!in_array($kind, ['quick', 'live'], true)) fail_fields(['kind' => 'required']);
+            $cid = max(0, (int) ($b['circle_id'] ?? 0));
+            $c = dykm_circle_for_host($cid, $uid);
+            $lang = impact_lang((string) ($b['lang'] ?? 'fr'));
+            $answers = is_array($b['answers'] ?? null) ? $b['answers'] : [];
+            $sids = array_values(array_unique(array_map('strval', array_keys($answers))));
+            if (count($sids) !== PLAY_ROUNDS || count($answers) !== PLAY_ROUNDS) fail_fields(['answers' => 'count']);
+            $title = str_clean(is_string($b['title'] ?? null) ? $b['title'] : '', 80);
+            if (mb_strlen($title) < 3) $title = 'Do You Know Me?';
+            $now = now_ms();
+            $startsAt = max(0, (int) ($b['starts_at'] ?? 0));
+            if ($kind === 'live' && $startsAt > 0) {
+                if ($startsAt < $now + 60000) fail_fields(['starts_at' => 'too_soon']);
+                if ($startsAt > $now + 30 * 86400000) fail_fields(['starts_at' => 'too_far']);
+            }
+            $scope = dykm_scope($cid, $uid);
+            db()->exec('BEGIN IMMEDIATE');
+            try {
+                // Les modèles choisis doivent être encore disponibles pour ce cercle (thèmes autorisés, jamais utilisés).
+                $pool = dykm_pool(circle_themes($c), $scope);
+                foreach ($sids as $sid) if (!in_array($sid, $pool, true)) fail_fields(['answers.' . $sid => 'unavailable']);
+                $questions = [];
+                foreach ($sids as $i => $sid) $questions[] = draft_question(dykm_freeze($sid, (string) $answers[$sid], PLAY_ROUND_OPTIONS[$i + 1], $lang), PLAY_ROUND_OPTIONS[$i + 1]);
+                $lobbyMs = 10 * 60000;
+                if ($kind === 'quick') { $status = 'QUICK'; $start = $now; $pEnd = 0; $startsAt = $now; }
+                elseif ($startsAt > 0) { $status = $startsAt - $lobbyMs <= $now ? 'LOBBY' : 'SCHEDULED'; $pEnd = $status === 'LOBBY' ? $startsAt : $startsAt - $lobbyMs; $start = $now; }
+                else { $status = 'LOBBY'; $start = $now; $lobbyMs = 6 * 3600000; $startsAt = $now + $lobbyMs; $pEnd = $startsAt; } // l'organisateur démarre (play_start) ; sinon début automatique après 6 h
+                run('INSERT INTO games (code, host, title, lang, draft, created, updated, status, visibility, circle_id, starts_at, lobby_ms, max_players, places,
+                    read_ms, answer_ms, chat_text, chat_voice, phase_start, phase_end, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
+                    game_code(), $uid, $title, $lang, '', time(), time(), $status, $cid ? 'circle' : 'link', $cid ?: null, $startsAt, $lobbyMs,
+                    max(2, min(play_cfg('play_max_players', 100, 2, 1000), (int) ($b['max_players'] ?? 30))), 1, 5000, 10000,
+                    array_key_exists('chat_text', $b) ? (int) (bool) $b['chat_text'] : 1, 0, $start, $pEnd, $kind]);
+                $gid = (int) db()->lastInsertId();
+                foreach ($questions as $i => $q) {
+                    run('INSERT INTO game_questions (game_id, ord, tie, prompt, options, correct) VALUES (?, ?, 0, ?, ?, ?)',
+                        [$gid, $i + 1, $q['prompt'], json_encode($q['options'], JSON_UNESCAPED_UNICODE), $q['correct']]);
+                }
+                foreach ($sids as $sid) run('INSERT OR IGNORE INTO dykm_used (scope, stable_id, game_id, used) VALUES (?, ?, ?, ?)', [$scope, $sid, $gid, time()]);
+                db()->exec('COMMIT');
+            } catch (Throwable $e) {
+                db()->exec('ROLLBACK');
+                throw $e;
+            }
+            ok(['game' => game_card(game_row($gid), $uid)]);
+        }
+
+        case 'play_start': {
+            if (!$isPost) fail('generic', 405);
+            $u = social_user();
+            $g = own_game($id, (int) $u['id']);
+            if (($g['kind'] ?? 'live') !== 'live' || !in_array($g['status'], ['SCHEDULED', 'LOBBY'], true)) fail('locked', 409);
+            db()->exec('BEGIN IMMEDIATE');
+            $g = game_row($id);
+            if (!in_array($g['status'], ['SCHEDULED', 'LOBBY'], true)) { db()->exec('ROLLBACK'); fail('locked', 409); }
+            if (count_status($id, ['registered']) === 0) { db()->exec('ROLLBACK'); fail('nobody', 409); }
+            // Même passage que la fin de la salle d'attente (game_advance, LOBBY), maintenant.
+            run("UPDATE game_players SET status = 'qualified' WHERE game_id = ? AND status = 'registered'", [$id]);
+            $g = game_set($g, 'QUESTION_READING', now_ms(), (int) $g['read_ms'], ['ord' => 1]);
+            db()->exec('COMMIT');
+            ok(['state' => game_view(game_row($id), (int) $u['id'], 0)]);
+        }
+
+        case 'play_quick': {
+            $u = current_user();
+            $uid = $u ? (int) $u['id'] : 0;
+            $g = game_by_code((string) ($_GET['code'] ?? ''));
+            if (!$g || ($g['kind'] ?? 'live') !== 'quick' || !game_visible($g, $uid)) fail('not_found', 404);
+            ok(['quick' => quick_view($g, $uid)]);
+        }
+
+        case 'play_quick_submit': {
+            if (!$isPost) fail('generic', 405);
+            $u = social_user();
+            $uid = (int) $u['id'];
+            rate('quick.' . $uid, 60, 3600);
+            $g = game_by_code((string) ($b['code'] ?? ''));
+            if (!$g || ($g['kind'] ?? 'live') !== 'quick' || !game_visible($g, $uid)) fail('not_found', 404);
+            if ((int) $g['host'] === $uid) fail('host', 409);
+            if (blocked_between($uid, (int) $g['host'])) fail('blocked', 403);
+            if ($g['status'] !== 'QUICK') fail('closed', 409);
+            $gid = (int) $g['id'];
+            $qs = rows('SELECT ord, options, correct FROM game_questions WHERE game_id = ? AND tie = 0 ORDER BY ord', [$gid]);
+            $choices = is_array($b['choices'] ?? null) ? array_values($b['choices']) : [];
+            if (count($choices) !== count($qs)) fail_fields(['choices' => 'count']);
+            $good = 0;
+            foreach ($qs as $i => $q) {
+                $n = count(json_decode((string) $q['options'], true) ?: []);
+                $ch = $choices[$i];
+                if (!is_int($ch) || $ch < 0 || $ch >= $n) fail_fields(["choices.$i" => 'range']);
+                if ($ch === (int) $q['correct']) $good++;
+            }
+            $ms = max(0, min(3600000, (int) ($b['ms'] ?? 0)));
+            db()->exec('BEGIN IMMEDIATE');
+            if (val('SELECT 1 FROM quick_results WHERE game_id = ? AND uid = ?', [$gid, $uid])) { db()->exec('ROLLBACK'); fail('already', 409); }
+            run('INSERT INTO quick_results (game_id, uid, choices, good, total, ms, submitted) VALUES (?, ?, ?, ?, ?, ?, ?)', [$gid, $uid, json_encode($choices), $good, count($qs), $ms, now_ms()]);
+            run("INSERT OR IGNORE INTO game_players (game_id, uid, status, joined, seen) VALUES (?, ?, 'finalist', ?, ?)", [$gid, $uid, now_ms(), now_ms()]);
+            run('UPDATE game_players SET good = ?, total_ms = ? WHERE game_id = ? AND uid = ?', [$good, $ms, $gid, $uid]);
+            db()->exec('COMMIT');
+            ok(['quick' => quick_view(game_row($gid), $uid)]);
+        }
+
         case 'play_cancel': {
             $u = require_user();
             $g = own_game($id, (int) $u['id']);
@@ -1285,6 +1533,7 @@ function play_route(string $action, bool $isPost, array $b): void
             if (!$g || $g['status'] === 'DRAFT' || !game_visible($g, $uid)) fail('not_found', 404);
             if ((int) $g['host'] === $uid) fail('host', 409);
             if (blocked_between($uid, (int) $g['host'])) fail('blocked', 403);
+            if (($g['kind'] ?? 'live') === 'quick') fail('quick', 409); // se joue par play_quick / play_quick_submit
             $g = game_tick((int) $g['id']);
             if (in_array($g['status'], ['FINISHED', 'CANCELLED'], true)) fail('closed', 409);
             $gid = (int) $g['id'];

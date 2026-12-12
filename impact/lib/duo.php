@@ -184,14 +184,24 @@ function duo_create(PDO $pdo, int $uid, array $b): void
     if (!in_array($playMode, DUO_PLAY_MODES, true)) duo_fail_fields(['play_mode' => 'Mode de jeu invalide.']);
     $packId = isset($b['pack_id']) ? (int) $b['pack_id'] : null;
     $templateIds = array_map('intval', (array) ($b['template_ids'] ?? []));
+    // 2.3.0 : « au hasard » = un pack publié de cette expérience, tiré au sort côté serveur.
+    if (!empty($b['random']) && !$templateIds) {
+        if ($mode === 'mixed') fail('invalid', 400);
+        $s = $pdo->prepare("SELECT id FROM lib_packs WHERE mode = ? AND status = 'published' ORDER BY RANDOM() LIMIT 1");
+        $s->execute([$mode]);
+        $packId = (int) $s->fetchColumn() ?: null;
+        if ($packId === null) fail('not_found', 404);
+    }
     $questions = duo_build_questions($pdo, $mode, $packId, $templateIds);
+    // Questions d'un pack (choisi ou tiré au sort) : jamais rejouées entre les deux mêmes personnes (duo_join_session).
+    $noRepeat = $packId !== null ? 1 : 0;
     $relation = str_clean((string) ($b['relation'] ?? ''), 40);
     $lang = impact_lang((string) ($b['lang'] ?? 'fr'));
     $now = time();
 
     $pdo->beginTransaction();
-    $pdo->prepare('INSERT INTO duo_sessions (code, host_uid, mode, play_mode, relation, lang, status, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        ->execute([duo_code(), $uid, $mode, $playMode, $relation, $lang, 'draft', $now, $now]);
+    $pdo->prepare('INSERT INTO duo_sessions (code, host_uid, mode, play_mode, relation, lang, status, created, updated, no_repeat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        ->execute([duo_code(), $uid, $mode, $playMode, $relation, $lang, 'draft', $now, $now, $noRepeat]);
     $sessionId = (int) $pdo->lastInsertId();
     $pdo->prepare('INSERT INTO duo_participants (session_id, role, uid, joined) VALUES (?, ?, ?, ?)')->execute([$sessionId, 'A', $uid, $now]);
     $ord = 1;
@@ -306,15 +316,32 @@ function duo_invite_by_token(PDO $pdo, string $token): ?array
     return $inv;
 }
 
+/**
+ * Jeton inutilisable : l'erreur la plus précise possible (2.3.0) au lieu d'un « introuvable » unique.
+ * invite_used = déjà acceptée ; invite_closed = refusée ou retirée par l'hôte ; not_found = inconnue ou expirée.
+ */
+function duo_invite_fail(PDO $pdo, string $token): void
+{
+    $s = $pdo->prepare('SELECT status FROM duo_invites WHERE token_hash = ?');
+    $s->execute([hash('sha256', $token)]);
+    $st = (string) $s->fetchColumn();
+    if ($st === 'accepted') fail('invite_used', 410);
+    if ($st === 'declined' || $st === 'revoked') fail('invite_closed', 410);
+    fail('not_found', 404);
+}
+
 /** Aperçu minimal avant de rejoindre (mode, langue) — jamais le contenu des questions ni un compte. */
 function duo_invite_peek(PDO $pdo): void
 {
     $token = (string) ($_GET['token'] ?? '');
     if ($token === '') fail('invalid', 400);
     $inv = duo_invite_by_token($pdo, $token);
-    if (!$inv) fail('not_found', 404);
+    if (!$inv) duo_invite_fail($pdo, $token);
     $session = duo_find($pdo, $inv['session_id']);
-    ok(['mode' => $session['mode'], 'play_mode' => $session['play_mode'], 'lang' => $session['lang'], 'kind' => $inv['kind']]);
+    // own = la personne connectée est l'hôte : l'interface dit « c'est votre invitation » au lieu de proposer de la rejoindre.
+    $me = current_user();
+    ok(['mode' => $session['mode'], 'play_mode' => $session['play_mode'], 'lang' => $session['lang'], 'kind' => $inv['kind'],
+        'own' => $me !== null && (int) $me['id'] === (int) $session['host_uid']]);
 }
 
 /** Invitations internes en attente adressées à mon compte (jamais le contenu des questions avant accord). */
@@ -353,6 +380,7 @@ function duo_accept(PDO $pdo, int $uid, array $b): void
     } else {
         $inv = duo_invite_by_token($pdo, (string) ($b['token'] ?? ''));
         if ($inv && $inv['kind'] === 'internal' && (int) $inv['target_uid'] !== $uid) fail('auth', 403);
+        if (!$inv) duo_invite_fail($pdo, (string) ($b['token'] ?? ''));
     }
     if (!$inv) fail('not_found', 404);
     duo_join_session($pdo, (int) $inv['id'], (int) $inv['session_id'], $uid);
@@ -388,7 +416,8 @@ function duo_guest_join(PDO $pdo, array $b): void
 {
     $token = (string) ($b['token'] ?? '');
     $inv = duo_invite_by_token($pdo, $token);
-    if (!$inv || $inv['kind'] !== 'external') fail('not_found', 404);
+    if (!$inv) duo_invite_fail($pdo, $token);
+    if ($inv['kind'] !== 'external') fail('not_found', 404);
     if (empty($b['terms'])) duo_fail_fields(['terms' => 'Acceptation des conditions requise.']);
     $birth = (string) ($b['birth_date'] ?? '');
     if (!duo_age_ok($birth)) duo_fail_fields(['birth_date' => 'Âge minimal non atteint ou date invalide.']);
@@ -400,7 +429,7 @@ function duo_guest_join(PDO $pdo, array $b): void
     // été rejointe entre l'aperçu et la validation du formulaire, ne pas laisser un compte invité orphelin
     // derrière un échec qui arriverait plus tard dans duo_join_session (qui refait ce contrôle, pour la
     // course concurrente résiduelle, mais ne doit jamais être le seul endroit où il est fait).
-    if ($session['status'] !== 'invited') fail('invalid', 400);
+    if ($session['status'] !== 'invited') fail('session_closed', 409);
     $email = 'guest-' . bin2hex(random_bytes(12)) . '@invite.local';
     $now = time();
     $pdo->prepare('INSERT INTO users (email, name, pass, lang, created, verified, utoken, guest) VALUES (?, ?, ?, ?, ?, 0, ?, 1)')
@@ -423,10 +452,11 @@ function duo_join_session(PDO $pdo, int $inviteId, int $sessionId, int $uid): vo
     // restée « pending » après une annulation (duo_cancel, avant son propre correctif ci-dessous) ranimait
     // une session fermée (repasse en in_progress) et déclenchait de fausses notifications côté hôte (§ 8,
     // « aucune fausse notification »). Jamais non plus pour une session déjà en cours ou déjà terminée.
-    if ($session['status'] !== 'invited') fail('invalid', 400);
     $hostUid = (int) $session['host_uid'];
-    if ($hostUid === $uid) fail('invalid', 400);
-    if (duo_role($pdo, $sessionId, $uid) !== null) fail('invalid', 400); // déjà participant
+    // 2.3.0 : codes explicites (l'hôte qui ouvre son propre lien n'est plus renvoyé vers « invitation expirée »).
+    if ($hostUid === $uid) fail('own_invite', 409);
+    if ($session['status'] !== 'invited') fail('session_closed', 409);
+    if (duo_role($pdo, $sessionId, $uid) !== null) fail('already_joined', 409); // déjà participant
     // Un compte bloqué par l'hôte (ou qui l'a bloqué) ne doit jamais pouvoir rejoindre via un jeton resté
     // valide, même accepté en étant déjà connecté (duo_accept) : le blocage doit être effectif dans toutes
     // les fonctionnalités (§ 7), pas seulement une fois la session déjà en cours.
@@ -440,6 +470,7 @@ function duo_join_session(PDO $pdo, int $inviteId, int $sessionId, int $uid): vo
     $pdo->prepare('INSERT INTO duo_participants (session_id, role, uid, joined) VALUES (?, ?, ?, ?)')->execute([$sessionId, 'B', $uid, $now]);
     $pdo->prepare("UPDATE duo_invites SET status = 'accepted', used_at = ? WHERE id = ?")->execute([$now, $inviteId]);
     $pdo->prepare("UPDATE duo_sessions SET status = 'in_progress', started_at = ?, updated = ? WHERE id = ?")->execute([$now, $now, $sessionId]);
+    if ((int) ($session['no_repeat'] ?? 0) === 1) duo_avoid_repeats($pdo, $sessionId, $hostUid, $uid, (string) $session['mode']);
     $pdo->commit();
 
     // Ici (pas dans duo_accept) pour que duo_guest_join (rejoindre par lien externe, sans compte au départ)
@@ -451,6 +482,36 @@ function duo_join_session(PDO $pdo, int $inviteId, int $sessionId, int $uid): vo
     notify($pdo, $hostUid, 'duo.invitation_accepted', ['actor' => $myName, 'mode' => $session['mode'], 'session_id' => $sessionId], 'invite:' . $inviteId . ':accepted', $uid);
     notify($pdo, $hostUid, 'duo.session_started', ['mode' => $session['mode'], 'session_id' => $sessionId], 'session:' . $sessionId . ':started');
     notify($pdo, $uid, 'duo.session_started', ['mode' => $session['mode'], 'session_id' => $sessionId], 'session:' . $sessionId . ':started');
+}
+
+/**
+ * 2.3.0 : au moment où le duo se forme (aucune réponse encore), remplace chaque question déjà jouée par ces
+ * deux mêmes personnes dans une session précédente (en cours ou terminée) par un modèle publié de la même
+ * expérience qu'ils n'ont pas encore joué. S'il n'en reste plus, la question est gardée (jamais d'invention).
+ */
+function duo_avoid_repeats(PDO $pdo, int $sessionId, int $a, int $b, string $mode): void
+{
+    $s = $pdo->prepare("SELECT DISTINCT q.template_id FROM duo_questions q JOIN duo_sessions s ON s.id = q.session_id
+        WHERE s.id != ? AND s.status IN ('in_progress', 'completed')
+          AND EXISTS (SELECT 1 FROM duo_participants p WHERE p.session_id = s.id AND p.uid = ?)
+          AND EXISTS (SELECT 1 FROM duo_participants p WHERE p.session_id = s.id AND p.uid = ?)");
+    $s->execute([$sessionId, $a, $b]);
+    $played = array_map('intval', $s->fetchAll(PDO::FETCH_COLUMN));
+    if (!$played) return;
+    $s = $pdo->prepare('SELECT ord, template_id FROM duo_questions WHERE session_id = ? ORDER BY ord');
+    $s->execute([$sessionId]);
+    $current = $s->fetchAll();
+    $taken = array_map('intval', array_column($current, 'template_id'));
+    $s = $pdo->prepare("SELECT t.id, (SELECT v.id FROM lib_versions v WHERE v.template_id = t.id AND v.status = 'published' ORDER BY v.version DESC LIMIT 1) AS vid
+        FROM lib_templates t WHERE t.mode = ? AND t.status = 'published' ORDER BY RANDOM()");
+    $s->execute([$mode]);
+    $pool = array_values(array_filter($s->fetchAll(), fn($r) => $r['vid'] && !in_array((int) $r['id'], $played, true) && !in_array((int) $r['id'], $taken, true)));
+    $upd = $pdo->prepare('UPDATE duo_questions SET template_id = ?, version_id = ? WHERE session_id = ? AND ord = ?');
+    foreach ($current as $q) {
+        if (!in_array((int) $q['template_id'], $played, true) || !$pool) continue;
+        $next = array_shift($pool);
+        $upd->execute([(int) $next['id'], (int) $next['vid'], $sessionId, (int) $q['ord']]);
+    }
 }
 
 /* -------------------------------------------------------------------------- jeu */

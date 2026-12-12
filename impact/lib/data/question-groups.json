@@ -1,0 +1,24 @@
+{
+  "v": 1,
+  "about": "Groupes thématiques des 1000 expériences My Impact (table questions). Métadonnées seulement : aucun texte ni identifiant de question modifié. Chaque groupe couvre des plages d'identifiants contiguës de questions.json. Ordre de progression = ord. sensitive = groupe privé : jamais proposé automatiquement dans un jeu social. Toute question hors plage (ajoutée par l'admin) va dans le groupe de repli 'autres', en dernier. use = my_impact : ces questions servent uniquement à My Impact ; Between Us et Do You Know Me utilisent la bibliothèque lib_templates (colonne mode).",
+  "use": "my_impact",
+  "fallback": "autres",
+  "sensitive_ids": [4, 5, 10, 16, 17, 18, 25, 29, 38, 42, 44, 47, 49, 62, 65, 69, 72, 77, 82, 91, 151, 152, 153, 171, 179, 384, 424, 480, 507, 602, 609, 614, 906],
+  "groups": [
+    {"key": "essentiels", "ord": 1, "sensitive": false, "ranges": [[1, 120]], "name": {"fr": "Expériences de vie", "ar": "تجارب الحياة", "en": "Life experiences"}},
+    {"key": "habitudes", "ord": 2, "sensitive": false, "ranges": [[186, 220]], "name": {"fr": "Habitudes", "ar": "العادات", "en": "Habits"}},
+    {"key": "preferences", "ord": 3, "sensitive": false, "ranges": [[256, 315]], "name": {"fr": "Goûts et apprentissages", "ar": "الأذواق والتعلّم", "en": "Tastes and learning"}},
+    {"key": "personnalite", "ord": 4, "sensitive": false, "ranges": [[151, 185], [369, 395]], "name": {"fr": "Personnalité", "ar": "الشخصية", "en": "Personality"}},
+    {"key": "souvenirs", "ord": 5, "sensitive": false, "ranges": [[421, 475], [631, 655]], "name": {"fr": "Souvenirs et famille", "ar": "الذكريات والعائلة", "en": "Memories and family"}},
+    {"key": "relations", "ord": 6, "sensitive": false, "ranges": [[531, 560], [596, 630], [681, 710]], "name": {"fr": "Relations", "ar": "العلاقات", "en": "Relationships"}},
+    {"key": "couple", "ord": 7, "sensitive": true, "ranges": [[476, 530]], "name": {"fr": "Couple et enfants", "ar": "الزواج والأبناء", "en": "Couple and children"}},
+    {"key": "societe", "ord": 8, "sensitive": false, "ranges": [[561, 595], [656, 680]], "name": {"fr": "Société et entraide", "ar": "المجتمع والتضامن", "en": "Society and mutual aid"}},
+    {"key": "decisions", "ord": 9, "sensitive": false, "ranges": [[316, 368], [396, 420]], "name": {"fr": "Décisions et valeurs", "ar": "القرارات والقيم", "en": "Decisions and values"}},
+    {"key": "etudes", "ord": 10, "sensitive": false, "ranges": [[711, 765]], "name": {"fr": "Études et premiers pas", "ar": "الدراسة والخطوات الأولى", "en": "Studies and first steps"}},
+    {"key": "travail", "ord": 11, "sensitive": false, "ranges": [[766, 820], [905, 960]], "name": {"fr": "Vie au travail", "ar": "الحياة المهنية", "en": "Working life"}},
+    {"key": "ambitions", "ord": 12, "sensitive": false, "ranges": [[821, 904], [961, 1000]], "name": {"fr": "Ambitions et projets", "ar": "الطموحات والمشاريع", "en": "Ambitions and projects"}},
+    {"key": "sante", "ord": 13, "sensitive": true, "ranges": [[121, 150]], "name": {"fr": "Corps et santé", "ar": "الجسد والصحة", "en": "Body and health"}},
+    {"key": "epreuves", "ord": 14, "sensitive": true, "ranges": [[221, 255]], "name": {"fr": "Épreuves", "ar": "المحن", "en": "Hardships"}},
+    {"key": "autres", "ord": 99, "sensitive": false, "ranges": [], "name": {"fr": "Nouvelles expériences", "ar": "تجارب جديدة", "en": "New experiences"}}
+  ]
+}

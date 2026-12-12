@@ -257,7 +257,7 @@ check((int) $db->query("SELECT guest FROM users WHERE email = " . $db->quote($r[
 $guestCsrf = $r['csrf'];
 
 $r = req(null, 'duo_guest_join', ['token' => $token, 'pseudonym' => 'Autre', 'birth_date' => '2000-01-01', 'terms' => true]);
-check($r['code'] === 404, 'duo_guest_join : jeton déjà consommé refusé à la deuxième tentative');
+check($r['code'] === 410 && ($r['error'] ?? '') === 'invite_used', 'duo_guest_join : jeton déjà consommé refusé à la deuxième tentative (« invite_used », 2.3.0)');
 
 $r = req(null, 'duo_state', null, ['session' => $sidExt], true, $guestCsrf);
 check($r['code'] === 200 && ($r['session']['role'] ?? '') === 'B' && ($r['questions'][0]['type'] ?? '') === 'single_choice', 'guest duo_state : rôle B, première question résolue');
@@ -395,7 +395,7 @@ $r = req($A, 'duo_invite_external', ['session' => $sidRaceGuard]);
 $tokRace = $r['token'];
 $db->prepare("UPDATE duo_sessions SET status = 'canceled' WHERE id = ?")->execute([$sidRaceGuard]); // invite reste « pending »
 $r = req(null, 'duo_guest_join', ['token' => $tokRace, 'pseudonym' => 'Course', 'birth_date' => '2000-01-01', 'terms' => true]);
-check($r['code'] === 400 && ($r['error'] ?? '') === 'invalid', 'duo_join_session : garde-fou de second rang refuse une session pas « invited », même invitation encore pending');
+check($r['code'] === 409 && ($r['error'] ?? '') === 'session_closed', 'duo_join_session : garde-fou de second rang refuse une session pas « invited », même invitation encore pending (code explicite 2.3.0)');
 
 /* ----------------------------------------------- blocage effectif même via une invitation déjà acceptable */
 
@@ -419,6 +419,58 @@ check($r['code'] === 404 && ($r['error'] ?? '') === 'disabled', 'Our Impact éte
 $r = req($A, 'duo_my', []);
 check($r['code'] === 200, 'Between Us reste actif quand Our Impact est éteint (duo_my 200)');
 
+
+/* ----------------------------------------------- 2.3.0 : erreurs claires, pack au hasard, sans répétition */
+$D = account('Dounia', 'dounia-duo@example.test');
+$E = account('Elyes', 'elyes-duo@example.test');
+// Sa propre invitation : l'aperçu le dit, l'accepter donne un code explicite (plus « invitation expirée »).
+$r = req($D, 'duo_create', ['mode' => 'do_you_remember', 'play_mode' => 'async', 'random' => true]);
+check($r['code'] === 200 && ($r['session']['total'] ?? 0) > 0, 'duo_create random : un pack compatible tiré au sort');
+$sidOwn = $r['session']['id'];
+check((int) $db->query("SELECT no_repeat FROM duo_sessions WHERE id = $sidOwn")->fetchColumn() === 1, 'session créée depuis un pack : sans répétition activé');
+$tok = req($D, 'duo_invite_external', ['session' => $sidOwn])['token'] ?? '';
+$r = req($D, 'duo_invite_peek', null, ['token' => $tok]);
+check($r['code'] === 200 && ($r['own'] ?? null) === true, 'duo_invite_peek : « own » pour l\'hôte');
+check((req(null, 'duo_invite_peek', null, ['token' => $tok])['own'] ?? null) === false, 'duo_invite_peek : « own » faux sans compte');
+$r = req($D, 'duo_accept', ['token' => $tok]);
+check($r['code'] === 409 && ($r['error'] ?? '') === 'own_invite', 'accepter sa propre invitation : erreur « own_invite »');
+$r = req(null, 'duo_guest_join', ['token' => $tok, 'pseudonym' => 'Invité', 'birth_date' => '2000-01-01', 'terms' => true]);
+check($r['code'] === 200, 'l\'invitation reste utilisable par une autre personne');
+$r = req($E, 'duo_accept', ['token' => $tok]);
+check($r['code'] === 410 && ($r['error'] ?? '') === 'invite_used', 'lien déjà utilisé : erreur « invite_used »');
+$sidRev = req($D, 'duo_create', ['mode' => 'do_you_remember', 'play_mode' => 'async', 'random' => true])['session']['id'];
+$x = req($D, 'duo_invite_external', ['session' => $sidRev]);
+req($D, 'duo_invite_revoke', ['invite_id' => (int) $db->query("SELECT id FROM duo_invites WHERE session_id = $sidRev")->fetchColumn()]);
+$r = req(null, 'duo_invite_peek', null, ['token' => $x['token']]);
+check($r['code'] === 410 && ($r['error'] ?? '') === 'invite_closed', 'lien retiré par l\'hôte : erreur « invite_closed »');
+// Sans répétition : deux expériences du même pack entre Dounia et Elyes ne rejouent aucune question.
+$pk = packId('do_you_remember-5');
+$tpl = function (int $sid) use ($db): array { return array_map('intval', $db->query("SELECT template_id FROM duo_questions WHERE session_id = $sid ORDER BY ord")->fetchAll(PDO::FETCH_COLUMN)); };
+$played = [];
+for ($round = 1; $round <= 3; $round++) {
+    $sidN = req($D, 'duo_create', ['mode' => 'do_you_remember', 'play_mode' => 'async', 'pack_id' => $pk])['session']['id'];
+    $inv = req($D, 'duo_invite_internal', ['session' => $sidN, 'target_uid' => $E['id']]);
+    $r = req($E, 'duo_accept', ['invite_id' => $inv['invite_id']]);
+    check($r['code'] === 200 && ($r['session']['status'] ?? '') === 'in_progress', "expérience $round : acceptée");
+    $now = $tpl($sidN);
+    check(count($now) === 5 && !array_intersect($now, $played), "expérience $round : aucune question déjà jouée par ces deux personnes");
+    $played = array_merge($played, $now);
+}
+// Avec une autre personne, le même pack redonne ses questions d'origine (la règle vaut pour une paire).
+$sidC = req($D, 'duo_create', ['mode' => 'do_you_remember', 'play_mode' => 'async', 'pack_id' => $pk])['session']['id'];
+$orig = $tpl($sidC);
+$inv = req($D, 'duo_invite_internal', ['session' => $sidC, 'target_uid' => $C['id']]);
+req($C, 'duo_accept', ['invite_id' => $inv['invite_id']]);
+check($tpl($sidC) === $orig, 'autre partenaire : questions du pack inchangées');
+// Plus assez de questions inédites (20 modèles, 15 déjà joués) : on garde plutôt que d'inventer.
+$sidL = req($D, 'duo_create', ['mode' => 'do_you_remember', 'play_mode' => 'async', 'pack_id' => $pk])['session']['id'];
+$inv = req($D, 'duo_invite_internal', ['session' => $sidL, 'target_uid' => $E['id']]);
+req($E, 'duo_accept', ['invite_id' => $inv['invite_id']]);
+$last = $tpl($sidL);
+check(count($last) === 5 && count(array_diff($last, $played)) === 5, 'quatrième expérience : les 5 derniers modèles inédits');
+$sidZ = req($D, 'duo_create', ['mode' => 'do_you_remember', 'play_mode' => 'async', 'pack_id' => $pk])['session']['id'];
+$inv = req($D, 'duo_invite_internal', ['session' => $sidZ, 'target_uid' => $E['id']]);
+check(req($E, 'duo_accept', ['invite_id' => $inv['invite_id']])['code'] === 200 && count($tpl($sidZ)) === 5, 'stock épuisé : session jouable, questions gardées');
 
 echo "\n$pass vérifications réussies, " . count($failed) . " en échec\n";
 exit($failed ? 1 : 0);
