@@ -183,11 +183,12 @@ check($r['code'] === 426, 'DUO-14 application 2.3.0 : réponse hors rang refusé
 
 /* ---------------------------------------------- DUO-04 : B tape puis s'arrête (présence et saisie) */
 
-$r = req($B, 'duo_ping', ['session' => $sid, 'ord' => 1, 'typing' => true, 'text' => 'brouillon secret de B', 'length' => 42]);
+// Longueur sonde volontairement improbable : « 42 » seul peut apparaître par hasard dans un horodatage ou un id.
+$r = req($B, 'duo_ping', ['session' => $sid, 'ord' => 1, 'typing' => true, 'text' => 'brouillon secret de B', 'length' => 987654321]);
 check($r['code'] === 200 && isset($r['now']), 'DUO-04 duo_ping (saisie) accepté');
 $a = st($A, $sid);
 check(($a['journey']['partner']['typing'] ?? false) === true && ($a['journey']['partner']['presence'] ?? '') === 'online', 'DUO-04 A voit « écrit sa réponse » et « en ligne »');
-check(!str_contains($a['raw'], 'brouillon') && !str_contains($a['raw'], '42'), 'DUO-04 aucun brouillon ni longueur dans l\'état de A');
+check(!str_contains($a['raw'], 'brouillon') && !str_contains($a['raw'], '987654321') && !preg_match('/"(length|draft|text_len)"/', $a['raw']), 'DUO-04 aucun brouillon ni longueur dans l\'état de A');
 $row = $db->query("SELECT * FROM duo_participants WHERE session_id = $sid AND uid = {$B['id']}")->fetch();
 check(!str_contains(json_encode($row), 'brouillon') && (int) $row['typing_ord'] === 1 && (int) $row['typing_until'] > time(), 'DUO-04 la base ne garde que rang + échéance (jamais le texte)');
 $db->prepare('UPDATE duo_participants SET typing_until = ? WHERE session_id = ? AND uid = ?')->execute([time() - 1, $sid, $B['id']]);
@@ -406,6 +407,44 @@ check(($r['session']['status'] ?? '') === 'completed', 'DUO-14 historique : term
 check(count_rows('SELECT COUNT(*) FROM duo_answers WHERE session_id = ?', [$legacy]) === 10, 'DUO-14 aucune réponse perdue');
 $r = req($D, 'duo_ready', ['session' => $legacy, 'ord' => 1]);
 check($r['code'] === 409 && ($r['error'] ?? '') === 'not_sync', 'DUO-14 actions du parcours synchronisé refusées sur une session historique');
+
+/* ------------------------------- verrou SQLite : une réponse pendant l'écriture d'une autre requête (recette) */
+// Régression trouvée par web.js : duo_answer et duo_skip gardaient une lecture ouverte avant BEGIN IMMEDIATE.
+// SQLite ne fait alors pas attendre la demande de verrou d'écriture (busy_timeout ignoré) : si une autre requête
+// écrivait au même moment (présence, réponse du partenaire), la réponse échouait aussitôt (500 « database is
+// locked »). Reproduction : une seconde connexion tient le verrou d'écriture, la réponse part, puis cette
+// connexion valide 0,8 s plus tard. Attendu : la réponse attend puis passe.
+const DUO_TEST_HEART = '❤️';
+function answer_while_locked(array $who, array $body, string $action = 'duo_answer'): array
+{
+    global $DBP;
+    $x = new PDO('sqlite:' . $DBP, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $x->exec('PRAGMA busy_timeout = 5000');
+    $x->exec('BEGIN IMMEDIATE');   // verrou d'écriture tenu, comme une autre requête en train d'écrire
+    $mh = curl_multi_init();
+    $h = handle($who, $action, $body);
+    curl_multi_add_handle($mh, $h);
+    $end = microtime(true) + 0.8;
+    do { curl_multi_exec($mh, $running); if ($running) curl_multi_select($mh, 0.05); } while ($running && microtime(true) < $end);
+    $x->exec('COMMIT');
+    do { $st = curl_multi_exec($mh, $running); if ($running) curl_multi_select($mh, 1.0); } while ($running && $st === CURLM_OK);
+    $r = decode($h, (string) curl_multi_getcontent($h));
+    curl_multi_remove_handle($mh, $h);
+    curl_multi_close($mh);
+    return $r;
+}
+$s5 = new_pair($A, $B);
+$q = st($A, $s5)['current'];
+$r = answer_while_locked($A, ['session' => $s5, 'ord' => 1, 'option_key' => $q['options'][0]['id'], 'share' => 'shared']);
+check($r['code'] === 200 && ($r['journey']['me']['locked'] ?? false) === true, 'Verrou : une réponse envoyée pendant l\'écriture d\'une autre requête attend puis passe (' . $r['code'] . ')');
+$r = answer_while_locked($B, ['session' => $s5, 'ord' => 1], 'duo_skip');
+check($r['code'] === 200 && ($r['journey']['phase'] ?? '') === 'reveal', 'Verrou : « passer » pendant une écriture concurrente attend puis passe (' . $r['code'] . ')');
+$r = answer_while_locked($A, ['session' => $s5, 'ord' => 1], 'duo_ready');
+check($r['code'] === 200 && ($r['journey']['me']['ready'] ?? false) === true, 'Verrou : « prêt » pendant une écriture concurrente attend puis passe (' . $r['code'] . ')');
+$r = answer_while_locked($A, ['session' => $s5, 'ord' => 1, 'emoji' => DUO_TEST_HEART], 'duo_react');
+check($r['code'] === 200 && ($r['reactions']['mine'] ?? '') === DUO_TEST_HEART, 'Verrou : une réaction pendant une écriture concurrente attend puis passe (' . $r['code'] . ')');
+$r = answer_while_locked($B, ['session' => $s5, 'ord' => 1, 'typing' => false], 'duo_ping');
+check($r['code'] === 200, 'Verrou : la présence (ping, limite par IP incluse) pendant une écriture concurrente attend puis passe (' . $r['code'] . ')');
 
 /* -------------------------------------- suspension du nouveau parcours (IMPACT_DUO_SYNC_ENABLED = false) */
 

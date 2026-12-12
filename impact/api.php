@@ -134,6 +134,9 @@ function rate(string $key, int $max, int $window): void
     $s = $pdo->prepare('SELECT n, reset FROM rate WHERE k = ?');
     $s->execute([$k]);
     $row = $s->fetch();
+    // Lecture refermée avant d'écrire : sinon SQLite refuse l'écriture sans attendre (busy_timeout ignoré) quand
+    // une autre requête écrit au même moment (500 « database is locked » ; trouvé en recette 2.4.0).
+    $s->closeCursor();
     if (!$row || (int) $row['reset'] < $now) {
         $pdo->prepare('INSERT OR REPLACE INTO rate (k, n, reset) VALUES (?, 1, ?)')->execute([$k, $now + $window]);
     } else {

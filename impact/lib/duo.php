@@ -768,6 +768,9 @@ function duo_answer(PDO $pdo, int $uid, array $b): void
     $s = $pdo->prepare('SELECT t.type, q.version_id FROM duo_questions q JOIN lib_templates t ON t.id = q.template_id WHERE q.session_id = ? AND q.ord = ?');
     $s->execute([$sessionId, $ord]);
     $q = $s->fetch();
+    // Lecture refermée tout de suite : une lecture encore ouverte au BEGIN IMMEDIATE de duo_sync_lock ferait
+    // échouer SQLite sans attendre (busy_timeout ignoré) dès qu'une autre requête écrit (500 « database is locked »).
+    $s->closeCursor();
     if (!$q) fail('not_found', 404);
     $type = $q['type'];
 
@@ -789,7 +792,9 @@ function duo_answer(PDO $pdo, int $uid, array $b): void
     if ($needsOption) {
         $ok = $pdo->prepare('SELECT 1 FROM lib_options WHERE version_id = ? AND option_key = ?');
         $ok->execute([(int) $q['version_id'], $optionKey]);
-        if (!$ok->fetchColumn()) duo_fail_fields(['option_key' => 'Choix inconnu pour cette question.']);
+        $known = $ok->fetchColumn();
+        $ok->closeCursor();
+        if (!$known) duo_fail_fields(['option_key' => 'Choix inconnu pour cette question.']);
     }
     if ($type === 'open' && $text === '') duo_fail_fields(['text' => 'Réponse requise (ou utilise duo_skip).']);
 
@@ -830,7 +835,9 @@ function duo_skip(PDO $pdo, int $uid, array $b): void
     if ((int) ($session['flow'] ?? 0) >= 1) {
         $s = $pdo->prepare('SELECT 1 FROM duo_questions WHERE session_id = ? AND ord = ?');
         $s->execute([$sessionId, $ord]);
-        if (!$s->fetchColumn()) fail('not_found', 404);
+        $exists = $s->fetchColumn();
+        $s->closeCursor();   // voir duo_answer : aucune lecture ouverte avant BEGIN IMMEDIATE
+        if (!$exists) fail('not_found', 404);
         duo_sync_lock($pdo, $session, $role, $uid, $ord, $kind, '', '', 'skip', impact_lang((string) ($b['lang'] ?? $session['lang'])));
         return;
     }
@@ -1045,7 +1052,9 @@ function duo_react(PDO $pdo, int $uid, array $b): void
     $ord = (int) ($b['ord'] ?? 0);
     $s = $pdo->prepare('SELECT 1 FROM duo_questions WHERE session_id = ? AND ord = ?');
     $s->execute([$sessionId, $ord]);
-    if (!$s->fetchColumn()) fail('not_found', 404);
+    $exists = $s->fetchColumn();
+    $s->closeCursor();   // voir duo_answer : aucune lecture ouverte avant l'écriture
+    if (!$exists) fail('not_found', 404);
     if ($partnerUid <= 0 || duo_blocked($pdo, $uid, $partnerUid) || !duo_reveal_ready($pdo, $sessionId, $ord)) fail('not_revealed', 409);
     $emoji = (string) ($b['emoji'] ?? '');
     if ($emoji === '') {
