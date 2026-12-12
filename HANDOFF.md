@@ -6,11 +6,13 @@ under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log, incl.
 
 ## Current state — 2026-12-12 (Claude)
 
-- **`main` = production**: `c17aa1f` (PR #106, Google sign-in server side, merged by the owner; schema v14).
-- **Impact Challenge 2.3.0 — code complete, waiting for the owner**: branch `claude/impact-2-3-0` (from `c17aa1f`),
-  committed and pushed, **not merged, nothing deployed, nothing published**. Android counterpart:
-  `dehini31/impact-challenge-android` branch `claude/impact-2-3-0` (from `e88d6d0`), 2.3.0 / versionCode 8 (subject
-  to Play availability); its `docs/RELEASE_2.3.0.md` has the release notes (fr/ar/en) and the test report.
+- **`main` = production**: `10c1b1e` — **Impact 2.3.0 server merged by the owner** (PR #108, 2026-12-12 14:31 UTC).
+  Read-only checks at 14:44 UTC: `config` ok with `intro` set (video already activated by the owner: 5,224,928 bytes,
+  SHA-256 `b6eb8738…`, served `video/mp4` + `nosniff`, same bytes and hash with the app's User-Agent and plain
+  OkHttp, no anti-bot page); `play_themes` ok, 10 themes; `me` ok. The video is **HEVC (H.265)** 720×1280, 34.7 s:
+  most phones decode it; H.264 is safer (on a decode error the app just continues). Migration v15 inferred, not read.
+- Android: PR #5 merged by the owner (`998d7ff`, 2.3.0 / 8, includes Google sign-in). Not published: signed AAB,
+  versionCode check and closed test are the owner's.
 - Deployment: `docs/impact-2.3.0-deploiement.md` (exact server changes, v15, PHP upload limits, checks, rollback).
   **Server before app**: 2.2.x apps show generic errors for Quick links and the new Between Us codes, « Annulé » for
   Quick games; the Web page `/impact/defi.php` plays Quick for everyone.
@@ -40,20 +42,19 @@ under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log, incl.
 
 - **No real device or emulator here**: language / RTL switching, native Google sign-in, intro video playback and
   « Passer » on a phone, Quick / Live and Between Us flows on Android are covered only by JVM (Robolectric) tests
-  against a local server and by screenshots. Production state after deploy: not checked (nothing deployed).
-- Intro video download from dehini.com: the host's anti-bot page could answer instead of the file (the app rejects it
-  by size + SHA-256; the video then simply does not appear). The app uses its API client (same User-Agent, cookies).
+  against a local server and by screenshots.
+- Intro video download from dehini.com: OK from this session (14:44 UTC); the host's anti-bot page may still answer
+  some networks (the app then rejects the page by size + SHA-256 and the video does not appear).
 
 ## Waiting on the owner (only the owner can do these)
 
-1. Review and merge the server PR (when asked, Claude opens it) after a backup
-   (`php ~/dehini-com/tools/impact/sauvegarde.php`); check the PHP upload limit shown in the admin tab.
-2. Read-only checks of `docs/impact-2.3.0-deploiement.md` § 4 (`config` has `"intro":null`, `play_themes` ok).
-3. Then Android: merge `claude/impact-2-3-0`, check versionCode 8 is free, build the signed AAB with the upload
-   key (never in the repo), closed test. Test on a real phone (Arabic, Google sign-in, intro video).
+1. Done 2026-12-12: server merged and live, read-only checks OK (above); Android PR #5 merged.
+2. Optional: re-encode the intro video to H.264 for the widest device support, then « Remplacer » in the admin.
+3. Play Console: confirm versionCode 8 is free, build the signed AAB from `main` with the upload key (never in the
+   repo), closed test (Android `docs/RELEASE_2.3.0.md` § 4-6). Test on a real phone (Arabic, Google, video, games).
 - Still open from before: Between Us activation (2.2.0 doc), provisional game rules (I5), voice service (I3),
   Studioma next module (M7), PayPal questions — see `docs/handoff-archive.md`.
 
 ## Next step
 
-Owner decides on deployment. Agents: no further 2.3.0 work planned; fix only what the owner reports.
+Owner: signed AAB and closed test. Agents: no further 2.3.0 work planned; fix only what the owner reports.
