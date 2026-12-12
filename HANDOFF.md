@@ -1,8 +1,8 @@
 # HANDOFF — read first, update last
 
-Shared memory between **Claude Code** and **OpenAI Codex** (protocol: `AGENTS.md` § 6). Keep the « Current
-state » block short and true; add a log entry at the top of « Log » after every meaningful task. Never write
-secrets here. Mark anything you could not verify as *(unverified)*.
+Short shared state for Claude Code and Codex (`AGENTS.md` § 6): current state, done, in progress, next. Keep it
+under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log, incl. this file as it stood before the
+2.3.0 checkpoint). No secrets; mark anything not verified *(unverified)*.
 
 ## Current state — 2026-12-12
 
@@ -18,93 +18,57 @@ secrets here. Mark anything you could not verify as *(unverified)*.
 | In progress | **Studioma evolution program** (decision S42): M1, M2, M6 (« Module 03 ») done and merged; **M8 Onboarding = owner's « Module 04 » done** (decision S46, DB **v18**) — committed and pushed on the branch, **not merged, not deployed**. Stopped as the program requires; waiting for the owner's review (merging deploys it within 5 minutes) and the next module prompt (recommended order: M7 Reports) |
 | Last task changed application code? | **yes** — Studioma (onboarding server + UI, migration v18, welcome replaced, admin funnel, tests, docs) |
 | Codex access | **not verified** — Codex has not been run on this repository from this session |
+## Current state — 2026-12-12 (Claude)
 
-**Start here (Codex or Claude)**
+- **`main` = production**: `c17aa1f` (PR #106, Google sign-in server side, merged by the owner; schema v14).
+- **Impact Challenge 2.3.0 — code complete, waiting for the owner**: branch `claude/impact-2-3-0` (from `c17aa1f`),
+  committed and pushed, **not merged, nothing deployed, nothing published**. Android counterpart:
+  `dehini31/impact-challenge-android` branch `claude/impact-2-3-0` (from `e88d6d0`), 2.3.0 / versionCode 8 (subject
+  to Play availability); its `docs/RELEASE_2.3.0.md` has the release notes (fr/ar/en) and the test report.
+- Deployment: `docs/impact-2.3.0-deploiement.md` (exact server changes, v15, PHP upload limits, checks, rollback).
+  **Server before app**: 2.2.x apps show generic errors for Quick links and the new Between Us codes, « Annulé » for
+  Quick games; the Web page `/impact/defi.php` plays Quick for everyone.
+- Between Us / Our Impact switches unchanged (Our Impact stays off). Between Us art redesign dropped by the owner.
 
-1. `git fetch origin`, then `git switch claude/trusting-keller-rynk1j` (or `git switch -c codex/<topic> origin/claude/trusting-keller-rynk1j`).
-2. Read **`docs/studioma-evolution.md`** (§ 12 progress, § 13 acceptance, § 14 rules), DECISIONS **S46** (onboarding),
-   S45, S44, S43 and S42, then `docs/studioma-security.md` (§ 7 bis–quinquies) and `docs/studioma-mcp-tools.md`.
-3. Program protocol (one module per prompt, audit → plan → implement → tests → docs → **stop**): § 14 of
-   `docs/studioma-evolution.md` and `CLAUDE.md` « Studioma evolution program ».
-4. Checks: `AGENTS.md` § 5 (lint, then `tests/studioma/run.sh`, ~45 min, **20 suites** + `billing-config.php`).
+## Done — 2.3.0 (latest first)
 
-**M4 (program M8) Goal-based onboarding — what was done (2026-12-02)**
-- Server: `studioma/lib/onboarding.php` (new). Goals (content, clients, team, career, projects) → up to 3 recommended
-  official templates (category can promote ecommerce / video / approval); first actions (idea, plan, approval — only with
-  the `approvals` feature; opens Share when nobody can approve yet —, portfolio — portfolio template). Routes:
-  `onboarding` (GET: state, goals, categories, choices; with `where` only a tip), `onboarding_save` (progress, resume,
-  skipped → active), `onboarding_create` (through `api_template_apply` with `project_name`, `company_id`,
-  `examples_max` 4, params from the name; Simple Mode as the person's `studio_views` choice when
-  `STM_SIMPLE_MODE_DEFAULT`; id drawn once with the row; reused Studio; new id if that Studio is archived/lost; wizard =
-  client id, no state, no preference), `onboarding_finish` (action or skip), `onboarding_tip` (dismiss / off).
-  `onboarding_after` (api.php): first card, first meaningful action, and completion if still active. Admin
-  `admin_live.onboarding` funnel (30 days). `me.user.setup` {status, eligible, step, tips}. Migration **v18**
-  (`onboarding`, `meta.onboarding_since`). Templates (additive): `examples_max`, `company_id` pass-through; Meta
-  `template_apply` company category fixed; `onboarding_create` in `JOURNEY_ACTIONS` and `meta_after`.
-- UI: `assets/onboarding.js` (new): `#/welcome` 3 steps (goal cards; name / category / template radios with preview
-  « Choose this template » / example cards / « More options » Studio name; ready screen with first actions), in-place
-  updates (no re-render on template/category change), nothing posted before terms are accepted; `#/setup` wizard (state
-  in sessionStorage, fresh request id, dropped once done); Home resume banner; one tip on Home and on the onboarding
-  Studio; « Create an idea » focuses Simple quick add (`?first=idea`); card panel `?part=collab`; board `?share=team`.
-  Old welcome removed from `app.js`; « Guided setup » on empty Projects and in « New project »; admin « Guided setup »
-  panel. `templates.js` exposes `SM.templatePreview(ref, {choose})` and `SM.templateUtil`. CSS logical properties,
-  `.ico-dir` flipped in RTL. axe-core: 0 violations on the three steps (light and dark).
-- Tests: `tests/studioma/onboarding.js` (new, **107 checks**, API + browser + phone); `e2e.js` takes the Skip path, then
-  the profile dialog and « New project » (same fixture « Vélora / Social 2026 »); `modes.js` uses the new step 2; schema
-  18 in `admin.js` / `billing.js`; `templates.js` still 179/179.
-- Docs: README « Studioma › 19 » (+ accounts line, file map, tests), DECISIONS S46, evolution § 12 (M6 merged, M8 done),
-  ROADMAP, PROJECT_CONTEXT (v18, 74 tables), security § 7 quinquies, MCP doc (no new tool), tests README (20 suites).
+- **M6 tests and builds**: `tests/impact/run.sh` all suites 0 failed (play 151, library 41, duo 88, ourimpact 55,
+  notify 60, group_pack 36, web.js 19, google 31, v230 68); `migration.sh` OK (v7 to current schema 101/0, old code 11/0,
+  restore 3/0); production code `c17aa1f` on a v15 database: `migration.sh <dir> c17aa1f` step 4 11/0 (its other
+  steps assume a v7 start and do not apply). Android: 101 unit tests 0 failed against a local server with Between Us
+  on (2 skipped by design), E2E with it off 15 tests 0 failed (4 flag-on cases skipped); `lintRelease` 0 errors
+  0 warnings; debug APK and **unsigned** release AAB 2.3.0/8 built (bundletool: `com.dehini.defiimpact`, fr/ar/en).
+  Found and fixed in M6: a startup race in the app's `QuestionRepository` (M2 code; possible crash at launch).
+- **M5 intro video** (`97cb595` server; Android `204555e`, `325057a`): admin tab, storage outside `public_html` by SHA-256,
+  `ftyp` + finfo check, size limit, `config.intro` only when active; app downloads in the background, verifies size
+  and hash before replacing its cache, plays once per version (VideoView, « Passer » at once). Admin tab checked in
+  Chromium with a real MP4.
+- **M4 Between Us** (`ce2f039`): random compatible pack, no question replayed by the same pair, precise invitation
+  errors (Web + app).
+- **M3 Do You Know Me? simplified** (`f780b16`, `cd6e11b`): Quick / Live, circle themes, no repeats, Web Quick.
+- **M2 question groups** (`85d9dc7`): `impact/lib/data/question-groups.json`, served by `questions`.
+- Migration **v15** (additive): `circles.themes`, `games.kind`, `duo_sessions.no_repeat`, `dykm_used`,
+  `quick_results`. DECISIONS I12, README Impact § 16, ROADMAP.
 
-**M4 — points for the owner to confirm** (decided without asking; easy to change)
-1. Owner's « Module 04 » is the program's **M8 Onboarding**.
-2. **The old welcome is replaced**: no profile step (Home keeps « Complete your profile »), and company accounts no
-   longer get the « what does your company do » step (company page editable as before).
-3. **Simple Mode follows the existing switch** `STM_SIMPLE_MODE_DEFAULT` (on in production): if you turn Simple off
-   site-wide, onboarding does not force it.
-4. **Existing accounts** (created before the deployment of v18) never see the onboarding; they can use the wizard.
-5. **Languages**: the Studioma UI is English only — « existing languages » = English + RTL-safe layout (Q2 still open).
-6. **Analytics**: first-party funnel in the admin (keys and dates); no new Meta events (existing CreateProject /
-   CreateStudio / CreateCard already cover project and card creation).
-7. Recommended templates per goal and the 10 business categories are a first proposal.
+## Not verified
 
-**M3 Smart Template System (decision S45, DB v17)** — merged in `main` by the owner (PR #95, `4aba1c1`). Details: README
-« Studioma › 18 » and its Log entry. Owner points still open: company-scoped and community templates not built; drafts
-must be approved in the app; example cards count toward the Free plan's monthly cards; only the project owner can include
-example cards when saving a Studio as a template; official template contents are a first proposal.
+- **No real device or emulator here**: language / RTL switching, native Google sign-in, intro video playback and
+  « Passer » on a phone, Quick / Live and Between Us flows on Android are covered only by JVM (Robolectric) tests
+  against a local server and by screenshots. Production state after deploy: not checked (nothing deployed).
+- Intro video download from dehini.com: the host's anti-bot page could answer instead of the file (the app rejects it
+  by size + SHA-256; the video then simply does not appear). The app uses its API client (same User-Agent, cookies).
 
-**M2 Smart Card (decision S44, DB v16)** — merged in `main` by the owner (PR #93, `907f91b`). Details: its Log entry
-and README « Studioma › 17 ». Owner points still open: three new card fields, « Mark as published » confirmed in the app
-only (drag and drop / MCP unchanged), idea inbox not exposed to MCP.
+## Waiting on the owner (only the owner can do these)
 
-**M1 — what was done (2026-12-02)**
-- Server: `studioma/lib/views.php` (new) — `view_resolve` (one rule: Studio choice › account default › switch off ›
-  account created before `meta.views_since` = Advanced › Studio default › Simple), stage helpers (stored
-  `cols.stage`, never inferred from names; done/cancelled from `cols.kind`), default stage for new / duplicated /
-  restored columns of an already-mapped Studio, template-based **suggestions** for managers, `api_studio_view_save`
-  (personal, no `rev` change), `api_studio_simple_save` (manage only, enum-validated, foreign column → 409).
-  `lib/core.php` migration **v15** (additive) + `STM_SIMPLE_MODE_DEFAULT`; `lib/studio.php` templates carry stages
-  and a default view, `col_view` exposes `stage`, `board_data` adds `view` / `simple` for members only (not guests);
-  `api.php` routes + `account_save` `settings.ui_mode` (a new default clears per-Studio choices); `lib/auth.php`
-  default `ui_mode`; `views.php` required by `api.php`, `mcp.php`, `cron.php`.
-- UI: `assets/simple.js` (new: lanes, quick add, next step through `card_move` / `card_handoff`, confirmation when an
-  approval is pending, cancelled cards folded, unmapped Studio = real columns + « Match stages », « Simple mode
-  stages… » dialog, Move-to grouped by stage, phone stage chips), `assets/board.js` (Simple / Advanced switch,
-  hooks, drag and bulk only in Advanced), `assets/app.js` (Settings › Studio view), `assets/app.css` (logical
-  properties, RTL arrow), `app/index.html` (script tag).
-- Tests: `tests/studioma/modes.js` (new, API + browser, desktop / 375 / 320 px / RTL), `setup.sh` (`SIMPLE=1`;
-  historical suites run with `STM_SIMPLE_MODE_DEFAULT` false = today's board), `run.sh`, schema 15 in `admin.js` and
-  `billing.js`.
-- Docs: README « Studioma › 16 » (+ organisation, tests), DECISIONS S43, evolution doc § 11 (Q4 answered) and § 12,
-  ROADMAP, PROJECT_CONTEXT (v15), security § 7 bis, MCP doc (no new tool), tests README, `config.example.php`.
-- Interpretation recorded in S43: accounts created before the deployment of v15 stay in Advanced everywhere (even in
-  new standard Studios) until they choose — « preserve the current experience for existing users » wins; new accounts
-  get Simple in standard Studios, Advanced in a blank Studio.
-- Rollback: deploy the previous code; the v15 columns/table are ignored by it; nothing to drop. Backup before deploy:
-  copy `~/studioma-data/` (README « Studioma › 14 »).
-- Found outside the module and suggested as a separate task: the `html` template drops booleans, so existing
-  `aria-pressed="${bool}"` bindings rendered empty. **Fixed by the owner's other session** (branch
-  `claude/fervent-dirac-yegtfo`, PR #91, merged into `main` and into this branch — see its Log entry): new UI writes
-  boolean `aria-*` values as `${on ? 'true' : 'false'}`, as `simple.js` and the mode switch already do.
+1. Review and merge the server PR (when asked, Claude opens it) after a backup
+   (`php ~/dehini-com/tools/impact/sauvegarde.php`); check the PHP upload limit shown in the admin tab.
+2. Read-only checks of `docs/impact-2.3.0-deploiement.md` § 4 (`config` has `"intro":null`, `play_themes` ok).
+3. Then Android: merge `claude/impact-2-3-0`, check versionCode 8 is free, build the signed AAB with the upload
+   key (never in the repo), closed test. Test on a real phone (Arabic, Google sign-in, intro video).
+- Still open from before: Between Us activation (2.2.0 doc), provisional game rules (I5), voice service (I3),
+  Studioma next module (M7), PayPal questions — see `docs/handoff-archive.md`.
+
+## Next step
 
 **M1 — points for the owner to confirm** (decided without asking, as the module prompt required; easy to change)
 1. **Existing accounts stay in Advanced**, even in Studios they create after the upgrade, until they pick Simple
@@ -667,3 +631,4 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 - Blockers / open questions:
 - Exact next step:
 ```
+Owner decides on deployment. Agents: no further 2.3.0 work planned; fix only what the owner reports.

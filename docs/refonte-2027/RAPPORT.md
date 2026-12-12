@@ -222,7 +222,9 @@ site affichent « Disponible une fois le nouveau site déployé ».
   `Permissions-Policy`, `nosniff`. Redirection HTTPS. Cookie admin `HttpOnly`, `Secure`, `SameSite=Lax`,
   chemin `/` car partagé avec les autres plateformes (correction du 12 décembre) ; un ancien cookie du même nom
   resté en double dans le navigateur est écarté puis effacé (cause de « Impossible de charger le contenu » le
-  12 décembre) ; jeton CSRF sur toute écriture.
+  12 décembre) ; jeton CSRF sur toute écriture. *(Correction du 9 décembre 2026 :
+  limité d'abord à `/admin/`, il n'atteignait plus les administrations d'Impact, Studioma, Maillage,
+  Marketing et Stats Meta KPIs, qui lisent la même session — décision S13 ; voir `HANDOFF.md`.)*
 - Code, bibliothèques et vues inaccessibles depuis le web (`site/lib`, `site/views`, `config.php`, `deploy.sh`,
   documents du dépôt) ; base de données hors `public_html`.
 - **Aucun secret dans le code ni dans le navigateur** : le jeton de l'API Conversions Meta se dépose dans

@@ -7,7 +7,8 @@
  * X-Requested-With: impact, et pour un compte connecté le jeton X-CSRF.
  *
  *   GET  me                       session courante -> {user|null, csrf, unread}
- *   GET  config                   connexion Google, moyens de soutien, mur des soutiens
+ *   GET  config                   connexion Google, moyens de soutien, mur des soutiens, vidéo d'introduction active (intro)
+ *   GET  intro_video ?v=<sha256>  fichier MP4 de la vidéo d'introduction (lib/intro.php) ; admin : mod_intro, mod_intro_upload (fichier « video »), mod_intro_set {enabled}, mod_intro_delete
  *   GET  questions                questions actives (cache navigateur par ETag)
  *   GET  stats                    compteurs publics, répartition par question, pays, profils
  *   POST answers   {device,set,reset?,tz}  enregistre des réponses (compte ou appareil)
@@ -15,6 +16,7 @@
  *   POST signup    {name,email,password,lang,opt_daily,opt_digest,device,stories}
  *   POST login     {email,password,device,stories}
  *   POST google    {credential,device,stories,lang}   connexion / inscription avec Google
+ *                 erreurs : google_off, google_bad (jeton invalide, expiré ou déjà utilisé), google_link (409)
  *   POST logout | prefs {name,lang,opt_daily,opt_digest,opt_msg} | resend_verify | delete_account {password|confirm}
  *   POST forgot    {email,lang}   |  reset {token,password}
  *   GET  verify    ?token=        lien de confirmation (redirige vers la page)
@@ -39,6 +41,8 @@
  *   GET  pro_stats ?days=7|30|90   statistiques de la page pro du compte connecté
  *   GET  sub_confirm ?token= | sub_unsub ?token=   pages (confirmation, désabonnement)
  *   GET|POST unsub ?type=daily|digest|msg|all&token=   page de désabonnement
+ *   play_* (défis « Do You Know Me? »), circle_* (cercles), social_* (profil, abonnements, blocage, signalement) :
+ *        voir lib/play.php ; mod_social | mod_social_set : signalements de ces espaces (admin)
  *   mod_* : administration (statistiques, inscrits, récits, questions, soutiens, réglages), réservée
  *           à la session de /admin
  */
@@ -52,6 +56,11 @@ require __DIR__ . '/lib/pros.php';
 require __DIR__ . '/lib/views.php';
 require __DIR__ . '/lib/automations.php';
 require __DIR__ . '/lib/campaigns.php';
+require __DIR__ . '/lib/library.php';
+require __DIR__ . '/lib/notify.php';
+require __DIR__ . '/lib/intro.php';
+require __DIR__ . '/lib/duo.php';
+require __DIR__ . '/lib/ourimpact.php';
 
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
@@ -79,6 +88,7 @@ if ($action === 'unsub') page_unsub($isPost);
 if ($action === 'sub_confirm') page_sub_confirm();
 if ($action === 'sub_unsub') page_sub_unsub($isPost);
 if ($action === 'go') page_go();
+if ($action === 'intro_video') intro_serve(); // vidéo d'introduction (2.3.0), fichier binaire
 if ($action === 'inv_unsub') page_inv_unsub($isPost);
 
 header('Content-Type: application/json; charset=utf-8');
@@ -259,6 +269,8 @@ function delete_user(int $uid): void
     $pdo->prepare('DELETE FROM people WHERE pid = ?')->execute([$pid]);
     $pdo->prepare('DELETE FROM presence WHERE pid = ?')->execute([$pid]);
     $pdo->prepare('UPDATE donations SET uid = NULL WHERE uid = ?')->execute([$uid]);
+    // Cercles personnels de la personne : archivés (les autres membres gardent l'historique en lecture).
+    $pdo->prepare("UPDATE circles SET status = 'archived', archived = ? WHERE owner = ? AND kind = 'personal'")->execute([time(), $uid]);
     $pdo->prepare('DELETE FROM subscribers WHERE pid = ?')->execute([$pid]);
     $pdo->prepare('DELETE FROM auto_log WHERE uid = ?')->execute([$uid]);
     $s = $pdo->prepare('SELECT logo FROM pros WHERE uid = ?');
@@ -806,6 +818,32 @@ function require_admin(): void
 $b = $isPost ? input_json() : [];
 $pdo = db();
 
+/* « Do You Know Me? », cercles et profils sociaux : lib/play.php (mêmes sessions, CSRF et limites). */
+if (preg_match('/^(play|circle|social)_[a-z_]+$/', $action) || $action === 'mod_social' || $action === 'mod_social_set') {
+    require __DIR__ . '/lib/play.php';
+    play_route($action, $isPost, $b);
+}
+
+/* Bibliothèque de questions modèles « Between Us » (2.2.0) : lib/library.php. */
+if (preg_match('/^lib_[a-z_]+$/', $action) || $action === 'mod_lib_reimport') {
+    lib_route($action, $isPost, $b);
+}
+
+/* Centre de notifications (2.2.0) : lib/notify.php. */
+if (preg_match('/^notify_[a-z_]+$/', $action)) {
+    notify_route($action, $isPost, $b);
+}
+
+/* « Between Us » — invitations, sessions à deux, réponses (2.2.0) : lib/duo.php. */
+if (preg_match('/^duo_[a-z_]+$/', $action)) {
+    duo_route($action, $isPost, $b);
+}
+
+/* « Our Impact » — espace privé permanent après accord des deux (2.2.0) : lib/ourimpact.php. */
+if (preg_match('/^ourimpact_[a-z_]+$/', $action)) {
+    ourimpact_route($action, $isPost, $b);
+}
+
 switch ($action) {
 
     case 'me': {
@@ -823,6 +861,8 @@ switch ($action) {
         }
         ok([
             'google'  => google_client_id() ?: null,
+            // 2.3.0 : vidéo d'introduction active, ou null (champ ignoré par les anciennes applications).
+            'intro'   => intro_public(),
             'support' => [
                 'card' => sofiz_active(), 'test' => sofiz_active() && sofiz_sandbox(),
                 'min' => DON_MIN, 'max' => DON_MAX, 'amounts' => DON_AMOUNTS, 'methods' => support_methods(),
@@ -835,7 +875,7 @@ switch ($action) {
 
     case 'questions': {
         // Questions actives : le navigateur garde sa copie tant que l'admin n'a rien changé.
-        $etag = '"q' . questions_version() . '"';
+        $etag = '"q' . questions_version() . '-g' . (int) (question_groups()['v'] ?? 0) . '"';
         header('Cache-Control: no-cache');
         header('ETag: ' . $etag);
         if (trim((string) ($_SERVER['HTTP_IF_NONE_MATCH'] ?? '')) === $etag) {
@@ -845,7 +885,11 @@ switch ($action) {
         $items = [];
         foreach (questions() as $q) $items[] = ['id' => $q['id'], 'cat' => $q['cat'], 'fr' => $q['fr'], 'ar' => $q['ar'], 'en' => $q['en']];
         if (extension_loaded('zlib') && !ini_get('zlib.output_compression')) ob_start('ob_gzhandler');
-        ok(['v' => questions_version(), 'items' => $items]);
+        // groups (2.3.0, rétrocompatible) : groupes thématiques par plages d'identifiants, ordre de progression.
+        $groups = array_map(fn($g) => ['key' => $g['key'], 'ord' => (int) $g['ord'], 'sensitive' => !empty($g['sensitive']),
+            'ranges' => $g['ranges'], 'name' => $g['name']], question_groups()['groups']);
+        ok(['v' => questions_version(), 'items' => $items, 'groups' => $groups,
+            'sensitive_ids' => array_map('intval', question_groups()['sensitive_ids'] ?? []), 'fallback_group' => (string) (question_groups()['fallback'] ?? '')]);
         break;
     }
 
@@ -990,8 +1034,10 @@ switch ($action) {
         rate('google', 20, 900);
         $cid = google_client_id();
         if ($cid === '') fail('google_off');
-        $c = google_verify((string) ($b['credential'] ?? ''), $cid);
+        $cred = (string) ($b['credential'] ?? '');
+        $c = google_verify($cred, $cid);
         if (!$c) fail('google_bad', 401);
+        if (!google_once($cred, (int) $c['exp'])) fail('google_bad', 401); // jeton déjà utilisé (rejeu)
         $sub = (string) $c['sub'];
         $email = strtolower(trim((string) $c['email']));
         $created = false;
@@ -1004,6 +1050,16 @@ switch ($action) {
             $u = $s->fetch();
             if ($u) {
                 // Même adresse, confirmée par Google : les deux façons de se connecter mènent au même compte.
+                // Jamais sur un compte déjà lié à un AUTRE compte Google (le sub est l'identité, pas l'adresse).
+                if (!empty($u['google_sub'])) fail('google_link', 409);
+                if (!(int) $u['verified']) {
+                    // Adresse jamais confirmée côté Impact : quelqu'un a pu créer ce compte avec l'adresse d'autrui
+                    // (pré-détournement). On ne lie que si Google fait autorité sur l'adresse, et le mot de passe
+                    // posé par ce tiers est retiré, ses sessions fermées : seul le propriétaire de l'adresse entre.
+                    if (!google_authoritative($c)) fail('google_link', 409);
+                    $pdo->prepare("UPDATE users SET pass = '' WHERE id = ?")->execute([$u['id']]);
+                    $pdo->prepare('DELETE FROM sessions WHERE uid = ?')->execute([$u['id']]);
+                }
                 $pdo->prepare('UPDATE users SET google_sub = ?, verified = 1, vtoken = NULL WHERE id = ?')->execute([$sub, $u['id']]);
             } else {
                 if (strlen($email) > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL)) fail('bad_email');
@@ -1729,6 +1785,35 @@ switch ($action) {
     }
 
     /* ------------------------------------------- soutiens et réglages (admin) */
+
+    /* ------------------------------------- vidéo d'introduction (2.3.0, lib/intro.php) */
+
+    case 'mod_intro': {
+        require_admin();
+        ok(intro_admin_view());
+        break;
+    }
+
+    case 'mod_intro_upload': {
+        if (!$isPost) fail('generic', 405);
+        require_admin();
+        ok(intro_store($_FILES['video'] ?? []));
+        break;
+    }
+
+    case 'mod_intro_set': {
+        if (!$isPost) fail('generic', 405);
+        require_admin();
+        ok(intro_set_enabled(!empty($b['enabled'])));
+        break;
+    }
+
+    case 'mod_intro_delete': {
+        if (!$isPost) fail('generic', 405);
+        require_admin();
+        ok(intro_delete());
+        break;
+    }
 
     case 'mod_settings': {
         require_admin();

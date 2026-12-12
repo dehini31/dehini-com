@@ -31,10 +31,9 @@ status changes; keep the history of finished items short.
   decision S43); **live** since 2026-12-02 (server DB v15, `simple.js` served). **M2 Smart Card done and merged in
   `main`** (PR #93, `907f91b`, DB v16, decision S44; deployed by the cron, live state *(unverified)*). **M6 Templates
   (owner's « Module 03 ») done and merged** (PR #95, `4aba1c1`, DB v17, decision S45; live state *(unverified)*). **M8
-  Onboarding (owner's « Module 04 ») done** on branch `claude/trusting-keller-rynk1j` (2026-12-02, DB v18, decision
-  S46, not merged — merging deploys it within 5 minutes); next: the owner's review, then the next module prompt
-  (recommended order: M7 Reports). Q4 answered by the M1 prompt; Q1–Q3, Q5, Q6
-  still open. Progress table: § 12 of that document.
+  Onboarding (owner's « Module 04 ») done and merged in `main`** (PR #96, `774ac1a`, 2026-12-02, DB v18, decision
+  S46; live); next module prompt on the owner's request (recommended order: M7 Reports). Q4 answered by the M1
+  prompt; Q1–Q3, Q5, Q6 still open. Progress table: § 12 of that document.
 - **Studioma PayPal billing**: in `main` since PR #86 (`ed3341d`) and **live** (verified 2026-11-23); payment open in
   **sandbox** only. A sandbox payment succeeded with a US seller and failed with the Algerian (DZ) seller — see
   « Pending — owner actions » and `HANDOFF.md`.
@@ -52,6 +51,16 @@ status changes; keep the history of finished items short.
 - **ELBAHI FERTI multi-page site** (2026-12-03, decisions E1–E6): pages, appointments by form or WhatsApp, doctors /
   clinics space, admin, blog; `tests/elbahiferti/run.sh` green. Merged into `main` (PR #97, `740cb15`, seen 2026-12-08);
   el-bahi.com upload by the owner (ZIP, README « Mettre en ligne ou mettre à jour el-bahi.com »).
+
+- **Impact Challenge 2.2.0 « Between Us »** (2026-12-11, decision I10): server code live since PR #103 with the flag
+  off (verified read-only). Release branch `claude/impact-2-2-0-release-*`: « Our Impact » postponed behind its own
+  switch, hidden on Web; Android 2.2.0 (versionCode 5) on `claude/impact-2-2-0-between-us` in the app repository.
+  Owner: merge, then activate per `docs/impact-2.2.0-activation.md`, then Google Play closed test.
+
+- **Impact Challenge 2.3.0** (2026-12-12, decision I12): branch `claude/impact-2-3-0` here and in the app repository
+  (2.3.0 / versionCode 8, subject to Play availability): My Impact by themes, simplified Do You Know Me? (Quick /
+  Live), Between Us without repeats, admin-managed intro video. Tests green (see `HANDOFF.md`); not merged, not
+  deployed. Owner: deploy the server first per `docs/impact-2.3.0-deploiement.md`, then the signed AAB.
 
 ## Pending — owner actions (outside the code)
 
@@ -117,6 +126,19 @@ status changes; keep the history of finished items short.
 - Impact, Stats Meta KPIs, SWANBIDA, Marketing: no gap list in the README *(open items unknown — ask the owner)*.
 
 ## Blocked / needs an owner decision
+
+- **Impact « Do You Know Me? », circles, social profiles, shared-link page** (2026-12-08, decisions I1–I6), with the
+  **minimum age 16 from the full date of birth** and the updated legal pages (2026-12-09, I4) on local
+  branch `claude/impact-do-you-know-me`: **not pushed** (the session had no push permission on this repository), not
+  merged; plus the 2.1.0 finalisation (2026-12-09, I7–I9): `assetlinks.json` with the two Google Play SHA-256,
+  moderation queue in the admin, terms (moderation, protection of minors), migration test and backup tools; main
+  (2027 redesign, PR #98) merged into the branch, and the `/admin` cookie path fixed (D7: since PR #98 the
+  platforms' admins answered 401 after login). The
+  native Android app Impact Challenge (separate project, not in this repository) depends on these actions; until they
+  are live it shows « unavailable » for them. Owner: back up the database (`tools/impact/sauvegarde.php`), review,
+  push/merge (deploys migration v8, the legal pages and `assetlinks.json` within 5 minutes), confirm the provisional
+  rules (I5), decide on the minimum age under Algerian law 18-07 art. 8 (see HANDOFF 2026-12-09), and decide on a
+  voice service (I3).
 
 - **Unmerged branches** (commits not in `main`; do not merge or delete without the owner):
   - `claude/funny-fermi-v7vhfr` — 1 commit (2026-11-08): clearer Impact error when Brevo blocks the server IP

@@ -274,6 +274,7 @@
     <a href="#questions" data-tab="questions">Questions</a>
     <a href="#recits" data-tab="recits">Récits</a>
     <a href="#soutiens" data-tab="soutiens">Soutiens</a>
+    <a href="#intro" data-tab="intro">Vidéo d'introduction</a>
     <a href="#reglages" data-tab="reglages">Réglages</a>
   </nav>
 
@@ -445,6 +446,9 @@
   <section id="tab-recits" hidden>
     <div class="tabs" id="sTabs"></div>
     <div id="sList"></div>
+    <h2 class="sub-h">Signalements des défis et des cercles <span class="n" id="srCount"></span></h2>
+    <p class="q-en">Messages, défis, cercles et personnes signalés dans l'application. « Masquer et clore » retire le message, annule le défi ou archive le cercle. Supprimer le compte de l'auteur efface aussi ses données.</p>
+    <div id="srList"></div>
   </section>
 
   <section id="tab-soutiens" hidden>
@@ -474,6 +478,25 @@
     </form>
     <div class="tabs" id="dTabs"></div>
     <div id="dList"></div>
+  </section>
+
+  <section id="tab-intro" hidden>
+    <div class="panel" id="introPanel">
+      <h2>Vidéo d'introduction de l'application <span class="state off" id="introState">Aucune</span></h2>
+      <p>Montrée une seule fois par téléphone et par version de la vidéo, au lancement de l'application, avec un bouton « Passer ». L'application la télécharge en arrière-plan : elle apparaît au lancement suivant. Aucune mise à jour sur Google Play n'est nécessaire.</p>
+      <video id="introPreview" controls preload="metadata" playsinline hidden style="max-width:100%;max-height:420px;border-radius:12px;background:#000;margin-bottom:12px"></video>
+      <p class="q-en" id="introInfo"></p>
+      <form id="introForm">
+        <label class="fld"><span id="introLimit">Fichier MP4 (H.264)</span>
+          <input type="file" name="video" accept="video/mp4" required></label>
+        <button class="btn btn-ink" type="submit" id="introSend">Envoyer</button>
+      </form>
+      <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn btn-line" type="button" id="introToggle" hidden></button>
+        <button class="btn btn-line" type="button" id="introDelete" hidden>Supprimer</button>
+      </div>
+      <p class="err" id="introErr"></p>
+    </div>
   </section>
 
   <section id="tab-reglages" hidden>
@@ -706,6 +729,43 @@ function storyItem(s) {
       s.status === "published" && s.reports ? act("Garder en ligne", "btn-pos", set("published")) : null,
       s.status !== "hidden" && s.status !== "private" ? act("Masquer", "btn-line", set("hidden")) : null,
       act("Supprimer", "btn-neg", async () => { if (confirm("Supprimer définitivement ce récit ?")) { await call("api.php?action=mod_delete", { id: s.id }); loadStories(); } })));
+}
+
+/* ------------------------------------------- Signalements des défis et des cercles */
+const SRKIND = { user: "Personne", game: "Défi", game_msg: "Message d'un défi", circle: "Cercle", circle_msg: "Message d'un cercle" };
+async function loadSocialReports() {
+  const d = await call("api.php?action=mod_social");
+  $("#srCount").textContent = "(" + d.items.length + ")";
+  $("#srList").replaceChildren(...(d.items.length ? d.items.map(reportItem) : [el("p", { class: "empty", text: "Aucun signalement en attente." })]));
+}
+function reportItem(r) {
+  const c = r.context || {};
+  const act = (label, cls, fn) => el("button", { class: "btn btn-sm " + cls, type: "button", onclick: fn }, label);
+  const who = p => p ? (p.name || "?") + (p.handle ? " @" + p.handle : "") + " (n° " + p.id + ")" : "";
+  const author = { user: c.id ?? r.ref, game: c.host, game_msg: c.uid, circle: c.owner, circle_msg: c.uid }[r.kind] ?? null;
+  const what = r.kind === "game_msg" || r.kind === "circle_msg" ? c.body
+    : r.kind === "game" ? (c.title || "") + " · code " + (c.code || "") + " · " + (c.status || "")
+    : r.kind === "circle" ? (c.name || "") + " · " + (c.status || "")
+    : r.kind === "user" ? who(c) : "";
+  const close = hide => async () => { await call("api.php?action=mod_social_set", { id: r.id, hide }); loadSocialReports(); };
+  return el("article", { class: "item" },
+    el("p", { class: "q-top", text: (SRKIND[r.kind] || r.kind) + " n° " + r.ref }),
+    el("p", { class: "exp", dir: "auto", text: what || "(contenu supprimé)" }),
+    r.reason ? el("p", { class: "imp", dir: "auto", text: "Motif : " + r.reason }) : null,
+    el("div", { class: "meta" },
+      el("span", { text: "Signalé par " + who(r.by) }),
+      author ? el("span", { text: "Auteur : compte n° " + author }) : null,
+      c.hidden ? el("span", { class: "badge b-hidden", text: "Déjà masqué" }) : null,
+      el("span", { text: new Date(r.created * 1000).toLocaleString("fr-FR") })),
+    el("div", { class: "actions" },
+      r.kind !== "user" ? act("Masquer et clore", "btn-line", close(true)) : null,
+      act("Clore sans suite", "btn-pos", close(false)),
+      author ? act("Supprimer le compte de l'auteur", "btn-neg", async () => {
+        if (!confirm("Supprimer définitivement le compte n° " + author + " et toutes ses données ?")) return;
+        await call("api.php?action=mod_user_delete", { id: author });
+        await call("api.php?action=mod_social_set", { id: r.id, hide: true });
+        loadSocialReports();
+      }) : null));
 }
 
 /* ------------------------------------------------------- Soutiens et réglages */
@@ -1344,8 +1404,57 @@ $("#optAdd").addEventListener("click", async () => {
   catch (e) { toast(e.message); }
 });
 
+/* ------------------------------------------------------------ Vidéo d'introduction (2.3.0, lib/intro.php) */
+const INTRO_ERR = { too_big: "Fichier trop lourd pour la limite indiquée.", bad_video: "Ce fichier n'est pas une vidéo MP4.", no_file: "Choisis un fichier MP4." };
+function showIntro(d) {
+  const v = d.video;
+  $("#introLimit").textContent = "Fichier MP4 (H.264), " + d.limit_mb + " Mo au plus";
+  $("#introState").textContent = !v ? "Aucune" : v.enabled ? "Active" : "Désactivée";
+  $("#introState").className = "state " + (v && v.enabled ? "on" : "off");
+  $("#introPreview").hidden = !v;
+  if (v && $("#introPreview").dataset.sha !== v.sha256) { $("#introPreview").src = v.url; $("#introPreview").dataset.sha = v.sha256; }
+  if (!v) { $("#introPreview").removeAttribute("src"); delete $("#introPreview").dataset.sha; }
+  $("#introInfo").textContent = v ? (v.size < 1048576 ? Math.ceil(v.size / 1024) + " Ko" : (Math.round(v.size / 104857.6) / 10) + " Mo") + " · envoyée le " + new Date(v.updated * 1000).toLocaleString("fr-FR") + " · version " + v.sha256.slice(0, 16) : "";
+  $("#introSend").textContent = v ? "Remplacer" : "Envoyer";
+  $("#introToggle").hidden = !v;
+  $("#introToggle").textContent = v && v.enabled ? "Désactiver" : "Activer";
+  $("#introDelete").hidden = !v;
+}
+async function loadIntro() {
+  try { showIntro(await call("api.php?action=mod_intro")); } catch (e) { if (e.status !== 401) $("#introErr").textContent = e.message; }
+}
+$("#introForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("#introErr").textContent = "";
+  const f = e.target.video.files[0];
+  if (!f) { $("#introErr").textContent = INTRO_ERR.no_file; return; }
+  const fd = new FormData();
+  fd.append("video", f);
+  $("#introSend").disabled = true;
+  $("#introSend").textContent = "Envoi…";
+  try {
+    // Envoi multipart : mêmes en-têtes de sécurité que call(), sans Content-Type JSON.
+    const res = await fetch("api.php?action=mod_intro_upload", { method: "POST", credentials: "same-origin", headers: { "X-Requested-With": "impact", "X-CSRF": csrf || "" }, body: fd });
+    let d = {};
+    try { d = await res.json(); } catch (x) {}
+    if (!res.ok || d.error) { if (res.status === 401) showLogin(); throw new Error(INTRO_ERR[d.error] || (res.status === 413 ? INTRO_ERR.too_big : d.error || "Erreur serveur")); }
+    e.target.reset();
+    showIntro(d);
+    toast(d.video && d.video.enabled ? "Vidéo remplacée." : "Vidéo envoyée : vérifie l'aperçu puis active-la.");
+  } catch (err) { $("#introErr").textContent = err.message; }
+  finally { $("#introSend").disabled = false; loadIntro(); }
+});
+$("#introToggle").addEventListener("click", async () => {
+  const on = $("#introToggle").textContent === "Activer";
+  try { showIntro(await call("api.php?action=mod_intro_set", { enabled: on })); toast(on ? "Vidéo activée." : "Vidéo désactivée."); } catch (e) { $("#introErr").textContent = e.message; }
+});
+$("#introDelete").addEventListener("click", async () => {
+  if (!confirm("Supprimer la vidéo d'introduction ? Les téléphones l'effaceront au prochain lancement.")) return;
+  try { showIntro(await call("api.php?action=mod_intro_delete", {})); toast("Vidéo supprimée."); } catch (e) { $("#introErr").textContent = e.message; }
+});
+
 /* ------------------------------------------------------------ Navigation */
-const TABS = ["stats", "inscrits", "pros", "emails", "questions", "recits", "soutiens", "reglages"];
+const TABS = ["stats", "inscrits", "pros", "emails", "questions", "recits", "soutiens", "intro", "reglages"];
 function showTab() {
   const tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "stats";
   document.querySelectorAll(".main-tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
@@ -1356,6 +1465,7 @@ function showTab() {
   if (tab === "inscrits") { loadUsers(); loadSubs(); }
   if (tab === "pros") loadPros();
   if (tab === "emails") loadEmails();
+  if (tab === "intro") loadIntro();
 }
 addEventListener("hashchange", showTab);
 
@@ -1364,7 +1474,7 @@ async function showApp() {
   $("#loginView").hidden = true;
   $("#appView").hidden = false;
   showTab();
-  try { await Promise.all([loadStories(), loadQuestions(), loadSettings(), loadDonations()]); } catch (e) { if (e.status !== 401) toast(e.message); }
+  try { await Promise.all([loadStories(), loadSocialReports(), loadQuestions(), loadSettings(), loadDonations()]); } catch (e) { if (e.status !== 401) toast(e.message); }
 }
 
 $("#loginForm").addEventListener("submit", async e => {
