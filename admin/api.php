@@ -57,15 +57,16 @@ function admin_cookie_cleanup(bool $https): void
         $labels = explode('.', $host);
         for ($i = 0; $i < count($labels) - 1; $i++) $domains[] = implode('.', array_slice($labels, $i));
     }
+    $keep = session_status() === PHP_SESSION_ACTIVE && session_id() !== '';   // faux après une déconnexion
     foreach ($domains as $d) {
         foreach ($paths as $p) {
-            if ($d === '' && $p === '/') continue;         // le bon cookie, posé par la session
+            if ($keep && $d === '' && $p === '/') continue; // le bon cookie, reposé ci-dessous
             $o = ['expires' => 1, 'path' => $p, 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax'];
             if ($d !== '') $o['domain'] = $d;
             setcookie('dehini_admin', '', $o);
         }
     }
-    if (session_status() === PHP_SESSION_ACTIVE && session_id() !== '') {
+    if ($keep) {
         setcookie('dehini_admin', session_id(), ['expires' => 0, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
     }
 }

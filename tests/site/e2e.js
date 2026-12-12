@@ -153,7 +153,7 @@ const answersAll = v => { const a = {}; ["p1", "p2", "n1", "n2", "s1", "s2", "r1
   const login = await adm.post("/admin/api.php?action=login", { json: { password: "mot-de-passe-test" } });
   adm.csrf = login.json && login.json.csrf;
   ok(login.status === 200 && login.json.site === true, "admin : connexion, outils du site détectés");
-  const admCookie = (login.headers["set-cookie"] || []).join(";");
+  const admCookie = [].concat(login.headers["set-cookie"] || []).filter(h => /^dehini_admin=(?!deleted;)[^;]+/.test(h)).pop() || "";
   ok(/HttpOnly/i.test(admCookie) && /SameSite=Lax/i.test(admCookie) && /path=\/(;|$)/i.test(admCookie), "cookie de session HttpOnly, SameSite=Lax, chemin / (partagé avec les autres plateformes)", admCookie);
   ok((await adm.post("/admin/api.php?action=settings_save", { json: { values: { meta_pixel_id: "123456789012" } } })).status === 403, "écriture sans jeton CSRF refusée");
   const badSet = await adm.admin("settings_save", { values: { gtm_id: "\"><script>" } });
@@ -171,6 +171,11 @@ const answersAll = v => { const a = {}; ["p1", "p2", "n1", "n2", "s1", "s2", "r1
   const dupHttp = await new Client().get("/admin/api.php?action=data", { headers: { Cookie: "dehini_admin=ancienidentifiant0000000000000002; dehini_admin=" + adm.jar.dehini_admin } });
   const dupSet = (dupHttp.headers["set-cookie"] || []).join(" // ");
   ok(dupHttp.status === 200 && /path=\/admin\/;/.test(dupSet) && /Max-Age=0/.test(dupSet), "admin : avec deux cookies de session, celui qui est connecté est retenu et l'ancien effacé", dupHttp.status + " " + dupSet);
+  const outC = new Client();
+  await outC.post("/admin/api.php?action=login", { json: { password: "mot-de-passe-test" } });
+  const out = await outC.post("/admin/api.php?action=logout", { json: {} });
+  const outSet = [].concat(out.headers["set-cookie"] || []);
+  ok(out.status === 200 && outSet.some(h => /^dehini_admin=deleted;/.test(h) && /path=\/;/.test(h) && !/domain=/i.test(h)) && !outSet.some(h => /^dehini_admin=(?!deleted;)[^;]+/.test(h)), "admin : la déconnexion efface aussi le cookie de session lui-même", outSet.join(" // "));
 
   /* ---------------------------------------------------------------- langues et réalisations */
   section("Langues (fr, en, ar) et réalisations");
@@ -208,7 +213,7 @@ const answersAll = v => { const a = {}; ["p1", "p2", "n1", "n2", "s1", "s2", "r1
   page.on("console", m => { if (m.type() === "error") consoleErr.push(m.text()); });
   // Chromium signale parfois l'abandon d'une transition de page CSS (@view-transition) quand le test enchaîne
   // les navigations plus vite qu'un visiteur : ce n'est pas une erreur du code du site, on l'ignore.
-  page.on("pageerror", e => { if (!/ViewTransition|Transition was aborted/.test(e.message)) consoleErr.push(e.message); });
+  page.on("pageerror", e => { if (!/Transition was aborted/.test(e.message) && !(e.name === "AbortError" && /ViewTransition/.test(e.message))) consoleErr.push(e.message); });
 
   section("Navigateur : consentement et provenance");
   await page.goto(BASE + "/?utm_source=linkedin&utm_medium=paid&utm_campaign=essai-2027", { waitUntil: "networkidle" });
