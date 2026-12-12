@@ -525,6 +525,40 @@ function qtext(array $q, string $lang): string
     return '';
 }
 
+/**
+ * Groupes thématiques des expériences My Impact (2.3.0, lib/data/question-groups.json) : métadonnées seules,
+ * par plages d'identifiants ; ni texte ni identifiant de question modifié. Renvoie la structure du fichier.
+ */
+function question_groups(): array
+{
+    static $g = null;
+    if ($g === null) {
+        $g = json_decode((string) @file_get_contents(__DIR__ . '/data/question-groups.json'), true);
+        if (!is_array($g) || !is_array($g['groups'] ?? null)) $g = ['v' => 0, 'groups' => [], 'sensitive_ids' => [], 'fallback' => ''];
+    }
+    return $g;
+}
+
+/** Clé du groupe d'une question (groupe de repli si elle est hors des plages, par exemple ajoutée par l'admin). */
+function question_group_key(int $qid): string
+{
+    $g = question_groups();
+    foreach ($g['groups'] as $grp) {
+        foreach ($grp['ranges'] as [$a, $b]) if ($qid >= $a && $qid <= $b) return (string) $grp['key'];
+    }
+    return (string) ($g['fallback'] ?? '');
+}
+
+/** Question privée ou sensible : jamais proposée automatiquement dans un jeu ou un cercle social. */
+function question_sensitive(int $qid): bool
+{
+    $g = question_groups();
+    if (in_array($qid, array_map('intval', $g['sensitive_ids'] ?? []), true)) return true;
+    $key = question_group_key($qid);
+    foreach ($g['groups'] as $grp) if ($grp['key'] === $key) return !empty($grp['sensitive']);
+    return false;
+}
+
 /** Version des questions : change à chaque modification depuis l'admin (cache navigateur). */
 function questions_version(): string
 {

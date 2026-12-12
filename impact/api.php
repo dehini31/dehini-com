@@ -870,7 +870,7 @@ switch ($action) {
 
     case 'questions': {
         // Questions actives : le navigateur garde sa copie tant que l'admin n'a rien changé.
-        $etag = '"q' . questions_version() . '"';
+        $etag = '"q' . questions_version() . '-g' . (int) (question_groups()['v'] ?? 0) . '"';
         header('Cache-Control: no-cache');
         header('ETag: ' . $etag);
         if (trim((string) ($_SERVER['HTTP_IF_NONE_MATCH'] ?? '')) === $etag) {
@@ -880,7 +880,11 @@ switch ($action) {
         $items = [];
         foreach (questions() as $q) $items[] = ['id' => $q['id'], 'cat' => $q['cat'], 'fr' => $q['fr'], 'ar' => $q['ar'], 'en' => $q['en']];
         if (extension_loaded('zlib') && !ini_get('zlib.output_compression')) ob_start('ob_gzhandler');
-        ok(['v' => questions_version(), 'items' => $items]);
+        // groups (2.3.0, rétrocompatible) : groupes thématiques par plages d'identifiants, ordre de progression.
+        $groups = array_map(fn($g) => ['key' => $g['key'], 'ord' => (int) $g['ord'], 'sensitive' => !empty($g['sensitive']),
+            'ranges' => $g['ranges'], 'name' => $g['name']], question_groups()['groups']);
+        ok(['v' => questions_version(), 'items' => $items, 'groups' => $groups,
+            'sensitive_ids' => array_map('intval', question_groups()['sensitive_ids'] ?? []), 'fallback_group' => (string) (question_groups()['fallback'] ?? '')]);
         break;
     }
 

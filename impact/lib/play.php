@@ -301,6 +301,8 @@ function rarest_experience(int $uid): int
         $n = (int) $r['n'];
         // Au moins une autre personne l'a vécue : sinon personne ne pourrait jamais rejoindre ce cercle.
         if (!isset($mine[$q]) || !isset($qs[$q]) || $n < 2) continue;
+        // Une expérience privée ou sensible de My Impact n'est jamais choisie automatiquement (2.3.0).
+        if (question_sensitive($q)) continue;
         if ($n < $bestN) {
             $best = $q;
             $bestN = $n;
