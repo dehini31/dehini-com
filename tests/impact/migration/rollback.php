@@ -17,7 +17,7 @@ check(!empty($r['ok']), 'récit (ancien code) ' . $r['raw']);
 $r = req($API, $b, 'delete_account', ['confirm' => true]);
 check(!empty($r['ok']), 'suppression d\'un compte avec données sociales (ancien code) ' . $r['raw']);
 check((int) $db->query("SELECT COUNT(*) FROM profiles WHERE uid = {$b['id']}")->fetchColumn() === 0, 'profil social supprimé par cascade');
-check((int) $db->query('PRAGMA user_version')->fetchColumn() === 13, 'user_version reste 13');
+check((int) $db->query('PRAGMA user_version')->fetchColumn() === 14, 'user_version reste 14');
 check($db->query('PRAGMA integrity_check')->fetchColumn() === 'ok', 'integrity_check');
 check(count($db->query('PRAGMA foreign_key_check')->fetchAll()) === 0, 'foreign_key_check vide');
 done('Ancien code sur base v8');

@@ -15,6 +15,7 @@
  *   POST signup    {name,email,password,lang,opt_daily,opt_digest,device,stories}
  *   POST login     {email,password,device,stories}
  *   POST google    {credential,device,stories,lang}   connexion / inscription avec Google
+ *                 erreurs : google_off, google_bad (jeton invalide, expiré ou déjà utilisé), google_link (409)
  *   POST logout | prefs {name,lang,opt_daily,opt_digest,opt_msg} | resend_verify | delete_account {password|confirm}
  *   POST forgot    {email,lang}   |  reset {token,password}
  *   GET  verify    ?token=        lien de confirmation (redirige vers la page)
@@ -1024,8 +1025,10 @@ switch ($action) {
         rate('google', 20, 900);
         $cid = google_client_id();
         if ($cid === '') fail('google_off');
-        $c = google_verify((string) ($b['credential'] ?? ''), $cid);
+        $cred = (string) ($b['credential'] ?? '');
+        $c = google_verify($cred, $cid);
         if (!$c) fail('google_bad', 401);
+        if (!google_once($cred, (int) $c['exp'])) fail('google_bad', 401); // jeton déjà utilisé (rejeu)
         $sub = (string) $c['sub'];
         $email = strtolower(trim((string) $c['email']));
         $created = false;
@@ -1038,6 +1041,16 @@ switch ($action) {
             $u = $s->fetch();
             if ($u) {
                 // Même adresse, confirmée par Google : les deux façons de se connecter mènent au même compte.
+                // Jamais sur un compte déjà lié à un AUTRE compte Google (le sub est l'identité, pas l'adresse).
+                if (!empty($u['google_sub'])) fail('google_link', 409);
+                if (!(int) $u['verified']) {
+                    // Adresse jamais confirmée côté Impact : quelqu'un a pu créer ce compte avec l'adresse d'autrui
+                    // (pré-détournement). On ne lie que si Google fait autorité sur l'adresse, et le mot de passe
+                    // posé par ce tiers est retiré, ses sessions fermées : seul le propriétaire de l'adresse entre.
+                    if (!google_authoritative($c)) fail('google_link', 409);
+                    $pdo->prepare("UPDATE users SET pass = '' WHERE id = ?")->execute([$u['id']]);
+                    $pdo->prepare('DELETE FROM sessions WHERE uid = ?')->execute([$u['id']]);
+                }
                 $pdo->prepare('UPDATE users SET google_sub = ?, verified = 1, vtoken = NULL WHERE id = ?')->execute([$sub, $u['id']]);
             } else {
                 if (strlen($email) > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL)) fail('bad_email');
