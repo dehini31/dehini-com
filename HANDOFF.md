@@ -1,70 +1,57 @@
 # HANDOFF — read first, update last
 
 Short shared state for Claude Code and Codex (`AGENTS.md` § 6): current state, done, in progress, next. Keep it
-under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log until 2026-12-11, incl. increments 1-3
-and 5a of Impact 2.2.0). No secrets; mark anything not verified *(unverified)*.
+under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log, incl. this file as it stood before the
+2.3.0 checkpoint). No secrets; mark anything not verified *(unverified)*.
 
-## Current state — 2026-12-12
+## Current state — 2026-12-12 (Claude)
 
-- **In progress: Impact 2.3.0** on `claude/impact-2-3-0` (from `main` `c17aa1f`; pushed; not merged, nothing deployed).
-  Android counterpart: `dehini31/impact-challenge-android` branch `claude/impact-2-3-0` (from `e88d6d0`), 2.3.0/8.
-  Done: M2 question groups (`impact/lib/data/question-groups.json`, metadata only); M3 simplified Do You Know Me
-  (Quick/Live, circle themes, no repeats, `defi.php` Quick); M4 Between Us (random pack, no replay per pair, clear
-  invitation errors); migration **v15** additive (`circles.themes`, `games.kind`, `duo_sessions.no_repeat`,
-  tables `dykm_used`, `quick_results`). Tests: `run.sh` all suites 0 failed, `migration.sh` OK. Next: M5 intro
-  video (admin + Android), M6 builds, `docs/impact-2.3.0-deploiement.md`. **Deploy the server before shipping the
-  app**: the 2.2.x app shows generic errors for Quick links and the new duo codes, and « Annulé » for Quick games.
+- **`main` = production**: `c17aa1f` (PR #106, Google sign-in server side, merged by the owner; schema v14).
+- **Impact Challenge 2.3.0 — code complete, waiting for the owner**: branch `claude/impact-2-3-0` (from `c17aa1f`),
+  committed and pushed, **not merged, nothing deployed, nothing published**. Android counterpart:
+  `dehini31/impact-challenge-android` branch `claude/impact-2-3-0` (from `e88d6d0`), 2.3.0 / versionCode 8 (subject
+  to Play availability); its `docs/RELEASE_2.3.0.md` has the release notes (fr/ar/en) and the test report.
+- Deployment: `docs/impact-2.3.0-deploiement.md` (exact server changes, v15, PHP upload limits, checks, rollback).
+  **Server before app**: 2.2.x apps show generic errors for Quick links and the new Between Us codes, « Annulé » for
+  Quick games; the Web page `/impact/defi.php` plays Quick for everyone.
+- Between Us / Our Impact switches unchanged (Our Impact stays off). Between Us art redesign dropped by the owner.
 
-- **`main` = production**: `cf22342` (PR #104, merged by the owner 2026-12-12 00:22 UTC: Our Impact behind its own
-  switch, hidden on Web, activation doc). Production checked read-only at 00:25 UTC: `me` ok; `lib_packs`, `duo_my`,
-  `ourimpact_my`, `notify_list` → `disabled` (flag off). Deploy of `go.php` **not confirmed from here**: the host's
-  « One moment, please... » anti-bot page answers automated clients (curl and headless Chromium) on `go.php` and,
-  intermittently, on `api.php`. Production DB v13 + library: *inferred, not verified*.
-- Owner authorized (2026-12-12): merges, production activation, signed AAB and closed-test upload. Done by Claude:
-  Android merge. Owner-only (no server, key or Play Console access here, `AGENTS.md` § 3): activation,
-  versionCode check, signed AAB, upload.
-- Android: `dehini31/impact-challenge-android` PR #3 merged by Claude with that authorization (`2b578ff`),
-  2.2.0 / versionCode 5; release doc `docs/RELEASE_2.2.0.md` there.
-- **In progress, not merged**: `claude/impact-google-native` (from `main` `cf22342`): server side of the Android
-  app's native Google sign-in (Android branch `claude/google-sign-in`, `d290687`). Owner reviews and merges.
-- Between Us art redesign: **dropped by the owner** (2026-12-12); current design kept, nothing merged.
+## Done — 2.3.0 (latest first)
 
-## Done (latest first)
+- **M6 tests and builds**: `tests/impact/run.sh` all suites 0 failed (play 151, library 41, duo 88, ourimpact 55,
+  notify 60, group_pack 36, web.js 19, google 31, v230 68); `migration.sh` OK (v7 to current schema 101/0, old code 11/0,
+  restore 3/0); production code `c17aa1f` on a v15 database: `migration.sh <dir> c17aa1f` step 4 11/0 (its other
+  steps assume a v7 start and do not apply). Android: 101 unit tests 0 failed against a local server with Between Us
+  on (2 skipped by design), E2E with it off 15 tests 0 failed (4 flag-on cases skipped); `lintRelease` 0 errors
+  0 warnings; debug APK and **unsigned** release AAB 2.3.0/8 built (bundletool: `com.dehini.defiimpact`, fr/ar/en).
+  Found and fixed in M6: a startup race in the app's `QuestionRepository` (M2 code; possible crash at launch).
+- **M5 intro video** (`97cb595` server; Android `204555e`): admin tab, storage outside `public_html` by SHA-256,
+  `ftyp` + finfo check, size limit, `config.intro` only when active; app downloads in the background, verifies size
+  and hash before replacing its cache, plays once per version (VideoView, « Passer » at once). Admin tab checked in
+  Chromium with a real MP4.
+- **M4 Between Us** (`ce2f039`): random compatible pack, no question replayed by the same pair, precise invitation
+  errors (Web + app).
+- **M3 Do You Know Me? simplified** (`f780b16`, `cd6e11b`): Quick / Live, circle themes, no repeats, Web Quick.
+- **M2 question groups** (`85d9dc7`): `impact/lib/data/question-groups.json`, served by `questions`.
+- Migration **v15** (additive): `circles.themes`, `games.kind`, `duo_sessions.no_repeat`, `dykm_used`,
+  `quick_results`. DECISIONS I12, README Impact § 16, ROADMAP.
 
-- **2026-12-12 — Google sign-in, server side** (`1eb3703`): `google` action unchanged for callers; each ID token
-  accepted once (`google_once`, table `google_seen`, migration **v14**, additive); no relinking of an address to
-  another Google `sub` (`google_link` 409); a never-verified account is linked only if Google is authoritative
-  (Gmail / Workspace `hd`), its password and sessions removed. Web `err.google_link`; privacy policy fr/ar/en;
-  README Impact § 6; DECISIONS I11. Tests: new `tests/impact/google.php` 31/31; `run.sh` all suites 0 failed;
-  `migration.sh` OK (v14). Android E2E against this branch: 3/3; Android 89 tests 0 failed.
-- **2026-12-11 — 2.2.0 release pass** (`1543b72` + this checkpoint): `IMPACT_OUR_IMPACT_ENABLED` (default false;
-  `ourimpact_*` need both switches → 404 `disabled` while Between Us works); Web end-of-game Our Impact proposal
-  hidden (`OUR_IMPACT = false` in `impact/go.php`); tests: Our Impact and notification suites run with the switch on,
-  duo suite checks it off, `web.js` checks no proposal. Docs: `docs/impact-2.2.0-activation.md` (backup,
-  `config.php` flag, read-only checks, immediate rollback), API doc, README Impact § 15, DECISIONS I10, ROADMAP.
-  Tests: `tests/impact/run.sh` 151+41+71+55/56+60+36 + web 19, 0 failed; `migration.sh` OK. Core suite (DYKM,
-  circles, profiles) also run with the flag on: 151/151. Fixed `tests/impact/play.php`: it computed « today » in UTC
-  while the server uses Africa/Algiers, so between 23:00 and 00:00 UTC 8 age checks failed (test bug, not app).
-- **Android 2.2.0**: Our Impact hidden, flag-aware Between Us tests, version 2.2.0/5. Against a local copy of this
-  branch's server: flag off 78 tests 0 failed (5 skipped: 4 need the flag, 1 production-live); flag on 78 tests 0
-  failed (2 skipped); `lintRelease` 0 warnings; debug APK and **unsigned** release AAB built (no key here).
-  Compatibility My Impact / circles / Do You Know Me: covered by both runs (`LiveGameE2ETest`, social screenshots).
-- Earlier 2.2.0 work (increments 1-5b, Web and Android Between Us, test-server lifecycle): `docs/handoff-archive.md`.
+## Not verified
 
-## Waiting on the owner (authorized 2026-12-12; only the owner can do these)
+- **No real device or emulator here**: language / RTL switching, native Google sign-in, intro video playback and
+  « Passer » on a phone, Quick / Live and Between Us flows on Android are covered only by JVM (Robolectric) tests
+  against a local server and by screenshots. Production state after deploy: not checked (nothing deployed).
 
-1. Play Console: confirm **versionCode 5 is unused** (App bundle explorer); else bump to 6 on a new branch.
-2. **Activate Between Us** per `docs/impact-2.2.0-activation.md` § 2 (backup, one `config.php` line, `php -l`), at
-   least 10 min after the merge, `~/deploy-dehini.log` empty, `go.php` source showing `var OUR_IMPACT = false`.
-3. Tell Claude: run § 3 checks (`lib_packs` non-empty `items`; `ourimpact_my` → `disabled`, which also proves PR
-   #104 is live; anything else → remove the flag at once).
-4. Build the signed AAB with the current upload key (`docs/RELEASE_2.2.0.md` § 4, SHA-1 `AA:8E:41:…:D8:1B`), upload
-   to the existing closed test (§ 5–6).
-- Still open from before: provisional game rules (I5), voice service (I3), Studioma next module (M7), PayPal
-  questions — see `docs/handoff-archive.md`.
+## Waiting on the owner (only the owner can do these)
+
+1. Review and merge the server PR (when asked, Claude opens it) after a backup
+   (`php ~/dehini-com/tools/impact/sauvegarde.php`); check the PHP upload limit shown in the admin tab.
+2. Read-only checks of `docs/impact-2.3.0-deploiement.md` § 4 (`config` has `"intro":null`, `play_themes` ok).
+3. Then Android: merge `claude/impact-2-3-0`, check versionCode 8 is free, build the signed AAB with the upload
+   key (never in the repo), closed test. Test on a real phone (Arabic, Google sign-in, intro video).
+- Still open from before: Between Us activation (2.2.0 doc), provisional game rules (I5), voice service (I3),
+  Studioma next module (M7), PayPal questions — see `docs/handoff-archive.md`.
 
 ## Next step
 
-Owner: review/merge `claude/impact-google-native` (v14 runs on the next request; old code ignores the new table),
-then Android `claude/google-sign-in`; create the Android OAuth clients in Google Cloud and test on a real phone
-(Android repo `docs/GOOGLE_SIGN_IN.md`). The 2.2.0 steps above stay as they were.
+Owner decides on deployment. Agents: no further 2.3.0 work planned; fix only what the owner reports.

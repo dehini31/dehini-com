@@ -56,6 +56,11 @@ status changes; keep the history of finished items short.
   switch, hidden on Web; Android 2.2.0 (versionCode 5) on `claude/impact-2-2-0-between-us` in the app repository.
   Owner: merge, then activate per `docs/impact-2.2.0-activation.md`, then Google Play closed test.
 
+- **Impact Challenge 2.3.0** (2026-12-12, decision I12): branch `claude/impact-2-3-0` here and in the app repository
+  (2.3.0 / versionCode 8, subject to Play availability): My Impact by themes, simplified Do You Know Me? (Quick /
+  Live), Between Us without repeats, admin-managed intro video. Tests green (see `HANDOFF.md`); not merged, not
+  deployed. Owner: deploy the server first per `docs/impact-2.3.0-deploiement.md`, then the signed AAB.
+
 ## Pending — owner actions (outside the code)
 
 - [ ] **Studioma billing (PayPal, replaces Paddle — decision S41, 2026-11-23)** — code on branch

@@ -772,6 +772,25 @@ reporté : code conservé, derrière son propre interrupteur `IMPACT_OUR_IMPACT_
 proposition dans les clients 2.2.0. Tests : `tests/impact/run.sh` (suites duo, bibliothèque, notifications, Our
 Impact, packs de groupe et navigateur `web.js`).
 
+### 16. Impact Challenge 2.3.0 (expérience simplifiée)
+
+- **My Impact par thèmes** : `impact/lib/data/question-groups.json` (groupes par plages d'identifiants, métadonnées
+  seules) est servi par l'action `questions` ; l'app suit les groupes dans l'ordre, au hasard à l'intérieur d'un
+  groupe, « Passer » reporte la question à la fin.
+- **Do You Know Me? simplifié** : défi « Rapide » (chacun répond quand il veut, résultat et classement immédiats,
+  jouable aussi sur `/impact/defi.php`) ou « En direct » (l'hôte lance depuis la salle d'attente) ; cinq questions
+  tirées des thèmes du cercle (choisis par son propriétaire), jamais répétées dans le même cercle.
+- **Between Us** : pack « Au hasard », aucune question rejouée par les deux mêmes personnes, messages d'invitation
+  précis (déjà utilisée, retirée, sa propre invitation…).
+- **Vidéo d'introduction** : admin → onglet « Vidéo d'introduction » (MP4 H.264, aperçu, remplacer, activer /
+  désactiver, supprimer). Fichier rangé hors de `public_html` (`~/impact-data/intro/<sha256>.mp4`), servi par
+  `api.php?action=intro_video`. L'app la télécharge en arrière-plan et la montre une fois par version, au lancement
+  suivant, avec « Passer » ; aucune mise à jour Play nécessaire pour la changer. Taille max : `IMPACT_INTRO_MAX_MB`
+  (40 par défaut) et les limites PHP de l'hébergeur (la limite réelle est affichée dans l'onglet).
+
+Migration **v15** additive. Déploiement (serveur **avant** l'application), vérifications et retour arrière :
+`docs/impact-2.3.0-deploiement.md`. Tests : `tests/impact/run.sh` (suite `v230` en plus).
+
 ## Stats Meta KPIs (`/metakpis/`)
 
 Extension Chrome pour Meta Ads Manager + son site, en français et en anglais.
