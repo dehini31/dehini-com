@@ -277,6 +277,9 @@ $sid = (int) ($_GET['s'] ?? 0);
       link_state_other: 'Lien créé depuis un autre appareil. Personne ne l’a encore utilisé.',
       no_need_stay: 'Inutile de rester ici. Votre parcours est enregistré, vous pourrez revenir plus tard.',
       notif_hint: 'Quand ce sera à vous, un avis apparaîtra dans vos notifications Impact Challenge.',
+      delete_j: 'Supprimer', hide_j: 'Retirer', action_failed: 'Action impossible pour le moment. Réessayez.',
+      confirm_delete_j: 'Supprimer ce parcours pour vous deux ? Il disparaîtra aussi de la liste de votre partenaire.',
+      confirm_hide_j: 'Retirer ce parcours de votre historique ? Votre partenaire le garde.',
       back_journeys: 'Retour à mes parcours', cancel_journey: 'Annuler ce parcours', confirm_cancel_j: 'Annuler ce parcours pour vous deux ? Ce ne sera plus possible de le reprendre.',
       journey_invite: function (n) { return n + ' vous invite à un parcours à deux'; },
       how_it_goes: "Vous répondrez aux mêmes questions, une station à la fois. Les réponses ne se dévoilent que lorsque vous avez confirmé tous les deux, et personne ne passe seul à la suite.",
@@ -323,6 +326,9 @@ $sid = (int) ($_GET['s'] ?? 0);
       link_state_other: 'أُنشئ الرابط من جهاز آخر. لم يستخدمه أحد بعد.',
       no_need_stay: 'لا تحتاج إلى البقاء هنا. رحلتك محفوظة ويمكنك العودة لاحقاً.',
       notif_hint: 'عندما يحين دورك، سيظهر تنبيه في إشعارات Impact Challenge.',
+      delete_j: 'حذف', hide_j: 'إزالة', action_failed: 'تعذّر تنفيذ الإجراء الآن. حاول مرة أخرى.',
+      confirm_delete_j: 'حذف هذه الرحلة لكليكما؟ ستختفي أيضاً من قائمة شريكك.',
+      confirm_hide_j: 'إزالة هذه الرحلة من سجلّك؟ سيحتفظ بها شريكك.',
       back_journeys: 'العودة إلى رحلاتي', cancel_journey: 'إلغاء هذه الرحلة', confirm_cancel_j: 'إلغاء هذه الرحلة لكليكما؟ لن يمكن استئنافها بعد ذلك.',
       journey_invite: function (n) { return 'دعوة من ' + n + ' إلى رحلة مشتركة'; },
       how_it_goes: 'ستجيبان عن الأسئلة نفسها، محطة واحدة في كل مرة. لا تظهر الإجابات إلا بعد أن تؤكداها معاً، ولا ينتقل أحد إلى المحطة التالية وحده.',
@@ -369,6 +375,9 @@ $sid = (int) ($_GET['s'] ?? 0);
       link_state_other: 'Link created from another device. Nobody has used it yet.',
       no_need_stay: "You don't need to stay here. Your journey is saved and you can come back later.",
       notif_hint: "When it's your turn, a notice will appear in your Impact Challenge notifications.",
+      delete_j: 'Delete', hide_j: 'Remove', action_failed: 'This action is not possible right now. Please try again.',
+      confirm_delete_j: "Delete this journey for both of you? It will also disappear from your partner's list.",
+      confirm_hide_j: 'Remove this journey from your history? Your partner keeps it.',
       back_journeys: 'Back to my journeys', cancel_journey: 'Cancel this journey', confirm_cancel_j: 'Cancel this journey for both of you? It cannot be resumed afterwards.',
       journey_invite: function (n) { return n + ' invites you to a shared journey'; },
       how_it_goes: 'You will answer the same questions, one station at a time. Answers are revealed only once you have both confirmed, and nobody moves on alone.',
@@ -699,8 +708,28 @@ $sid = (int) ($_GET['s'] ?? 0);
           prog ? el('span', { class: 'muted', dir: legacy ? 'ltr' : null, text: prog }) : null,
         ]),
       ]),
-      el('a', { class: 'btn secondary small', href: sessionUrl(it.id), text: over ? s.view : s.resume }),
+      el('div', { class: 'actions', style: 'margin:0' }, [
+        el('a', { class: 'btn secondary small', href: sessionUrl(it.id), text: over ? s.view : s.resume }),
+        manageButton(it),
+      ]),
     ]);
+  }
+  /** 2.5.1 : l'hôte supprime pour les deux (duo_delete) ; l'autre retire une session close de son historique
+   * (duo_hide). Le serveur vérifie les droits ; ici, confirmation puis liste rechargée depuis le serveur. */
+  function manageButton(it) {
+    var s = t();
+    var del = !!it.can_delete, hide = !del && !!it.can_hide;
+    if (!del && !hide) return null;
+    var label = del ? s.delete_j : s.hide_j;
+    return el('button', { class: 'small secondary', type: 'button', 'aria-label': label + ' — ' + modeLabel(it.mode), text: label, onclick: function (ev) {
+      if (!confirm(del ? s.confirm_delete_j : s.confirm_hide_j)) return;
+      var b = ev.currentTarget; b.disabled = true;
+      call(del ? 'duo_delete' : 'duo_hide', { session: it.id }).then(function (r) {
+        if (r && r.ok) { showHub(); return; }
+        b.disabled = false;
+        alert(s.action_failed);
+      });
+    } });
   }
 
   function notifsCard(r) {

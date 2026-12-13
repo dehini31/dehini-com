@@ -191,6 +191,7 @@ function ourimpact_history(PDO $pdo, int $uid): void
         FROM duo_sessions s
         JOIN duo_participants pa ON pa.session_id = s.id AND pa.uid = ?
         JOIN duo_participants pb ON pb.session_id = s.id AND pb.uid = ?
+        WHERE s.deleted = 0
         ORDER BY s.created DESC
     ');
     $s->execute([(int) $space['member_lo'], (int) $space['member_hi']]);

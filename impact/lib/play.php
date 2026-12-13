@@ -217,7 +217,8 @@ function my_blocks(int $uid): array
 
 function circle_row(int $id): ?array
 {
-    return row1('SELECT * FROM circles WHERE id = ?', [$id]);
+    // 2.5.1 : un cercle supprimé par son propriétaire (circles.deleted) n'existe plus pour personne.
+    return row1('SELECT * FROM circles WHERE id = ? AND deleted = 0', [$id]);
 }
 function member_of(int $cid, int $uid): ?array
 {
@@ -237,6 +238,8 @@ function circle_card(array $c, int $uid): array
         'qid' => (int) $c['qid'], 'v' => $c['kind'] === 'journey' ? (int) $c['v'] : null, 'goal' => $c['goal'],
         'status' => $c['status'], 'members' => circle_count((int) $c['id']), 'cap' => (int) $c['cap'],
         'role' => $m ? $m['role'] : null, 'owner' => $c['owner'] !== null ? (int) $c['owner'] : null,
+        // 2.5.1 : seul le propriétaire d'un cercle personnel le supprime pour tous ; les autres le quittent.
+        'can_delete' => $c['kind'] === 'personal' && $c['owner'] !== null && (int) $c['owner'] === $uid,
     ];
 }
 
@@ -278,7 +281,7 @@ function circle_view(array $c, int $uid, int $after = 0): array
         $list[] = $e;
     }
     $games = [];
-    foreach (rows("SELECT * FROM games WHERE circle_id = ? AND status NOT IN ('DRAFT','CANCELLED') ORDER BY (status = 'FINISHED'), starts_at DESC LIMIT 10", [$cid]) as $g) {
+    foreach (rows("SELECT * FROM games WHERE circle_id = ? AND deleted = 0 AND status NOT IN ('DRAFT','CANCELLED') ORDER BY (status = 'FINISHED'), starts_at DESC LIMIT 10", [$cid]) as $g) {
         $games[] = game_card($g, $uid);
     }
     $canManage = $m && in_array($m['role'], ['owner', 'mod'], true);
@@ -335,13 +338,14 @@ function rarest_experience(int $uid): int
 
 function game_row(int $id): ?array
 {
-    return row1('SELECT * FROM games WHERE id = ?', [$id]);
+    // 2.5.1 : un défi supprimé par son organisateur (games.deleted) n'existe plus pour personne.
+    return row1('SELECT * FROM games WHERE id = ? AND deleted = 0', [$id]);
 }
 function game_by_code(string $code): ?array
 {
     $code = strtoupper(trim($code));
     if (!preg_match('/^[A-Z0-9]{6,12}$/', $code)) return null;
-    return row1('SELECT * FROM games WHERE code = ?', [$code]);
+    return row1('SELECT * FROM games WHERE code = ? AND deleted = 0', [$code]);
 }
 function game_code(): string
 {
@@ -540,6 +544,9 @@ function game_card(array $g, int $uid): array
         'role' => $role, 'outcome' => $g['outcome'], 'kind' => (string) ($g['kind'] ?? 'live'),
         // 2.3.0 : l'organisateur démarre lui-même un défi Live quand les joueurs sont prêts (date facultative).
         'can_start' => $role === 'host' && ($g['kind'] ?? 'live') === 'live' && in_array($g['status'], ['SCHEDULED', 'LOBBY'], true),
+        // 2.5.1 : l'organisateur supprime pour tous ; un joueur retire un défi terminé de son historique.
+        'can_delete' => $role === 'host',
+        'can_hide' => $role !== 'none' && in_array($g['status'], ['FINISHED', 'CANCELLED'], true),
     ];
 }
 
@@ -999,7 +1006,7 @@ function play_route(string $action, bool $isPost, array $b): void
             if ($id !== $uid && (!(int) $p['social_ok'] || !val('SELECT 1 FROM users WHERE id = ?', [$id]))) fail('not_found', 404);
             ok(['user' => person($id) + ['bio' => $p['bio'],
                 'followers' => followers_count($id), 'following' => (int) val('SELECT COUNT(*) FROM follows WHERE uid = ?', [$id]),
-                'hosted' => (int) val("SELECT COUNT(*) FROM games WHERE host = ? AND status = 'FINISHED'", [$id]),
+                'hosted' => (int) val("SELECT COUNT(*) FROM games WHERE host = ? AND status = 'FINISHED' AND deleted = 0", [$id]),
                 'i_follow' => (bool) val('SELECT 1 FROM follows WHERE uid = ? AND target = ?', [$uid, $id]),
                 'blocked' => (bool) val('SELECT 1 FROM blocks WHERE uid = ? AND target = ?', [$uid, $id]),
                 'self' => $id === $uid]]);
@@ -1063,7 +1070,7 @@ function play_route(string $action, bool $isPost, array $b): void
             $u = require_user();
             $uid = (int) $u['id'];
             $mine = [];
-            foreach (rows('SELECT c.* FROM circles c JOIN circle_members m ON m.circle_id = c.id WHERE m.uid = ? ORDER BY c.status, m.joined DESC LIMIT 100', [$uid]) as $c) {
+            foreach (rows('SELECT c.* FROM circles c JOIN circle_members m ON m.circle_id = c.id WHERE m.uid = ? AND c.deleted = 0 ORDER BY c.status, m.joined DESC LIMIT 100', [$uid]) as $c) {
                 $mine[] = circle_card($c, $uid);
             }
             $verified = followers_count($uid, true);
@@ -1130,7 +1137,7 @@ function play_route(string $action, bool $isPost, array $b): void
             $uid = (int) $u['id'];
             rate('circle_join.' . $uid, 30, 3600);
             $code = strtoupper(trim((string) ($b['code'] ?? '')));
-            $c = preg_match('/^[A-Z0-9]{6,16}$/', $code) ? row1("SELECT * FROM circles WHERE invite = ? AND kind = 'personal'", [$code]) : null;
+            $c = preg_match('/^[A-Z0-9]{6,16}$/', $code) ? row1("SELECT * FROM circles WHERE invite = ? AND kind = 'personal' AND deleted = 0", [$code]) : null;
             if (!$c) fail('not_found', 404);
             if ($c['status'] !== 'active') fail('archived', 409);
             if ($c['owner'] !== null && blocked_between($uid, (int) $c['owner'])) fail('blocked', 403);
@@ -1146,6 +1153,21 @@ function play_route(string $action, bool $isPost, array $b): void
             if ((int) $c['owner'] === $uid && $c['kind'] === 'personal') fail('owner', 409);
             run('DELETE FROM circle_members WHERE circle_id = ? AND uid = ?', [$id, $uid]);
             ok(['left' => true]);
+        }
+
+        // 2.5.1 — supprimer un cercle personnel pour tous (propriétaire seulement ; les membres le quittent par
+        // circle_leave). Suppression douce : le cercle, ses messages et ses notes vocales restent en base mais
+        // ne sont plus servis à personne (circle_row) ; ses défis encore ouverts sont annulés d'abord.
+        case 'circle_delete': {
+            $u = require_user();
+            $uid = (int) $u['id'];
+            $c = circle_for_member($id, $uid);
+            if ($c['kind'] !== 'personal' || (int) $c['owner'] !== $uid) fail('forbidden', 403);
+            foreach (rows("SELECT * FROM games WHERE circle_id = ? AND deleted = 0 AND status NOT IN ('FINISHED','CANCELLED','DRAFT')", [$id]) as $g) {
+                game_set($g, 'CANCELLED', now_ms(), 0, ['outcome' => 'host']);
+            }
+            run("UPDATE circles SET status = 'archived', archived = ?, deleted = ? WHERE id = ? AND deleted = 0", [time(), time(), $id]);
+            ok(['deleted' => true]);
         }
 
         case 'circle_send': {
@@ -1277,14 +1299,16 @@ function play_route(string $action, bool $isPost, array $b): void
                 return $out;
             };
             $live = "'SCHEDULED','LOBBY','QUESTION_READING','ANSWERING','ANSWER_REVEAL','INTERMISSION','TIE_BREAKER','QUICK'";
+            // 2.5.1 : jamais un défi supprimé (deleted) ; « Terminés » sans ceux que j'ai retirés de mon historique.
+            $hidden = "g.id NOT IN (SELECT ref FROM user_hidden WHERE uid = $uid AND kind = 'game')";
             ok([
                 'now' => now_ms(),
-                'hosting' => $cards(rows("SELECT * FROM games WHERE host = ? AND status IN ('DRAFT',$live) ORDER BY (status = 'DRAFT'), starts_at LIMIT 20", [$uid])),
-                'joined' => $cards(rows("SELECT g.* FROM games g JOIN game_players p ON p.game_id = g.id WHERE p.uid = ? AND g.status IN ($live) ORDER BY g.starts_at LIMIT 20", [$uid])),
-                'discover' => $cards(rows("SELECT * FROM games WHERE status IN ($live) AND host != ? AND (visibility = 'public' OR circle_id IN ($cin))
+                'hosting' => $cards(rows("SELECT * FROM games WHERE host = ? AND deleted = 0 AND status IN ('DRAFT',$live) ORDER BY (status = 'DRAFT'), starts_at LIMIT 20", [$uid])),
+                'joined' => $cards(rows("SELECT g.* FROM games g JOIN game_players p ON p.game_id = g.id WHERE p.uid = ? AND g.deleted = 0 AND g.status IN ($live) ORDER BY g.starts_at LIMIT 20", [$uid])),
+                'discover' => $cards(rows("SELECT * FROM games WHERE status IN ($live) AND deleted = 0 AND host != ? AND (visibility = 'public' OR circle_id IN ($cin))
                     AND id NOT IN (SELECT game_id FROM game_players WHERE uid = ?) ORDER BY starts_at LIMIT 20", [$uid, $uid])),
                 'past' => $cards(rows("SELECT g.* FROM games g LEFT JOIN game_players p ON p.game_id = g.id AND p.uid = ? WHERE g.status = 'FINISHED'
-                    AND (g.host = ? OR p.uid IS NOT NULL) ORDER BY g.phase_end DESC LIMIT 10", [$uid, $uid])),
+                    AND g.deleted = 0 AND $hidden AND (g.host = ? OR p.uid IS NOT NULL) ORDER BY g.phase_end DESC LIMIT 10", [$uid, $uid])),
             ]);
         }
 
@@ -1318,7 +1342,7 @@ function play_route(string $action, bool $isPost, array $b): void
                 if ($g['status'] !== 'DRAFT') fail('locked', 409);
                 run('UPDATE games SET draft = ?, title = ?, updated = ? WHERE id = ?', [$json, $d['title'], time(), $id]);
             } else {
-                if ((int) val("SELECT COUNT(*) FROM games WHERE host = ? AND status = 'DRAFT'", [$uid]) >= 10) fail('limit', 403);
+                if ((int) val("SELECT COUNT(*) FROM games WHERE host = ? AND status = 'DRAFT' AND deleted = 0", [$uid]) >= 10) fail('limit', 403);
                 run('INSERT INTO games (code, host, title, lang, draft, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?)',
                     [game_code(), $uid, $d['title'], $d['lang'], $json, time(), time()]);
                 $id = (int) db()->lastInsertId();
@@ -1544,6 +1568,28 @@ function play_route(string $action, bool $isPost, array $b): void
             if (in_array($g['status'], ['FINISHED', 'CANCELLED', 'DRAFT'], true)) fail('locked', 409);
             game_set($g, 'CANCELLED', now_ms(), 0, ['outcome' => 'host']);
             ok(['game' => game_card(game_row($id), (int) $u['id'])]);
+        }
+
+        // 2.5.1 — supprimer un défi pour tous (organisateur seulement, quel que soit son état). Un défi encore
+        // ouvert est d'abord annulé comme par play_cancel (joueurs prévenus) ; puis suppression douce.
+        case 'play_delete': {
+            $u = require_user();
+            $g = own_game($id, (int) $u['id']);
+            if (!in_array($g['status'], ['FINISHED', 'CANCELLED', 'DRAFT'], true)) game_set($g, 'CANCELLED', now_ms(), 0, ['outcome' => 'host']);
+            run('UPDATE games SET deleted = ? WHERE id = ? AND deleted = 0', [time(), $id]);
+            ok(['deleted' => true]);
+        }
+
+        // 2.5.1 — retirer un défi terminé (ou annulé) de MON historique seulement ; les autres le voient encore.
+        // Un défi en cours se quitte d'abord (play_leave) : pas de masquage silencieux d'une partie active.
+        case 'play_hide_game': {
+            $u = require_user();
+            $uid = (int) $u['id'];
+            $g = game_row($id);
+            if (!$g || ((int) $g['host'] !== $uid && !game_player($id, $uid))) fail('not_found', 404);
+            if (!in_array($g['status'], ['FINISHED', 'CANCELLED'], true)) fail('active', 409);
+            run("INSERT OR IGNORE INTO user_hidden (uid, kind, ref, at) VALUES (?, 'game', ?, ?)", [$uid, $id, time()]);
+            ok(['hidden' => true]);
         }
 
         case 'play_join': {

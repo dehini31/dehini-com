@@ -216,6 +216,14 @@ const LONG_AR = 'رحلتنا الأولى معاً إلى الجبال كانت
     check(await hp.evaluate(() => document.documentElement.lang) === 'en', 'hub : changement de langue');
     await shot(hp, '09-accueil-en');
 
+    // 2.5.1 : l'hôte supprime le parcours terminé pour les deux, après confirmation ; il quitte la liste.
+    const del = hp.locator('#mine .row', { hasText: 'Zoé' }).getByRole('button', { name: /^Delete/ });
+    check(await del.count() === 1, 'hub : bouton « Delete » (hôte) avec un nom accessible');
+    hp.once('dialog', d => d.accept());
+    await del.click();
+    await hp.waitForFunction(() => !/Zoé/.test((document.getElementById('mine') || {}).innerText || ''), null, { timeout: 10000 })
+      .then(() => check(true, ''), () => check(false, 'hub : parcours supprimé retiré de la liste'));
+
     check(errors.length === 0, 'aucune erreur JavaScript (' + errors.join(' | ') + ')');
   } catch (e) {
     check(false, 'parcours interrompu : ' + (e && e.message ? e.message.split('\n')[0] : e));

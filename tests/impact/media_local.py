@@ -82,7 +82,7 @@ def main():
                 db=sqlite3.connect(dbpath)
                 db.execute("PRAGMA foreign_keys=ON")
                 db.execute("PRAGMA busy_timeout=5000")
-                check(db.execute("PRAGMA user_version").fetchone()[0]==17,"fresh migration v17")
+                check(db.execute("PRAGMA user_version").fetchone()[0]==18,"fresh migration v18")
                 a,b,c,no,guest=[account(db),account(db),account(db),account(db,False),account(db,True,True)]
                 check(req("me",who=a)[1]["user"]["profile_photo"] and req("me",who=a)[1]["user"]["voice_notes"],"media capabilities advertised")
                 check(not req("me",who=guest)[1]["user"]["voice_notes"],"guest capabilities disabled")

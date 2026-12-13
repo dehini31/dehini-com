@@ -117,6 +117,9 @@ function duo_route(string $action, bool $isPost, array $b): void
         case 'duo_answer':       duo_answer($pdo, $uid, $b); break;
         case 'duo_skip':         duo_skip($pdo, $uid, $b); break;
         case 'duo_cancel':       duo_cancel($pdo, $uid, $b); break;
+        // 2.5.1 — supprimer pour tous (hôte) / retirer de mon historique (participant)
+        case 'duo_delete':       duo_delete($pdo, $uid, $b); break;
+        case 'duo_hide':         duo_hide($pdo, $uid, $b); break;
         // 2.4.0 — parcours synchronisé (flow 1)
         case 'duo_ready':        duo_ready_action($pdo, $uid, $b); break;
         case 'duo_react':        duo_react($pdo, $uid, $b); break;
@@ -141,8 +144,9 @@ function duo_code(): string
 function duo_find(PDO $pdo, $idOrCode): array
 {
     $s = is_numeric($idOrCode)
-        ? $pdo->prepare('SELECT * FROM duo_sessions WHERE id = ?')
-        : $pdo->prepare('SELECT * FROM duo_sessions WHERE code = ?');
+        // 2.5.1 : une session supprimée par son hôte (deleted) n'existe plus pour personne (notes vocales comprises).
+        ? $pdo->prepare('SELECT * FROM duo_sessions WHERE id = ? AND deleted = 0')
+        : $pdo->prepare('SELECT * FROM duo_sessions WHERE code = ? AND deleted = 0');
     $s->execute([$idOrCode]);
     $row = $s->fetch();
     if (!$row) fail('not_found', 404);
@@ -291,7 +295,8 @@ function duo_my(PDO $pdo, int $uid): void
 {
     $s = $pdo->prepare('
         SELECT s.id FROM duo_sessions s JOIN duo_participants p ON p.session_id = s.id
-        WHERE p.uid = ? AND s.status NOT IN (\'canceled\', \'declined\', \'expired\')
+        WHERE p.uid = ? AND s.status NOT IN (\'canceled\', \'declined\', \'expired\') AND s.deleted = 0
+          AND s.id NOT IN (SELECT ref FROM user_hidden WHERE uid = p.uid AND kind = \'duo\')
         ORDER BY s.updated DESC LIMIT 50
     ');
     $s->execute([$uid]);
@@ -697,6 +702,9 @@ function duo_session_public(PDO $pdo, int $sessionId, int $uid): array
         'shared_progress' => $shared,
         'partner_name' => $partnerUid > 0 && !$blocked ? duo_user_name($pdo, $partnerUid) : null,
         'updated' => (int) $session['updated'],
+        // 2.5.1 : l'hôte supprime pour les deux ; chacun retire une session close de son propre historique.
+        'can_delete' => (int) $session['host_uid'] === $uid,
+        'can_hide' => !in_array($status, ['draft', 'invited', 'in_progress'], true),
     ];
 }
 
@@ -860,6 +868,15 @@ function duo_cancel(PDO $pdo, int $uid, array $b): void
     // sans ce garde-fou, annuler une partie déjà complétée bloquait un ourimpact_propose ultérieur et
     // envoyait une fausse notification « session annulée » après coup (§ 8, « aucune fausse notification »).
     if (!in_array($session['status'], ['draft', 'invited', 'in_progress'], true)) fail('invalid', 400);
+    duo_cancel_session($pdo, $session, $role, $uid);
+    ok();
+}
+
+/** Annule une session encore ouverte (corps de duo_cancel, réutilisé par duo_delete) : statut, frappe,
+ * invitations révoquées, partenaire prévenu une fois. */
+function duo_cancel_session(PDO $pdo, array $session, string $role, int $uid): void
+{
+    $sessionId = (int) $session['id'];
     $partnerUid = duo_partner_uid($pdo, $sessionId, $role);
     $pdo->prepare("UPDATE duo_sessions SET status = 'canceled', ended_at = ?, updated = ? WHERE id = ?")->execute([time(), time(), $sessionId]);
     $pdo->prepare('UPDATE duo_participants SET typing_ord = 0, typing_until = 0 WHERE session_id = ?')->execute([$sessionId]);
@@ -873,7 +890,34 @@ function duo_cancel(PDO $pdo, int $uid, array $b): void
         $s->execute([$uid]);
         notify($pdo, $partnerUid, 'duo.session_canceled', ['actor' => (string) $s->fetchColumn(), 'mode' => $session['mode'], 'session_id' => $sessionId], 'session:' . $sessionId . ':canceled', $uid);
     }
-    ok();
+}
+
+/**
+ * 2.5.1 — supprimer une session pour les deux : hôte seulement, quel que soit son état. Encore ouverte, elle
+ * est d'abord annulée comme par duo_cancel (invitations révoquées, partenaire prévenu). Suppression douce :
+ * réponses, réactions et notes vocales restent en base mais ne sont plus servies (duo_find).
+ */
+function duo_delete(PDO $pdo, int $uid, array $b): void
+{
+    $session = duo_find($pdo, $b['session'] ?? 0);
+    $sessionId = (int) $session['id'];
+    $role = duo_require_participant($pdo, $sessionId, $uid);
+    if ((int) $session['host_uid'] !== $uid) fail('forbidden', 403);
+    if (in_array($session['status'], ['draft', 'invited', 'in_progress'], true)) duo_cancel_session($pdo, $session, $role, $uid);
+    $pdo->prepare('UPDATE duo_sessions SET deleted = ?, updated = ? WHERE id = ? AND deleted = 0')->execute([time(), time(), $sessionId]);
+    ok(['deleted' => true]);
+}
+
+/** 2.5.1 — retirer une session terminée de MON historique seulement (le partenaire la garde). Une session
+ * encore ouverte s'annule d'abord (duo_cancel) : refus « active » pour ne rien masquer d'un parcours en cours. */
+function duo_hide(PDO $pdo, int $uid, array $b): void
+{
+    $session = duo_find($pdo, $b['session'] ?? 0);
+    $sessionId = (int) $session['id'];
+    duo_require_participant($pdo, $sessionId, $uid);
+    if (in_array($session['status'], ['draft', 'invited', 'in_progress'], true)) fail('active', 409);
+    $pdo->prepare("INSERT OR IGNORE INTO user_hidden (uid, kind, ref, at) VALUES (?, 'duo', ?, ?)")->execute([$uid, $sessionId, time()]);
+    ok(['hidden' => true]);
 }
 
 /* ------------------------------------------------------- 2.4.0 : parcours synchronisé (flow 1) */

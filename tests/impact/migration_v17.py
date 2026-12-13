@@ -1,11 +1,14 @@
 """Verify v16 -> v17 and code rollback using disposable synthetic fixtures, not production.
 Run: python tests/impact/migration_v17.py path/to/php.exe
+2.5.1 : le code courant migre désormais jusqu'à LATEST (v18, colonnes `deleted` + table `user_hidden`) ;
+les lignes existantes sont comparées sur les colonnes d'avant la migration. Voir aussi migration_v18.py.
 """
 import contextlib, hashlib, io, json, shutil, socket, sqlite3, subprocess, sys, tarfile, tempfile, time, urllib.request
 from pathlib import Path
 from media_local import args, account, repo
 
 OLD = "7946bf12b364bc377bc46e3d59d3a495da1d4d33"
+LATEST = 18
 checks = 0
 
 def check(condition, message):
@@ -14,12 +17,21 @@ def check(condition, message):
     checks += 1
     print("ok - " + message, flush=True)
 
-def snapshot(path, tables=None):
+def q(name): return '"' + name.replace('"','""') + '"'
+
+def columns(path):
+    """Colonnes de chaque table : pour comparer les lignes sur le schéma d'avant une migration additive."""
+    with contextlib.closing(sqlite3.connect(path)) as db:
+        names = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
+        return {n: [c[1] for c in db.execute("PRAGMA table_info(" + q(n) + ")")] for n in names}
+
+def snapshot(path, tables=None, cols=None):
     with contextlib.closing(sqlite3.connect(path)) as db:
         names = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
         out = {}
         for name in (tables if tables is not None else names):
-            rows = db.execute('SELECT * FROM "' + name.replace('"','""') + '"').fetchall()
+            sel = ",".join(q(c) for c in cols[name]) if cols and name in cols else "*"
+            rows = db.execute("SELECT " + sel + " FROM " + q(name)).fetchall()
             out[name] = sorted(repr(row) for row in rows)
         return out
 
@@ -73,16 +85,16 @@ def main():
             cid=conn.execute("INSERT INTO circles(kind,owner,name,voice,chat,created,invite) VALUES('personal',?,'Migration fixture',1,1,?,?)",(a["id"],int(time.time()),"MIGR"+hashlib.sha1(str(time.time()).encode()).hexdigest()[:6])).lastrowid
             conn.executemany("INSERT INTO circle_members(circle_id,uid,role,joined) VALUES(?,?,?,?)",[(cid,a["id"],"owner",int(time.time())),(cid,b["id"],"member",int(time.time()))])
             conn.commit()
-        before=snapshot(db)
+        before=snapshot(db);oldcols=columns(db)
         subprocess.run(args+[str(repo/"tools/impact/sauvegarde.php"),str(db),str(bk)],check=True,timeout=30)
         backups=list(bk.glob("*.sqlite"))
         check(len(backups)==1 and version(backups[0])==16,"coherent v16 backup created")
         check(snapshot(backups[0])==before,"backup preserves every existing table")
-        check(init(new)==17,"v16 upgraded to v17")
-        check(snapshot(db,list(before))==before,"all existing rows preserved by migration")
-        check(set(snapshot(db))-set(before)=={"profile_photos","voice_notes"},"only two new tables")
-        check(init(new)==17 and snapshot(db,list(before))==before,"migration is idempotent")
-        check(init(old)==17 and snapshot(db,list(before))==before,"old code can open v17 without downgrade")
+        check(init(new)==LATEST,f"v16 upgraded to v{LATEST}")
+        check(snapshot(db,list(before),oldcols)==before,"all existing rows preserved by migration")
+        check(set(snapshot(db))-set(before)=={"profile_photos","voice_notes","user_hidden"},"only the new media and hiding tables")
+        check(init(new)==LATEST and snapshot(db,list(before),oldcols)==before,"migration is idempotent")
+        check(init(old)==LATEST and snapshot(db,list(before),oldcols)==before,f"old code can open v{LATEST} without downgrade")
         with server(old,port,t/"old.log") as api:
             req=urllib.request.Request(api+"?action=me",headers={"X-Impact-App":"1","X-Impact-Token":a["token"]})
             with urllib.request.urlopen(req,timeout=15) as res:
@@ -97,7 +109,7 @@ def main():
         # Reuse the original legacy API suites against a fresh v17 database.
         reg=t/"regression";reg.mkdir();regdb=reg/"impact.sqlite"
         config(new,regdb,port)
-        check(init(new)==17,"legacy regression fixture v17")
+        check(init(new)==LATEST,f"legacy regression fixture v{LATEST}")
         # Only suites without Unix-only secondary server/parallel worker dependencies.
         with server(new,port,t/"regression.log") as api:
             for f,extra in [("play.php",[]),("google.php",[]),("v230.php",[str(t)])]:
