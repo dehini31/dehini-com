@@ -70,6 +70,12 @@ status changes; keep the history of finished items short.
   Tests green (see `HANDOFF.md`); not merged, not deployed, nothing signed or published. Owner: deploy the server
   first per `docs/impact-2.4.0-deploiement.md`, then the signed AAB.
 
+- **Impact Challenge 2.5.1** (2026-12-13, decision I14): branch `claude/impact-2-5-1` from `main` `6e33a23` (2.5.0,
+  PR #110). **Server P0 done**: soft deletion / hiding of circles, games and Between Us journeys (schema v18), web
+  buttons in `go.php`, tests green; not merged, not deployed. Voice: production media flag off (owner action).
+  **Android 2.5.1 blocked**: the 2.5.0 source is not on GitHub (owner must push it). P1 conversation and P2
+  notifications not started. Handover: `docs/DEVELOPMENT_HANDOVER.md`.
+
 ## Pending — owner actions (outside the code)
 
 - [ ] **Studioma billing (PayPal, replaces Paddle — decision S41, 2026-11-23)** — code on branch

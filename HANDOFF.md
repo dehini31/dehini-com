@@ -4,6 +4,27 @@ Short shared state for Claude Code and Codex (`AGENTS.md` § 6): current state, 
 under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log, incl. this file as it stood before the
 2.3.0 checkpoint). No secrets; mark anything not verified *(unverified)*.
 
+## Current state — 2026-12-13 (Claude Code, Impact Challenge 2.5.1)
+
+- **Branch `claude/impact-2-5-1`** from `origin/main` `6e33a23` (2.5.0 merged, PR #110). Rollback reference: `6e33a23`
+  + SQLite backup before merge. Committed and pushed; **not merged, not deployed**. Impact map:
+  `docs/DEVELOPMENT_HANDOVER.md`; deploy: `docs/impact-2.5.1-deploiement.md`; decision I14.
+- **Done (server P0)**: soft deletion, owner-only for everyone (`circle_delete`, `play_delete`, `duo_delete`), members
+  hide closed items (`play_hide_game`, `duo_hide`), schema **v18** additive, `can_delete`/`can_hide` in cards, web
+  buttons in `go.php`.
+- **Voice root cause (verified read-only)**: production `IMPACT_MEDIA_ENABLED` is off (`media_voice_list` +
+  `X-Impact-Media: 1` → 404), so `voice_notes: false` and the mic is hidden by design. The owner enables it in the
+  private config. No code forces it.
+- **Tests 2026-12-13 (all green)**: `tests/impact/run.sh` exit 0 (play 151, library 41, duo 88, duo_sync 114,
+  ourimpact 55, notify 60, group_pack 36, web.js 51, **delete 60**, google 31, password 17, v230 69, admin cookie).
+  `migration.sh` OK, `migration_v16.sh` OK, `migration_v17.py` OK (+ legacy play/google/v230), **`migration_v18.py`
+  OK** (v17→v18, 2.5.0 code on v18, restore), `media_local.py` 53 + 17. The Python tests ran through a Linux
+  wrapper around `php` (drops `-n` / `extension=`), kept in the scratchpad only.
+- **Blocked**: Android 2.5.1 (versionCode 11). The 2.5.0 source (`codex/impact-2-5-0-sound`) exists only on the
+  owner's PC; GitHub `main` is 2.4.0. The PC folder and the phone (ADB) are not reachable from this cloud session.
+- **Next**: the owner pushes the Android branch. Then add Android P0 (delete / leave / hide menus, insets, keyboard,
+  RTL, versionCode 11, `adb install -r`), then P1 conversation, then P2 (no native push provider exists).
+
 ## Current state - 2026-12-13 (ChatGPT, Impact Challenge 2.5.0)
 
 - Feature branch codex/impact-2-5-0-sound from main 7946bf1; Android companion branch same name. Owner requested server update; prepare PR for owner merge only, backup first. Production unchanged.

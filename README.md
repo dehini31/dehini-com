@@ -819,6 +819,23 @@ Contrat d'API commun : `docs/impact-2.4.0-contrat.md`. Migration **v16** additiv
 l'application), vérifications, suspension et retour arrière : `docs/impact-2.4.0-deploiement.md`. Tests :
 `tests/impact/run.sh` (suite `duo_sync` en plus) et `tests/impact/migration_v16.sh`.
 
+### 18. Impact Challenge 2.5.1 (suppression et masquage)
+
+- **Supprimer pour tous**, réservé au propriétaire : cercle personnel (`circle_delete`), défi (`play_delete`), parcours
+  Between Us (`duo_delete`, hôte). Ce qui est encore ouvert est d'abord annulé comme avant (joueurs et partenaire
+  prévenus, invitations révoquées).
+- **Retirer de mon historique**, pour un membre : défi terminé (`play_hide_game`), parcours clos (`duo_hide`). Un élément
+  en cours se quitte d'abord (`circle_leave`, `play_leave`, `duo_cancel`).
+- **Suppression douce** (migration **v18** additive : colonnes `deleted` et table `user_hidden`) : rien n'est effacé,
+  mais plus rien n'est servi, ni les listes, ni les liens directs, ni les messages, ni les notes vocales (404). Les
+  droits sont vérifiés sur le serveur ; les cartes portent `can_delete` et `can_hide`. Sur le web, `go.php` propose
+  « Supprimer » ou « Retirer » avec confirmation.
+- Pas de micro en 2.5.0 : les médias sont désactivés en production (`IMPACT_MEDIA_ENABLED`), donc `voice_notes: false`.
+  Le propriétaire les active dans `config.php` (voir le guide).
+
+Déploiement, vérifications et retour arrière : `docs/impact-2.5.1-deploiement.md`. Reprise du développement :
+`docs/DEVELOPMENT_HANDOVER.md`. Tests : suite `delete.php` dans `tests/impact/run.sh`, `tests/impact/migration_v18.py`.
+
 ## Stats Meta KPIs (`/metakpis/`)
 
 Extension Chrome pour Meta Ads Manager + son site, en français et en anglais.
