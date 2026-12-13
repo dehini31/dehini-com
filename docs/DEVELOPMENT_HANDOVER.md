@@ -74,8 +74,13 @@ retry; RTL bubbles). Images in the conversation are **not** done.
   routes already pad for the navigation bar; tab screens get `barPadding` from `ImpactRoot`.
 - Strings: `tools/i18n/strings_251.py` (ar/fr/en), generated with `python3 tools/i18n/strings.py`.
 - Untouched: music catalogue, sound effects, media (photos, voice), DYKM, live and quick challenges.
-- Install for testing (keeps data; the debug build has its own `-debug` id, the store app stays):
-  `adb install -r app-debug.apk`. Never `adb uninstall` the production app.
+- Install for testing (the debug build is `com.dehini.defiimpact.debug`, installed next to the store app):
+  `adb install -r app-debug.apk`. Never `adb uninstall` the production app. The normal debug APK talks to
+  dehini.com, where the 2.5.0 server hides the new menus and the conversation; to try them before deploying, build
+  with `-PimpactLocalApi=http://127.0.0.1:8131/impact/` (debug only, loopback only) and run a throw-away local server
+  with `adb reverse tcp:8131 tcp:8131` (Android `docs/RELEASE_2.5.1.md` § 5b).
+- Tests 2026-12-13: 131 unit / E2E / screenshot tests, 0 failures (2 skipped by design); `lintRelease` no new
+  warning. Commit `f9b74bb`.
 
 ## 5. Tests (fake hosting only; never production)
 

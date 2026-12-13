@@ -13,7 +13,7 @@ under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log, incl.
   (`play_hide_game`, `duo_hide`); Between Us conversation separate from the reveal (`duo_msgs`, `duo_msg_send`,
   `duo_msg_delete`; voice gate no longer tied to the reveal); schema **v18** additive; web buttons + conversation
   card in `go.php`.
-- **Android branch `claude/impact-2-5-1`** (repo `impact-challenge-android`) from `d852ef5` (= `codex/impact-2-5-0-sound`,
+- **Android branch `claude/impact-2-5-1`** at `f9b74bb`, pushed, no PR (repo `impact-challenge-android`) from `d852ef5` (= `codex/impact-2-5-0-sound`,
   2.5.0 / 10): delete / hide menus (circle, challenge live + quick, journey), Between Us system-bar overlap fixed,
   conversation card (`DuoChat.kt`), strings `tools/i18n/strings_251.py`, **2.5.1 / versionCode 11**. Debug APK built,
   nothing signed or published. The owner's PC branch `codex/impact-2-6-0-experience` (uncommitted 2.6.0 work) was
@@ -23,8 +23,10 @@ under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log, incl.
 - **Tests 2026-12-13 (all green)**: `tests/impact/run.sh` exit 0 (play 151, library 41, duo 88, duo_sync 114,
   ourimpact 56, notify 60, group_pack 36, web.js 53, delete 73, google 31, password 17, v230 69, admin cookie);
   `migration.sh`, `migration_v16.sh`, `migration_v17.py`, `migration_v18.py`, `media_local.py` OK. Android against a
-  local copy of this branch: `*E2E*` 24 passed / 1 skipped by design (incl. new `DeleteChatE2ETest`), full
-  `testDebugUnitTest`, `lintRelease`, `assembleDebug` (see the Android `HANDOFF.md` for the final result).
+  local copy of this branch: full `testDebugUnitTest` 131 tests, 0 failures, 2 skipped by design (incl. new
+  `DeleteChatE2ETest`, screenshot `12_conversation` fr/ar/en); `lintRelease` 0 errors, no new warning; debug APKs
+  (production API, and a `-PimpactLocalApi` variant for a local server via `adb reverse`): sizes and SHA-256 in the
+  Android `docs/RELEASE_2.5.1.md` § 4. **No real-device test** (no ADB from the cloud session).
   The Python tests ran through a Linux wrapper around `php` kept in the scratchpad only.
 - **Next (owner)**: install the debug APK (`adb install -r`), validate; review PR #111; backup, merge, enable media;
   sign and publish 2.5.1 / 11. Not done: images in the conversation, native push (no provider; needs approval).
