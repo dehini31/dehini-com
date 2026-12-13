@@ -195,17 +195,42 @@ check(req($T, 'duo_delete', ['session' => $s1], [], $API2)['code'] === 403 && re
 $r = req($M, 'duo_hide', ['session' => $s1], [], $API2);
 check($r['code'] === 409 && ($r['error'] ?? '') === 'active', 'DEL-D2 masquer un parcours en cours : 409 active');
 
+/* ------------------------------------------- conversation 2.5.1 (séparée de la révélation, décision I15) */
+
+function nonce(): string { return bin2hex(random_bytes(16)); }
+$n1 = nonce();
+$r = req($O, 'duo_msg_send', ['session' => $s1, 'body' => 'Coucou, prêt·e ?', 'nonce' => $n1], [], $API2);
+check(($r['msg']['mine'] ?? null) === true && ($r['msg']['body'] ?? '') === 'Coucou, prêt·e ?', 'CHAT-1 message envoyé AVANT toute réponse');
+$again = req($O, 'duo_msg_send', ['session' => $s1, 'body' => 'Coucou, prêt·e ?', 'nonce' => $n1], [], $API2);
+check(($again['msg']['id'] ?? 0) === ($r['msg']['id'] ?? -1) && n('SELECT COUNT(*) FROM duo_msgs WHERE session_id = ?', [$s1]) === 1, 'CHAT-2 renvoi (même nonce) : idempotent, pas de doublon');
+req($O, 'duo_msg_send', ['session' => $s1, 'body' => 'Deuxième message', 'nonce' => nonce()], [], $API2);
+check((item($M, $s1)['unread'] ?? 0) === 2 && (item($M, $s1)['chat'] ?? null) === true, 'CHAT-3 non-lus du partenaire : 2 ; conversation ouverte');
+$r = req($M, 'duo_msgs', null, ['session' => $s1, 'read' => 1], $API2);
+check(count($r['items'] ?? []) === 2 && ($r['items'][0]['mine'] ?? true) === false && ($r['voice'] ?? null) === true, 'CHAT-4 le partenaire lit la conversation (voix proposée : médias actifs, deux comptes)');
+check((item($M, $s1)['unread'] ?? -1) === 0, 'CHAT-4 lu : plus de non-lus');
+check(n("SELECT COUNT(*) FROM notifications WHERE uid = ? AND kind = 'duo.message_received'", [$M['id']]) === 1, 'CHAT-5 une seule notification pour plusieurs messages (par heure), sans le contenu');
+check(!str_contains((string) $db->query("SELECT ref FROM notifications WHERE kind = 'duo.message_received'")->fetchColumn(), 'Coucou'), 'CHAT-5 la notification ne contient pas le message');
+check(req($T, 'duo_msgs', null, ['session' => $s1], $API2)['code'] === 403 && req($T, 'duo_msg_send', ['session' => $s1, 'body' => 'x', 'nonce' => nonce()], [], $API2)['code'] === 403, 'CHAT-6 un tiers ne lit ni n\'écrit');
+$r = req($M, 'duo_msg_send', ['session' => $s1, 'body' => str_repeat('a', 1001), 'nonce' => nonce()], [], $API2);
+check($r['code'] === 400 && isset($r['fields']['body']), 'CHAT-7 message trop long refusé');
+check(req($M, 'media_voice_list', null, ['scope' => 'duo', 'id' => $s1], $API2)['can_send'] ?? false, 'CHAT-8 voix ouverte avant la révélation (rang 1, aucune réponse)');
+$st = req($M, 'duo_state', null, ['session' => $s1, 'lang' => 'fr'], $API2);
+check(($st['journey']['ord'] ?? 0) === 1 && ($st['journey']['phase'] ?? '') === 'answer' && !str_contains($st['raw'] ?? '', 'Coucou'), 'CHAT-9 la conversation ne change ni le rang ni la phase, et n\'apparaît pas dans l\'état du parcours');
+$mid = (int) ($again['msg']['id'] ?? 0);
+check(req($M, 'duo_msg_delete', ['session' => $s1, 'id' => $mid], [], $API2)['code'] === 404 && !empty(req($O, 'duo_msg_delete', ['session' => $s1, 'id' => $mid], [], $API2)['ok']), 'CHAT-10 chacun efface seulement ses propres messages');
+
 $s2 = journey($O, $M);
 $db->prepare("UPDATE duo_sessions SET status = 'completed', ended_at = ? WHERE id = ?")->execute([time(), $s2]);
 $db->prepare('INSERT INTO voice_notes (duo_id, uid, nonce, wav, duration_ms, created) VALUES (?, ?, ?, ?, ?, ?)')->execute([$s2, $O['id'], 'n-d2', 'RIFF', 1000, time()]);
 check((item($M, $s2)['can_hide'] ?? null) === true, 'DEL-D3 parcours terminé : le partenaire peut le retirer');
 check(req($M, 'media_voice_list', null, ['scope' => 'duo', 'id' => $s2], $API2)['code'] === 200, 'DEL-D3 notes vocales servies avant suppression');
+check(!empty(req($M, 'duo_msg_send', ['session' => $s2, 'body' => 'Merci pour ce parcours', 'nonce' => nonce()], [], $API2)['msg']), 'CHAT-11 conversation encore ouverte après la fin');
 check(!empty(req($M, 'duo_hide', ['session' => $s2], [], $API2)['ok']), 'DEL-D3 le partenaire retire le parcours de son historique');
 check(!in_array($s2, ids(mine($M)), true) && in_array($s2, ids(mine($O)), true), 'DEL-D3 absent chez lui seulement ; l\'hôte le garde');
 
 check(!empty(req($O, 'duo_delete', ['session' => $s1], [], $API2)['ok']), 'DEL-D4 l\'hôte supprime un parcours en cours');
 check(!in_array($s1, ids(mine($O)), true) && !in_array($s1, ids(mine($M)), true), 'DEL-D4 absent des deux listes (aucune réapparition)');
-check(req($M, 'duo_state', null, ['session' => $s1, 'lang' => 'fr'], $API2)['code'] === 404, 'DEL-D4 lien direct (duo_state) : 404');
+check(req($M, 'duo_state', null, ['session' => $s1, 'lang' => 'fr'], $API2)['code'] === 404 && req($M, 'duo_msgs', null, ['session' => $s1], $API2)['code'] === 404, 'DEL-D4 lien direct (duo_state) et conversation : 404');
 check(n("SELECT COUNT(*) FROM duo_invites WHERE session_id = ? AND status = 'pending'", [$s1]) === 0, 'DEL-D4 aucune invitation encore valable');
 check(n("SELECT COUNT(*) FROM notifications WHERE uid = ? AND kind = 'duo.session_canceled'", [$M['id']]) === 1, 'DEL-D4 le partenaire est prévenu une fois (annulation)');
 check(!empty(req($O, 'duo_delete', ['session' => $s2], [], $API2)['ok']) && !in_array($s2, ids(mine($O)), true), 'DEL-D5 l\'hôte supprime un parcours terminé');

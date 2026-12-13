@@ -35,6 +35,7 @@ const NOTIFY_EVENTS = [
     'duo.session_reminder'      => ['fr' => '« {mode} » vous attend toujours.', 'ar' => '"{mode}" لا تزال تنتظرك.', 'en' => '"{mode}" is still waiting for you.'],
     'duo.session_completed'     => ['fr' => 'Votre session « {mode} » est terminée.', 'ar' => 'انتهت جلستك "{mode}".', 'en' => 'Your "{mode}" session is complete.'],
     'duo.session_canceled'      => ['fr' => 'Votre session « {mode} » a été annulée.', 'ar' => 'أُلغيت جلستك "{mode}".', 'en' => 'Your "{mode}" session was canceled.'],
+    'duo.message_received'      => ['fr' => '{actor} vous a écrit dans « {mode} ».', 'ar' => 'كتب لك {actor} في "{mode}".', 'en' => '{actor} wrote to you in "{mode}".'],
     'duo.resume_available'      => ['fr' => 'Vous pouvez reprendre « {mode} ».', 'ar' => 'يمكنك استكمال "{mode}".', 'en' => 'You can resume "{mode}".'],
     'ourimpact.space_proposed'   => ['fr' => '{actor} vous propose un espace Our Impact.', 'ar' => 'يقترح {actor} عليك مساحة Our Impact.', 'en' => '{actor} proposes an Our Impact space.'],
     'ourimpact.space_accepted'   => ['fr' => '{actor} a accepté votre espace Our Impact.', 'ar' => 'وافق {actor} على مساحة Our Impact.', 'en' => '{actor} accepted your Our Impact space.'],

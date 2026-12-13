@@ -43,9 +43,9 @@ def main():
         check(len(backups) == 1 and version(backups[0]) == 17 and snapshot(backups[0]) == before, "sauvegarde v17 cohérente et complète")
         check(init(new) == 18, "nouveau code : v17 -> v18")
         check(snapshot(db, list(before), oldcols) == before, "toutes les lignes existantes conservées (colonnes d'avant)")
-        check(set(snapshot(db)) - set(before) == {"user_hidden"}, "une seule nouvelle table : user_hidden")
+        check(set(snapshot(db)) - set(before) == {"user_hidden", "duo_msgs"}, "nouvelles tables : user_hidden et duo_msgs seulement")
         cols = columns(db)
-        check(all("deleted" in cols[tb] for tb in ("circles", "games", "duo_sessions")), "colonnes deleted ajoutées (cercles, défis, parcours)")
+        check(all("deleted" in cols[tb] for tb in ("circles", "games", "duo_sessions")) and "chat_seen" in cols["duo_participants"], "colonnes deleted (cercles, défis, parcours) et chat_seen ajoutées")
         with contextlib.closing(sqlite3.connect(db)) as conn:
             check(conn.execute("SELECT deleted FROM circles WHERE id=?", (cid,)).fetchone()[0] == 0, "éléments existants visibles (deleted = 0)")
         check(init(new) == 18 and snapshot(db, list(before), oldcols) == before, "migration idempotente")

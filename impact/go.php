@@ -88,6 +88,13 @@ $sid = (int) ($_GET['s'] ?? 0);
   h2.sec { margin:24px 0 10px; }
   h3.sub { font-size:.95rem; margin:14px 0 2px; color:var(--soft); }
   .notice { background:var(--gold-pale); }
+  /* 2.5.1 : conversation du binôme */
+  .chat-list { max-height:320px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; margin:8px 0; }
+  .chat-list .msg { max-width:85%; padding:8px 10px; border-radius:10px; background:var(--sage); display:flex; flex-direction:column; gap:2px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .chat-list .msg.mine { margin-inline-start:auto; background:var(--gold-pale); }
+  .chat-list .msg .at { font-size:.75rem; }
+  .chat-row { display:flex; gap:8px; align-items:flex-end; }
+  .chat-row textarea { min-height:44px; }
   .ok-card { border-top:4px solid var(--gold); }
   .stepper { display:flex; align-items:center; justify-content:center; margin:2px 0 4px; }
   .stepper .dot { flex:none; width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:.9rem; background:var(--sage); color:var(--soft); }
@@ -153,7 +160,7 @@ $sid = (int) ($_GET['s'] ?? 0);
   // 2.4.0 : relecture toutes les 3 s pendant un parcours (premier plan seulement), présence toutes les 20 s,
   // signal « écrit… » au plus toutes les 2,5 s, considéré terminé après 8 s sans frappe (le serveur l'oublie
   // de lui-même après 12 s).
-  var SYNC_POLL_MS = 3000, HEARTBEAT_MS = 20000, TYPING_EVERY_MS = 2500, TYPING_IDLE_MS = 8000;
+  var CHAT_POLL_MS = 5000, SYNC_POLL_MS = 3000, HEARTBEAT_MS = 20000, TYPING_EVERY_MS = 2500, TYPING_IDLE_MS = 8000;
   // Our Impact est reporté après 2.2.0 : sa proposition reste codée (proposeCard) mais n'est pas affichée.
   var OUR_IMPACT = false;
   var state = { lang: 'fr', csrf: null, user: null, sessionId: null, poll: null };
@@ -277,6 +284,9 @@ $sid = (int) ($_GET['s'] ?? 0);
       link_state_other: 'Lien créé depuis un autre appareil. Personne ne l’a encore utilisé.',
       no_need_stay: 'Inutile de rester ici. Votre parcours est enregistré, vous pourrez revenir plus tard.',
       notif_hint: 'Quand ce sera à vous, un avis apparaîtra dans vos notifications Impact Challenge.',
+      chat_title: 'Conversation', chat_placeholder: 'Écrire un message…', chat_send: 'Envoyer', chat_empty: "Aucun message pour l'instant.",
+      chat_note: "Visible seulement par vous deux. Vos réponses restent cachées jusqu'à la révélation ; ce que vous écrivez ici se voit tout de suite.",
+      chat_sending: 'Envoi…', chat_failed: "Échec de l'envoi", chat_retry: 'Réessayer', unread_n: function (n) { return n + (n > 1 ? ' messages non lus' : ' message non lu'); },
       delete_j: 'Supprimer', hide_j: 'Retirer', action_failed: 'Action impossible pour le moment. Réessayez.',
       confirm_delete_j: 'Supprimer ce parcours pour vous deux ? Il disparaîtra aussi de la liste de votre partenaire.',
       confirm_hide_j: 'Retirer ce parcours de votre historique ? Votre partenaire le garde.',
@@ -326,6 +336,9 @@ $sid = (int) ($_GET['s'] ?? 0);
       link_state_other: 'أُنشئ الرابط من جهاز آخر. لم يستخدمه أحد بعد.',
       no_need_stay: 'لا تحتاج إلى البقاء هنا. رحلتك محفوظة ويمكنك العودة لاحقاً.',
       notif_hint: 'عندما يحين دورك، سيظهر تنبيه في إشعارات Impact Challenge.',
+      chat_title: 'المحادثة', chat_placeholder: 'اكتب رسالة…', chat_send: 'إرسال', chat_empty: 'لا توجد رسائل بعد.',
+      chat_note: 'لا يراها إلا أنتما. تبقى إجاباتكما مخفية حتى الكشف، أما ما تكتبانه هنا فيظهر فوراً.',
+      chat_sending: 'جارٍ الإرسال…', chat_failed: 'تعذّر الإرسال', chat_retry: 'إعادة المحاولة', unread_n: function (n) { return 'رسائل غير مقروءة: ' + n; },
       delete_j: 'حذف', hide_j: 'إزالة', action_failed: 'تعذّر تنفيذ الإجراء الآن. حاول مرة أخرى.',
       confirm_delete_j: 'حذف هذه الرحلة لكليكما؟ ستختفي أيضاً من قائمة شريكك.',
       confirm_hide_j: 'إزالة هذه الرحلة من سجلّك؟ سيحتفظ بها شريكك.',
@@ -375,6 +388,9 @@ $sid = (int) ($_GET['s'] ?? 0);
       link_state_other: 'Link created from another device. Nobody has used it yet.',
       no_need_stay: "You don't need to stay here. Your journey is saved and you can come back later.",
       notif_hint: "When it's your turn, a notice will appear in your Impact Challenge notifications.",
+      chat_title: 'Conversation', chat_placeholder: 'Write a message…', chat_send: 'Send', chat_empty: 'No messages yet.',
+      chat_note: 'Only the two of you can see it. Your answers stay hidden until the reveal; what you write here is visible right away.',
+      chat_sending: 'Sending…', chat_failed: 'Not sent', chat_retry: 'Retry', unread_n: function (n) { return n + (n > 1 ? ' unread messages' : ' unread message'); },
       delete_j: 'Delete', hide_j: 'Remove', action_failed: 'This action is not possible right now. Please try again.',
       confirm_delete_j: "Delete this journey for both of you? It will also disappear from your partner's list.",
       confirm_hide_j: 'Remove this journey from your history? Your partner keeps it.',
@@ -706,6 +722,7 @@ $sid = (int) ($_GET['s'] ?? 0);
           el('span', { class: 'pill' + (action ? ' gold' : ''), text: label }),
           legacy ? el('span', { class: 'pill', text: s.legacy_pill }) : null,
           prog ? el('span', { class: 'muted', dir: legacy ? 'ltr' : null, text: prog }) : null,
+          it.unread ? el('span', { class: 'pill gold unread', 'aria-label': s.unread_n(it.unread), text: '💬 ' + it.unread }) : null,
         ]),
       ]),
       el('div', { class: 'actions', style: 'margin:0' }, [
@@ -911,11 +928,86 @@ $sid = (int) ($_GET['s'] ?? 0);
     else if (j.phase === 'waiting') nodes.push(waitingCard(r));
     else if (j.phase === 'reveal') nodes.push(revealCard(r));
     else if (j.phase === 'done') nodes.push(doneCard(r));
+    if (sess.chat) nodes.push(chatCard());
     var hist = r.history || [];
     if (hist.length) nodes.push(el('h2', { class: 'sec', id: 'moments', text: s.moments }));
     hist.forEach(function (q, i) { nodes.push(momentCard(q, i === 0, r)); });
     if (sess.status === 'in_progress') nodes.push(cancelButton(true));
     render(nodes);
+  }
+
+  /* ------------------------------------------------ conversation du binôme (2.5.1) */
+
+  // Séparée des réponses (décision I15) : ouverte avant de répondre, pendant l'attente et après la fin ; le
+  // serveur décide (session.chat). Texte seulement sur le web ; les notes vocales sont dans l'application.
+  // Brouillon et messages gardés dans J : un nouveau rendu du parcours ne perd jamais la saisie.
+  function chatCard() {
+    var s = t();
+    if (J.chatSession !== state.sessionId) { J.chatSession = state.sessionId; J.chat = []; J.chatAfter = 0; J.chatDraft = ''; }
+    var input = el('textarea', { id: 'chat-input', rows: '2', maxlength: '1000', 'aria-label': s.chat_placeholder, placeholder: s.chat_placeholder });
+    input.value = J.chatDraft || '';
+    input.addEventListener('input', function () { J.chatDraft = input.value; });
+    var card = el('div', { class: 'card', id: 'chat' }, [
+      el('h2', { text: s.chat_title }), el('p', { class: 'muted', text: s.chat_note }),
+      el('div', { class: 'chat-list', id: 'chat-list', role: 'log', 'aria-live': 'polite', 'aria-label': s.chat_title }),
+      el('div', { class: 'chat-row' }, [input, el('button', { class: 'small', type: 'button', id: 'chat-send', text: s.chat_send, onclick: function () { chatSend(input); } })]),
+    ]);
+    setTimeout(function () { drawChat(); chatPoll(); }, 0);
+    return card;
+  }
+  function drawChat() {
+    var list = document.getElementById('chat-list');
+    if (!list) return;
+    var s = t();
+    list.innerHTML = '';
+    if (!J.chat.length) list.appendChild(el('p', { class: 'muted', text: s.chat_empty }));
+    J.chat.forEach(function (m) {
+      var at = m.failed ? s.chat_failed : m.pending ? s.chat_sending : new Date(m.at).toLocaleTimeString(state.lang, { hour: '2-digit', minute: '2-digit' });
+      list.appendChild(el('div', { class: 'msg' + (m.mine ? ' mine' : '') }, [
+        el('span', { class: 'body', text: m.body }), el('span', { class: 'muted at', text: at }),
+        m.failed ? el('button', { class: 'small secondary', type: 'button', text: s.chat_retry, onclick: function () { chatPost(m); } }) : null,
+      ]));
+    });
+    list.scrollTop = list.scrollHeight;
+  }
+  function chatPoll() {
+    clearTimeout(J.chatTimer);
+    if (!document.getElementById('chat-list')) return;
+    var sid = state.sessionId;
+    if (document.hidden) { J.chatTimer = setTimeout(chatPoll, CHAT_POLL_MS); return; }
+    call('duo_msgs', null, { session: sid, after: J.chatAfter || 0, read: 1 }).then(function (r) {
+      if (sid !== state.sessionId) return;
+      if (r && r.ok) {
+        (r.items || []).forEach(function (m) {
+          J.chatAfter = Math.max(J.chatAfter || 0, m.id);
+          var i = J.chat.findIndex(function (x) { return (m.mine && x.nonce === m.nonce) || x.id === m.id; });
+          if (i >= 0) J.chat[i] = m; else J.chat.push(m);
+        });
+        drawChat();
+      }
+      J.chatTimer = setTimeout(chatPoll, CHAT_POLL_MS);
+    });
+  }
+  function chatSend(input) {
+    var body = input.value.trim();
+    if (!body) return;
+    var b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    var nonce = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    var m = { nonce: nonce, body: body, mine: true, pending: true, at: Date.now() };
+    J.chat.push(m);
+    input.value = ''; J.chatDraft = '';
+    chatPost(m);
+  }
+  /** Envoi idempotent (même nonce en cas de nouvel essai) : « Envoi… », puis l'heure, ou « Échec » + Réessayer. */
+  function chatPost(m) {
+    m.failed = false; drawChat();
+    call('duo_msg_send', { session: state.sessionId, body: m.body, nonce: m.nonce }).then(function (r) {
+      var i = J.chat.indexOf(m);
+      if (r && r.ok && r.msg) { if (i >= 0) J.chat[i] = r.msg; }
+      else m.failed = true;
+      drawChat();
+    });
   }
 
   /** En-tête compact : stations (terminées ✓, actuelle, à venir), « Station N sur T », états du binôme. */

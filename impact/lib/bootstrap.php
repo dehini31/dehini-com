@@ -1300,6 +1300,8 @@ function migrate_v17(PDO $pdo): void
  * 2.5.1 — suppression douce (jamais de DELETE) : `deleted` = horodatage de la suppression « pour tout le
  * monde » décidée par le propriétaire (cercle personnel, défi, parcours Between Us) ; 0 = visible.
  * `user_hidden` : ce qu'un membre a retiré de SON historique seulement (défi ou parcours terminé).
+ * `duo_msgs` : conversation texte d'un parcours Between Us, séparée des réponses (jamais une réponse) ;
+ * `duo_participants.chat_seen` : dernier passage dans la conversation (ms), pour les non-lus.
  * Additif : l'ancien code (2.5.0) ignore ces colonnes ; en cas de retour arrière, les éléments supprimés
  * réapparaissent simplement (aucune donnée perdue).
  */
@@ -1308,6 +1310,7 @@ function migrate_v18(PDO $pdo): void
     add_column($pdo, 'circles', 'deleted', 'INTEGER NOT NULL DEFAULT 0');
     add_column($pdo, 'games', 'deleted', 'INTEGER NOT NULL DEFAULT 0');
     add_column($pdo, 'duo_sessions', 'deleted', 'INTEGER NOT NULL DEFAULT 0');
+    add_column($pdo, 'duo_participants', 'chat_seen', 'INTEGER NOT NULL DEFAULT 0');
     $pdo->exec(<<<SQL
     CREATE TABLE IF NOT EXISTS user_hidden (
         uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -1316,6 +1319,16 @@ function migrate_v18(PDO $pdo): void
         at INTEGER NOT NULL,
         PRIMARY KEY (uid, kind, ref)
     );
+    CREATE TABLE IF NOT EXISTS duo_msgs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id INTEGER NOT NULL REFERENCES duo_sessions(id) ON DELETE CASCADE,
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        nonce TEXT NOT NULL,
+        body TEXT NOT NULL,
+        at INTEGER NOT NULL,
+        UNIQUE (uid, nonce)
+    );
+    CREATE INDEX IF NOT EXISTS duo_msgs_session ON duo_msgs(session_id, id);
     PRAGMA user_version = 18;
     SQL);
 }

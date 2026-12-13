@@ -92,7 +92,7 @@ def main():
         check(snapshot(backups[0])==before,"backup preserves every existing table")
         check(init(new)==LATEST,f"v16 upgraded to v{LATEST}")
         check(snapshot(db,list(before),oldcols)==before,"all existing rows preserved by migration")
-        check(set(snapshot(db))-set(before)=={"profile_photos","voice_notes","user_hidden"},"only the new media and hiding tables")
+        check(set(snapshot(db))-set(before)=={"profile_photos","voice_notes","user_hidden","duo_msgs"},"only the new media and hiding tables")
         check(init(new)==LATEST and snapshot(db,list(before),oldcols)==before,"migration is idempotent")
         check(init(old)==LATEST and snapshot(db,list(before),oldcols)==before,f"old code can open v{LATEST} without downgrade")
         with server(old,port,t/"old.log") as api:

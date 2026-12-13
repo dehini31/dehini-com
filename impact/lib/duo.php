@@ -120,6 +120,10 @@ function duo_route(string $action, bool $isPost, array $b): void
         // 2.5.1 — supprimer pour tous (hôte) / retirer de mon historique (participant)
         case 'duo_delete':       duo_delete($pdo, $uid, $b); break;
         case 'duo_hide':         duo_hide($pdo, $uid, $b); break;
+        // 2.5.1 — conversation du binôme (texte ; la voix passe par media_voice_*), hors règles de révélation
+        case 'duo_msgs':         duo_msgs($pdo, $uid); break;
+        case 'duo_msg_send':     duo_msg_send($pdo, $uid, $b); break;
+        case 'duo_msg_delete':   duo_msg_delete($pdo, $uid, $b); break;
         // 2.4.0 — parcours synchronisé (flow 1)
         case 'duo_ready':        duo_ready_action($pdo, $uid, $b); break;
         case 'duo_react':        duo_react($pdo, $uid, $b); break;
@@ -705,6 +709,9 @@ function duo_session_public(PDO $pdo, int $sessionId, int $uid): array
         // 2.5.1 : l'hôte supprime pour les deux ; chacun retire une session close de son propre historique.
         'can_delete' => (int) $session['host_uid'] === $uid,
         'can_hide' => !in_array($status, ['draft', 'invited', 'in_progress'], true),
+        // 2.5.1 : conversation ouverte (mêmes règles que duo_chat_access) et non-lus du partenaire.
+        'chat' => $partnerUid > 0 && !$blocked && in_array($status, ['in_progress', 'completed'], true) && $session['play_mode'] !== 'single_phone',
+        'unread' => $role ? duo_chat_unread($pdo, $sessionId, $uid) : 0,
     ];
 }
 
@@ -906,6 +913,115 @@ function duo_delete(PDO $pdo, int $uid, array $b): void
     if (in_array($session['status'], ['draft', 'invited', 'in_progress'], true)) duo_cancel_session($pdo, $session, $role, $uid);
     $pdo->prepare('UPDATE duo_sessions SET deleted = ?, updated = ? WHERE id = ? AND deleted = 0')->execute([time(), time(), $sessionId]);
     ok(['deleted' => true]);
+}
+
+/**
+ * 2.5.1 — droit de converser dans un parcours, SÉPARÉ des règles de révélation : la conversation est ouverte
+ * avant de répondre, pendant l'attente et après la fin, sans jamais exposer une réponse (elle n'en contient
+ * pas ; ce que chacun écrit est son choix) ni modifier la progression. Conditions : participant, partenaire
+ * arrivé et non bloqué, session en cours ou terminée, pas en mode « un seul téléphone ». Renvoie
+ * [rôle, uid du partenaire] ; sinon fail.
+ */
+function duo_chat_access(PDO $pdo, array $session, int $uid): array
+{
+    $sessionId = (int) $session['id'];
+    $role = duo_require_participant($pdo, $sessionId, $uid);
+    $partner = duo_partner_uid($pdo, $sessionId, $role);
+    if ($partner <= 0 || duo_blocked($pdo, $uid, $partner)) fail('chat_closed', 403);
+    if (!in_array($session['status'], ['in_progress', 'completed'], true) || $session['play_mode'] === 'single_phone') fail('chat_closed', 403);
+    return [$role, $partner];
+}
+
+/** Non-lus de $uid dans la conversation : textes et notes vocales du partenaire depuis son dernier passage. */
+function duo_chat_unread(PDO $pdo, int $sessionId, int $uid): int
+{
+    $s = $pdo->prepare('SELECT chat_seen FROM duo_participants WHERE session_id = ? AND uid = ?');
+    $s->execute([$sessionId, $uid]);
+    $seen = (int) $s->fetchColumn();
+    $s->closeCursor();
+    $s = $pdo->prepare('SELECT (SELECT COUNT(*) FROM duo_msgs WHERE session_id = ? AND uid != ? AND at > ?)
+        + (SELECT COUNT(*) FROM voice_notes WHERE duo_id = ? AND uid != ? AND created > ?)');
+    $s->execute([$sessionId, $uid, $seen, $sessionId, $uid, $seen]);
+    return (int) $s->fetchColumn();
+}
+
+/** Horloge en millisecondes (comme now_ms() de play.php, non chargé pour les actions duo_*) : même unité que
+ * voice_notes.created, pour compter ensemble textes et notes vocales non lus. */
+function duo_ms(): int
+{
+    return (int) floor(microtime(true) * 1000);
+}
+
+function duo_msg_view(array $m, int $uid): array
+{
+    return ['id' => (int) $m['id'], 'mine' => (int) $m['uid'] === $uid, 'body' => (string) $m['body'], 'at' => (int) $m['at'], 'nonce' => (string) $m['nonce']];
+}
+
+/** GET duo_msgs?session=&after= : les 100 messages suivants (ordre chronologique) ; marque la conversation lue. */
+function duo_msgs(PDO $pdo, int $uid): void
+{
+    $session = duo_find($pdo, $_GET['session'] ?? 0);
+    $sessionId = (int) $session['id'];
+    [$role, $partner] = duo_chat_access($pdo, $session, $uid);
+    $s = $pdo->prepare('SELECT * FROM duo_msgs WHERE session_id = ? AND id > ? ORDER BY id LIMIT 100');
+    $s->execute([$sessionId, max(0, (int) ($_GET['after'] ?? 0))]);
+    $items = array_map(fn($m) => duo_msg_view($m, $uid), $s->fetchAll());
+    $s = $pdo->prepare('SELECT uid, chat_seen FROM duo_participants WHERE session_id = ?');
+    $s->execute([$sessionId]);
+    $seen = [];
+    foreach ($s->fetchAll() as $p) $seen[(int) $p['uid']] = (int) $p['chat_seen'];
+    $now = duo_ms();
+    if (!empty($_GET['read'])) $pdo->prepare('UPDATE duo_participants SET chat_seen = ? WHERE session_id = ? AND uid = ?')->execute([$now, $sessionId, $uid]);
+    $g = $pdo->prepare('SELECT guest FROM users WHERE id = ?');
+    $g->execute([$partner]);
+    // Notes vocales (application) : médias actifs et deux comptes enregistrés, comme media_voice_scope.
+    $voice = media_enabled() && (int) $g->fetchColumn() === 0;
+    $g->closeCursor();
+    ok(['items' => $items, 'partner_seen' => $seen[$partner] ?? 0, 'now' => $now, 'voice' => $voice]);
+}
+
+/** POST duo_msg_send {session, body, nonce} : envoi idempotent (nonce par personne) ; le partenaire reçoit au plus
+ * une notification par heure et par parcours, sans le contenu du message. */
+function duo_msg_send(PDO $pdo, int $uid, array $b): void
+{
+    $session = duo_find($pdo, $b['session'] ?? 0);
+    $sessionId = (int) $session['id'];
+    [$role, $partner] = duo_chat_access($pdo, $session, $uid);
+    $nonce = (string) ($b['nonce'] ?? '');
+    if (!preg_match('/^[a-f0-9]{32}$/', $nonce)) duo_fail_fields(['nonce' => 'invalid']);
+    $body = trim(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', (string) ($b['body'] ?? '')) ?? '');
+    if ($body === '') duo_fail_fields(['body' => 'required']);
+    if (mb_strlen($body) > 1000) duo_fail_fields(['body' => 'too_long']);
+    $s = $pdo->prepare('SELECT * FROM duo_msgs WHERE uid = ? AND nonce = ?');
+    $s->execute([$uid, $nonce]);
+    $old = $s->fetch();
+    $s->closeCursor();
+    if ($old) {
+        if ((int) $old['session_id'] !== $sessionId) duo_fail_fields(['nonce' => 'invalid']);
+        ok(['msg' => duo_msg_view($old, $uid)]);
+    }
+    rate('duomsg.' . $uid, 120, 3600);
+    $now = duo_ms();
+    $pdo->prepare('INSERT OR IGNORE INTO duo_msgs (session_id, uid, nonce, body, at) VALUES (?, ?, ?, ?, ?)')->execute([$sessionId, $uid, $nonce, $body, $now]);
+    $s = $pdo->prepare('SELECT * FROM duo_msgs WHERE uid = ? AND nonce = ?');
+    $s->execute([$uid, $nonce]);
+    $msg = $s->fetch();
+    $s->closeCursor();
+    $pdo->prepare('UPDATE duo_participants SET chat_seen = ? WHERE session_id = ? AND uid = ?')->execute([$now, $sessionId, $uid]);
+    notify($pdo, $partner, 'duo.message_received', ['actor' => duo_user_name($pdo, $uid), 'mode' => $session['mode'], 'session_id' => $sessionId],
+        'session:' . $sessionId . ':msg:' . intdiv(time(), 3600), $uid);
+    ok(['msg' => duo_msg_view($msg, $uid)]);
+}
+
+/** POST duo_msg_delete {session, id} : chacun efface ses propres messages (pas ceux de l'autre). */
+function duo_msg_delete(PDO $pdo, int $uid, array $b): void
+{
+    $session = duo_find($pdo, $b['session'] ?? 0);
+    duo_require_participant($pdo, (int) $session['id'], $uid);
+    $s = $pdo->prepare('DELETE FROM duo_msgs WHERE id = ? AND session_id = ? AND uid = ?');
+    $s->execute([(int) ($b['id'] ?? 0), (int) $session['id'], $uid]);
+    if (!$s->rowCount()) fail('not_found', 404);
+    ok();
 }
 
 /** 2.5.1 — retirer une session terminée de MON historique seulement (le partenaire la garde). Une session

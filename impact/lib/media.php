@@ -93,10 +93,10 @@ function media_voice_scope(string $scope, int $id, int $uid, bool $write): array
     if ((int) val('SELECT guest FROM users WHERE id=?',[$partner]) !== 0) fail('chat_closed',403);
     if (!in_array($s['status'], ['in_progress','completed'], true) || $s['play_mode'] === 'single_phone') fail('chat_closed', 403);
     duo_require_proto($s);
-    // Voice notes are voluntary, separate from answers. Sending in a synced station
-    // is enabled only after both participants have locked; no bypass of private reveal.
-    $canSend = $s['status'] === 'completed' || ((int) $s['flow'] >= 1 && duo_reveal_ready($pdo, $id, (int) $s['cur_ord']));
-    if ($write && !$canSend) fail('chat_closed', 403);
+    // 2.5.1 : les notes vocales font partie de la conversation du binôme, séparée des règles de révélation
+    // (décision I15) : envoi possible avant de répondre, pendant l'attente et après la fin. Une note ne contient
+    // jamais la réponse enregistrée de l'autre ; la révélation des réponses reste inchangée (duo_state).
+    $canSend = true;
     return ['column'=>'duo_id', 'manage'=>false, 'can_send'=>$canSend];
 }
 
