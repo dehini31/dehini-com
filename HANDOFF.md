@@ -4,7 +4,18 @@ Short shared state for Claude Code and Codex (`AGENTS.md` § 6): current state, 
 under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log, incl. this file as it stood before the
 2.3.0 checkpoint). No secrets; mark anything not verified *(unverified)*.
 
-## Current state — 2026-12-13 (Claude Code, Impact Challenge 2.5.1)
+## Current state — 2026-12-13 (Claude Code, Impact Challenge 2.5.1 unified conversation)
+
+- After the owner's phone test (text, voice and deletion OK; media now on in production), Android
+  `claude/impact-2-5-1` **`a91b830`** (pushed, no PR, still 2.5.1 / versionCode 11): text + voice notes in one
+  timeline (Between Us and circles), inline voice bubbles, mic beside the text field, voice dialog removed, header
+  shortcut to the conversation, e-mails never shown, status-bar protection. **No server change, nothing deployed.**
+- Tests: 138 Android tests, 0 failures (2 skipped by design) against a local server with media on; `lintRelease`
+  0 errors. Debug APK `ImpactChallenge-2.5.1-debug-conversation.apk`. Details: `docs/DEVELOPMENT_HANDOVER.md` § 4b–4c.
+- Next (owner): phone checklist (Android `docs/RELEASE_2.5.1.md` § 5), then sign / publish 2.5.1 / 11 and merge the
+  Android branch. `codex/impact-2-6-0-experience` untouched.
+
+## Earlier — 2026-12-13 (Claude Code, Impact Challenge 2.5.1)
 
 - **Server: PR #111 merged by the owner on 2026-12-13 15:08 UTC (`main` `033ce21`) = deployed by the cron.** Checked
   from outside (read-only, 15:10 UTC): the new `go.php` is served (`duo_delete` present); `media_voice_list` still

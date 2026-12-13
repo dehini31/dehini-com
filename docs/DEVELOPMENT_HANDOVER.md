@@ -8,12 +8,12 @@ map. Last update: 2026-12-13 (Claude Code, 2.5.1 server + Android). Mark anythin
 
 | | Server / web (`dehini-com`) | Android (`impact-challenge-android`) |
 |---|---|---|
-| Production | `main` `6e33a23` = 2.5.0 (PR #110), schema v17, media flag **off** (verified read-only 2026-12-13) | 2.5.0 / versionCode 10 built and signed by the owner *(unverified here)* |
-| In progress | `claude/impact-2-5-1` (from `6e33a23`), draft PR #111: soft deletion, conversation, schema v18 | `claude/impact-2-5-1` (from `d852ef5`): 2.5.1 / versionCode 11, debug APK built; not signed, not published |
+| Production | `main` `033ce21` = 2.5.1 (PR #111 merged by the owner 2026-12-13), schema v18; media flag **on** (enabled by the owner, reported 2026-12-13) | 2.5.0 / versionCode 10 built and signed by the owner *(unverified here)* |
+| In progress | — (no server change pending) | `claude/impact-2-5-1` (from `d852ef5`) `a91b830`: 2.5.1 / versionCode 11 with the unified conversation, debug APK built; not signed, not published |
 | Base on GitHub | — | `codex/impact-2-5-0-sound` `d852ef5` = 2.5.0 / 10 (music, sounds, media); `main` `d920235` = 2.4.0 / 9 |
 | Owner's PC | — | `codex/impact-2-6-0-experience` with **uncommitted** music-catalogue / UX work: never overwrite it; 2.5.1 is a separate branch |
 
-Rollback reference for 2.5.1: code `6e33a23` + the SQLite backup taken before merging
+Rollback reference for the 2.5.1 server: code `6e33a23` + the SQLite backup taken before merging
 (`docs/impact-2.5.1-deploiement.md`).
 
 ## 2. Architecture (unchanged; do not replace)
@@ -67,6 +67,16 @@ notification `duo.message_received` at most once an hour per journey; no native 
 (polls every 5 s). Android: `ui/screens/duo/DuoChat.kt` (polls every 5 s while visible; sending / not sent, tap to
 retry; RTL bubbles). Images in the conversation are **not** done.
 
+**Unified timeline (Android `a91b830`, client only, no API or schema change)**: the owner's phone test showed voice
+notes in a separate dialog. Now text and voice notes are one list sorted by server time (`at` is milliseconds on both
+sides: `duo_ms()`, `now_ms()`, circle messages `now_ms()`), deduplicated by id (`ui/components/ChatTimeline.kt`), in
+Between Us (`DuoChat.kt`) and circles (`CircleScreen.kt`). Voice bubbles inline (play / pause, progress, waveform);
+mic beside the text field (record ≤ 30 s, preview, re-record, cancel, send, then immediate reload); the old
+`VoiceNotesDialog` is gone, its logic lives in `VoiceChat` (`ui/components/VoiceNotes.kt`) and still calls the same
+`media_voice_*` endpoints with the same permissions (`can_send`, `can_delete`, report). Names that are e-mail
+addresses are shown as `@handle` or « Member » (`safeName`). A header button jumps to the conversation during
+answering and waiting.
+
 ## 4c. Android 2.5.1 (branch `claude/impact-2-5-1` of `impact-challenge-android`)
 
 - System bars: the Between Us hub and journey `LazyColumn`s used `imePadding()` only, so their last items sat under
@@ -79,8 +89,13 @@ retry; RTL bubbles). Images in the conversation are **not** done.
   dehini.com, where the 2.5.0 server hides the new menus and the conversation; to try them before deploying, build
   with `-PimpactLocalApi=http://127.0.0.1:8131/impact/` (debug only, loopback only) and run a throw-away local server
   with `adb reverse tcp:8131 tcp:8131` (Android `docs/RELEASE_2.5.1.md` § 5b).
-- Tests 2026-12-13: 131 unit / E2E / screenshot tests, 0 failures (2 skipped by design); `lintRelease` no new
-  warning. Commit `f9b74bb`.
+- Status bar: a protection of the real `WindowInsets.statusBars` height (`ImpactRoot`) sits above screens whose
+  forest header scrolls away, so cream content no longer slides under the light status-bar icons.
+- Tests 2026-12-13: first `f9b74bb` (131 tests); unified conversation `a91b830`: **138** unit / E2E / screenshot
+  tests, 0 failures (2 skipped by design), against a local server with `IMPACT_BETWEEN_US=1 IMPACT_MEDIA=1`
+  (`tools/e2e/impact-server.sh` gained the `IMPACT_MEDIA` option); `lintRelease` 0 errors, no new warning. Debug
+  APK `ImpactChallenge-2.5.1-debug-conversation.apk` (SHA-256 in the Android `docs/RELEASE_2.5.1.md` § 4). Real
+  sound and the real status-bar height still need the phone.
 
 ## 5. Tests (fake hosting only; never production)
 
@@ -111,10 +126,10 @@ Results on 2026-12-13: see `HANDOFF.md`.
 
 ## 6. Open work, in order
 
-1. **Owner validation**: install the 2.5.1 debug APK on the phone (`adb install -r`), try deletion, hiding, the
-   conversation (two accounts) and the system bars in ar/fr/en; review draft PR #111.
-2. **Server deployment** (owner only): backup, merge PR #111, read-only checks, then enable `IMPACT_MEDIA_ENABLED`
-   for voice (`docs/impact-2.5.1-deploiement.md`).
+1. **Owner validation**: install `ImpactChallenge-2.5.1-debug-conversation.apk` (`adb install -r`) and run the
+   checklist of the Android `docs/RELEASE_2.5.1.md` § 5 (text + voice order, mic, pause, delete / report rights,
+   header shortcut, status bar, no e-mail, ar/fr/en). Server 2.5.1 is already deployed and media is on.
+2. ~~Server deployment~~ done by the owner (PR #111, `033ce21`); nothing new to deploy for the unified conversation.
 3. **Release** (owner only): sign 2.5.1 / 11 with the original upload key and publish; merge the Android branch.
    The 2.6.0 work on the PC (`codex/impact-2-6-0-experience`) must be rebased or merged on top by its author.
 4. Later: images in the conversation; native push (no provider exists, needs the owner's approval).
