@@ -18,6 +18,7 @@
  *   POST google    {credential,device,stories,lang}   connexion / inscription avec Google
  *                 erreurs : google_off, google_bad (jeton invalide, expiré ou déjà utilisé), google_link (409)
  *   POST logout | prefs {name,lang,opt_daily,opt_digest,opt_msg} | resend_verify | delete_account {password|confirm}
+ *   POST password_change {current_password,new_password} (account + CSRF, feature password_change)
  *   POST forgot    {email,lang}   |  reset {token,password}
  *   GET  verify    ?token=        lien de confirmation (redirige vers la page)
  *   GET  feed      ?offset&limit&lang          derniers récits publiés
@@ -61,6 +62,7 @@ require __DIR__ . '/lib/notify.php';
 require __DIR__ . '/lib/intro.php';
 require __DIR__ . '/lib/duo.php';
 require __DIR__ . '/lib/ourimpact.php';
+require __DIR__ . '/lib/media.php';
 
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
@@ -115,7 +117,14 @@ function input_json(): array
 {
     static $d = null;
     if ($d !== null) return $d;
-    $raw = file_get_contents('php://input');
+    global $action;
+    if (str_starts_with((string) $action, 'media_')) {
+        // Limit the actual read, even when a client omits or lies about Content-Length.
+        $max = 1400000;
+        if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > $max) fail('media_size', 413);
+        $raw = file_get_contents('php://input', false, null, 0, $max + 1);
+        if ($raw === false || strlen($raw) > $max) fail('media_size', 413);
+    } else $raw = file_get_contents('php://input');
     $d = json_decode($raw !== false && $raw !== '' ? $raw : '[]', true);
     if (!is_array($d)) $d = [];
     return $d;
@@ -243,6 +252,9 @@ function public_user(array $u): array
         'verified' => (bool) $u['verified'], 'opt_daily' => (bool) $u['opt_daily'], 'opt_digest' => (bool) $u['opt_digest'],
         'opt_msg' => (bool) $u['opt_msg'], 'opt_tips' => (bool) $u['opt_tips'], 'opt_pro' => (bool) $u['opt_pro'],
         'google' => !empty($u['google_sub']), 'has_pass' => (string) $u['pass'] !== '',
+        'password_change' => true,
+        'profile_photo' => empty($u['guest']) && media_photo_enabled(),
+        'voice_notes' => empty($u['guest']) && media_enabled(),
     ];
 }
 
@@ -821,6 +833,12 @@ function require_admin(): void
 $b = $isPost ? input_json() : [];
 $pdo = db();
 
+/* New media routes share the existing social/duo membership and authorization helpers. */
+if (preg_match('/^media_[a-z_]+$/', $action)) {
+    require_once __DIR__ . '/lib/play.php';
+    media_route($action, $isPost, $b);
+}
+
 /* « Do You Know Me? », cercles et profils sociaux : lib/play.php (mêmes sessions, CSRF et limites). */
 if (preg_match('/^(play|circle|social)_[a-z_]+$/', $action) || $action === 'mod_social' || $action === 'mod_social_set') {
     require __DIR__ . '/lib/play.php';
@@ -1135,6 +1153,46 @@ switch ($action) {
         break;
     }
 
+    // 2.5.0: reauthenticate, invalidate outstanding reset links and other sessions.
+    // The current authenticated device stays signed in, so local answers are not disrupted.
+    case 'password_change': {
+        if (!$isPost) fail('generic', 405);
+        $u = require_user();
+        rate('password_change', 8, 900);
+        $uid = (int) $u['id'];
+        $current = $b['current_password'] ?? null;
+        $next = $b['new_password'] ?? null;
+        if (!is_string($current) || strlen($current) > 200 || strpos($current, "\0") !== false) fail('bad_current_password', 403);
+        // Cap at 72 UTF-8 bytes to prevent bcrypt silently accepting a truncated password.
+        if (!is_string($next) || strlen($next) < 8 || strlen($next) > 72 || strpos($next, "\0") !== false) fail('password_change_length');
+        if ((string) $u['pass'] === '') fail('password_reset_required', 403);
+        if (!password_verify($current, (string) $u['pass'])) {
+            usleep(350000);
+            fail('bad_current_password', 403);
+        }
+        if (password_verify($next, (string) $u['pass'])) fail('password_same');
+        $nextHash = password_hash($next, PASSWORD_DEFAULT);
+        $sessionHash = hash('sha256', session_raw());
+        $changed = false;
+        $pdo->beginTransaction();
+        try {
+            // Compare-and-swap prevents overwriting a newer hash or using a revoked session.
+            $s = $pdo->prepare('UPDATE users SET pass = ?, rhash = NULL, rexp = 0 WHERE id = ? AND pass = ? AND EXISTS (SELECT 1 FROM sessions WHERE hash = ? AND uid = ? AND exp > ?)');
+            $s->execute([$nextHash, $uid, $u['pass'], $sessionHash, $uid, time()]);
+            if ($s->rowCount() === 1) {
+                $pdo->prepare('DELETE FROM sessions WHERE uid = ? AND hash <> ?')->execute([$uid, $sessionHash]);
+                $changed = true;
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $e;
+        }
+        if (!$changed) fail('password_change_conflict', 409);
+        ok(['user' => public_user(user_row($uid))]);
+        break;
+    }
+
     case 'forgot': {
         if (!$isPost) fail('generic', 405);
         rate('forgot', 5, 3600);
@@ -1168,11 +1226,25 @@ switch ($action) {
         if (!$u || $tok === '') fail('bad_token');
         if (strlen($pass) < 8 || strlen($pass) > 200) fail('weak_pass');
         $uid = (int) $u['id'];
-        // Le lien a été reçu par email : l'adresse est donc confirmée.
-        $pdo->prepare('UPDATE users SET pass = ?, rhash = NULL, rexp = 0, verified = 1, vtoken = NULL WHERE id = ?')
-            ->execute([password_hash($pass, PASSWORD_DEFAULT), $uid]);
-        $pdo->prepare('DELETE FROM sessions WHERE uid = ?')->execute([$uid]);
-        $csrf = start_session($uid);
+        // Le lien reçu par email confirme l'adresse. Vérifier de nouveau le jeton
+        // et le hash sous transaction : une modification concurrente ne doit pas
+        // réutiliser un lien de réinitialisation déjà invalidé.
+        $hash = password_hash($pass, PASSWORD_DEFAULT);
+        $pdo->beginTransaction();
+        try {
+            $s = $pdo->prepare('UPDATE users SET pass = ?, rhash = NULL, rexp = 0, verified = 1, vtoken = NULL WHERE id = ? AND rhash = ? AND rexp > ? AND pass = ?');
+            $s->execute([$hash, $uid, hash('sha256', $tok), time(), $u['pass']]);
+            if ($s->rowCount() !== 1) {
+                $pdo->rollBack();
+                fail('bad_token');
+            }
+            $pdo->prepare('DELETE FROM sessions WHERE uid = ?')->execute([$uid]);
+            $csrf = start_session($uid);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $e;
+        }
         signed_in(user_row($uid), $csrf);
         break;
     }

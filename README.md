@@ -225,6 +225,8 @@ internes). Voir `tests/elbahiferti/README.md`.
 
 ## Défi Impact (`/impact/`)
 
+**Serveur 2.5.0** : changement de mot de passe authentifié, photo de profil et messages vocaux privés (30 s). Migration SQLite additive v17. Les médias restent désactivés tant que IMPACT_MEDIA_ENABLED n'est pas activé dans la configuration privée. Voir [le guide de déploiement 2.5.0](docs/impact-2.5.0-deploiement.md) avant toute fusion.
+
 Le visiteur répond question par question (impact négatif / aucun / positif), consulte son
 résultat à tout moment, raconte ses impacts positifs et découvre, sur ses réponses négatives ou
 « aucun impact », les impacts positifs partagés par les autres. Sans compte, les réponses sont

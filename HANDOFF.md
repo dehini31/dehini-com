@@ -4,6 +4,13 @@ Short shared state for Claude Code and Codex (`AGENTS.md` § 6): current state, 
 under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log, incl. this file as it stood before the
 2.3.0 checkpoint). No secrets; mark anything not verified *(unverified)*.
 
+## Current state - 2026-12-13 (ChatGPT, Impact Challenge 2.5.0)
+
+- Feature branch codex/impact-2-5-0-sound from main 7946bf1; Android companion branch same name. Owner requested server update; prepare PR for owner merge only, backup first. Production unchanged.
+- Password change with reauthentication/session revocation, reset conditional/transactional. Photos/voice notes, additive v17, media flag off by default. See docs/impact-2.5.0-deploiement.md.
+- Confirmed isolated checks: 53 media, 17 password, 12 migration and rollback, 151 legacy game/circle/profile. Google test blocked at fixture OpenSSL certificate creation; full regression and two-device acceptance pending. PHP isolated runtime.
+- Android Release 2.5.0 / 10 built unsigned, 16,804,109 bytes. Sign with original upload key; Play code availability not verified. Before owner merges, require cPanel backup, then verify migration, PHP/GD and activate media flag.
+
 ## Current state — 2026-12-12
 
 | | |

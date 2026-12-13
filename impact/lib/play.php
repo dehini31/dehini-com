@@ -158,9 +158,15 @@ function people(array $uids): array
     $out = [];
     foreach (array_chunk($uids, 400) as $chunk) {
         $in = implode(',', array_fill(0, count($chunk), '?'));
-        foreach (rows("SELECT u.id, u.name, p.handle, p.avatar FROM users u LEFT JOIN profiles p ON p.uid = u.id WHERE u.id IN ($in)", $chunk) as $r) {
+        foreach (rows("SELECT u.id, u.name, p.handle, p.avatar, p.social_ok, f.photo_key FROM users u LEFT JOIN profiles p ON p.uid = u.id LEFT JOIN profile_photos f ON f.uid = u.id WHERE u.id IN ($in)", $chunk) as $r) {
+            $avatar = (string) ($r['avatar'] ?? '');
+            // Preserve the old client's built-in avatar contract; only v1 media clients get opaque photo keys.
+            if (function_exists('current_user') && function_exists('media_photo_enabled') && media_photo_enabled() && media_client() && $r['photo_key'] && (int) $r['social_ok']) {
+                $viewer = current_user();
+                if ($viewer && ((int) $viewer['id'] === (int) $r['id'] || !blocked_between((int) $viewer['id'], (int) $r['id']))) $avatar = (string) $r['photo_key'];
+            }
             $out[(int) $r['id']] = ['id' => (int) $r['id'], 'name' => display_name((string) $r['name']),
-                'handle' => $r['handle'] !== null ? (string) $r['handle'] : null, 'avatar' => (string) ($r['avatar'] ?? '')];
+                'handle' => $r['handle'] !== null ? (string) $r['handle'] : null, 'avatar' => $avatar];
         }
     }
     return $out;
@@ -968,6 +974,8 @@ function play_route(string $action, bool $isPost, array $b): void
             run('INSERT OR IGNORE INTO profiles (uid, updated) VALUES (?, ?)', [$uid, time()]);
             run('UPDATE profiles SET handle = ?, bio = ?, avatar = ?, birth_date = ?, social_ok = ?, match_ok = ?, updated = ? WHERE uid = ?',
                 [$p['handle'], $p['bio'], $p['avatar'], (string) $p['birth_date'], (int) $p['social_ok'], (int) $p['match_ok'], time(), $uid]);
+            // A withdrawn social consent also removes the uploaded photo, never a built-in avatar.
+            if (!(int) $p['social_ok']) run('DELETE FROM profile_photos WHERE uid = ?', [$uid]);
             // Consentement retiré : on quitte les cercles Impact (appariés), jamais les cercles personnels.
             if (!(int) $p['match_ok']) run("DELETE FROM circle_members WHERE uid = ? AND circle_id IN (SELECT id FROM circles WHERE kind != 'personal')", [$uid]);
             db()->commit();
@@ -1670,9 +1678,10 @@ function play_route(string $action, bool $isPost, array $b): void
                 $ctx = null;
                 if ($r['kind'] === 'game_msg') $ctx = row1('SELECT id, game_id, uid, body, hidden FROM game_chat WHERE id = ?', [(int) $r['ref']]);
                 elseif ($r['kind'] === 'circle_msg') $ctx = row1('SELECT id, circle_id, uid, body, hidden FROM circle_msgs WHERE id = ?', [(int) $r['ref']]);
+                elseif ($r['kind'] === 'voice_note') $ctx = row1('SELECT id, circle_id, duo_id, uid, duration_ms, created FROM voice_notes WHERE id = ?', [(int) $r['ref']]);
                 elseif ($r['kind'] === 'game') $ctx = row1('SELECT id, code, title, host, status FROM games WHERE id = ?', [(int) $r['ref']]);
                 elseif ($r['kind'] === 'circle') $ctx = row1('SELECT id, name, owner, status FROM circles WHERE id = ?', [(int) $r['ref']]);
-                elseif ($r['kind'] === 'user') $ctx = person((int) $r['ref']);
+                elseif ($r['kind'] === 'user') $ctx = person((int) $r['ref']) + ['has_photo'=>(bool)val('SELECT 1 FROM profile_photos WHERE uid=?',[(int)$r['ref']])];
                 $items[] = ['id' => (int) $r['id'], 'kind' => $r['kind'], 'ref' => (int) $r['ref'], 'reason' => $r['reason'], 'created' => (int) $r['created'],
                     'by' => person((int) $r['uid']), 'context' => $ctx];
             }
@@ -1686,6 +1695,8 @@ function play_route(string $action, bool $isPost, array $b): void
             if (!empty($b['hide'])) {
                 if ($r['kind'] === 'game_msg') run('UPDATE game_chat SET hidden = 1 WHERE id = ?', [(int) $r['ref']]);
                 if ($r['kind'] === 'circle_msg') run('UPDATE circle_msgs SET hidden = 1 WHERE id = ?', [(int) $r['ref']]);
+                if ($r['kind'] === 'voice_note') run('DELETE FROM voice_notes WHERE id = ?', [(int) $r['ref']]);
+                if ($r['kind'] === 'user' && !empty($b['remove_photo'])) run('DELETE FROM profile_photos WHERE uid = ?', [(int)$r['ref']]);
                 if ($r['kind'] === 'circle') run("UPDATE circles SET status = 'archived', archived = ? WHERE id = ?", [time(), (int) $r['ref']]);
                 if ($r['kind'] === 'game') run("UPDATE games SET status = 'CANCELLED', outcome = 'moderation' WHERE id = ? AND status != 'FINISHED'", [(int) $r['ref']]);
             }
