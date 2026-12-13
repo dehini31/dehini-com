@@ -21,8 +21,16 @@ copie le code en moins de 5 minutes.
   le code source n'est pas sur GitHub).
 - Web `/impact/go.php` : bouton « Supprimer » (hôte) ou « Retirer » (partenaire, parcours clos), avec
   confirmation, en ar/fr/en.
+- **Conversation Between Us** (décision I15) : texte (`duo_msgs`, `duo_msg_send`, `duo_msg_delete`) et notes vocales
+  existantes, ouvertes **avant la réponse, pendant l'attente et après la fin**, dès que deux personnes sont dans le
+  parcours (statut `in_progress` ou `completed`, pas de blocage, pas « un seul téléphone »). La conversation est
+  **séparée de la révélation** : elle ne lit ni n'envoie aucune réponse, et ne change ni la progression ni le score.
+  Le partenaire reçoit au plus une notification dans l'application par heure et par parcours
+  (`duo.message_received`, sans le contenu). Pas de push natif. Champs additifs `chat` (conversation ouverte) et
+  `unread` (messages et notes vocales non lus) dans la carte du parcours.
 - Migration **v18** additive et idempotente : colonnes `deleted` (horodatage, 0 = visible) sur `circles`, `games`
-  et `duo_sessions`, plus la table `user_hidden`. Aucune ligne existante n'est modifiée.
+  et `duo_sessions`, la table `user_hidden`, la table `duo_msgs` (supprimée en cascade avec sa session) et la
+  colonne `duo_participants.chat_seen`. Aucune ligne existante n'est modifiée.
 
 Contrat des actions (toutes en `POST`, session, en-tête CSRF) :
 
@@ -33,6 +41,9 @@ Contrat des actions (toutes en `POST`, session, en-tête CSRF) :
 | `play_hide_game` | `{id}` | organisateur ou joueur, défi `FINISHED`/`CANCELLED` | `ok`, 409 `active`, 404 |
 | `duo_delete` | `{session}` | hôte (`host_uid`) | `ok`, 403 `forbidden`/`auth`, 404 |
 | `duo_hide` | `{session}` | participant, session close | `ok`, 409 `active`, 403, 404 |
+| `duo_msgs` (GET) | `?session=&after=&read=1` | participant, conversation ouverte | `{items, partner_seen, now, voice}`, 403 `chat_closed`/`auth`, 404 |
+| `duo_msg_send` | `{session, body ≤ 1000, nonce 32 hex}` | idem ; idempotent par `nonce` ; 120/heure | `{msg}`, 422, 429, 403, 404 |
+| `duo_msg_delete` | `{session, id}` | auteur du message | `ok`, 404 |
 
 ## Avant la fusion (propriétaire)
 
@@ -77,22 +88,26 @@ Pour activer les médias (guide 2.5.0) : vérifier PHP/GD (`php -m`), faire une 
 avec `php -l`. Ne jamais mettre `config.php` dans Git. Ensuite :
 
 - **Cercles** : la voix est désactivée par défaut à la création ; le propriétaire du cercle l'active.
-- **Between Us** : deux comptes enregistrés (pas d'invité), pas en mode « un seul téléphone ». L'envoi n'est
-  possible qu'après la révélation de la station en cours (les deux ont confirmé) ou après la fin, pour ne rien
-  dévoiler avant.
+- **Between Us** : deux comptes enregistrés (pas d'invité), pas en mode « un seul téléphone », parcours en cours ou
+  terminé. Depuis 2.5.1 (I15), l'envoi ne dépend plus de la révélation : une note vocale est un message de la
+  conversation, pas une réponse, et l'application 2.5.1 montre le micro dans la carte « Conversation ».
 - L'application doit envoyer `X-Impact-Media: 1` (et `X-Impact-Duo: 2` pour Between Us).
 
 ## Suspension et retour arrière
 
 - **Code seul** : revenir à `6e33a23`. L'ancien code ouvre la base v18 sans migration descendante (testé :
   `tests/impact/migration_v18.py`). Les éléments supprimés entre-temps **réapparaissent** alors (les cercles
-  supprimés réapparaissent archivés), sans perte de données. Les retraits d'historique sont ignorés.
+  supprimés réapparaissent archivés), sans perte de données. Les retraits d'historique sont ignorés ; les messages
+  de conversation restent dans `duo_msgs` sans être servis, et l'envoi de notes vocales Between Us redevient
+  limité à après la révélation.
 - **Données** : restaurer la sauvegarde seulement sur décision explicite, car les écritures faites après la
   sauvegarde seraient perdues.
 
 ## Tests (faux hébergement, jamais la production)
 
-- `tests/impact/run.sh` : toutes les suites, dont la nouvelle `delete.php` (60 contrôles) et `web.js` (bouton
-  web).
+- `tests/impact/run.sh` : toutes les suites, dont la nouvelle `delete.php` (73 contrôles : suppression,
+  masquage, conversation) et `web.js` (bouton web, conversation entre deux navigateurs).
+- Application : `DeleteChatE2ETest` (dépôt Android) contre une copie locale de ce serveur
+  (`tools/e2e/impact-server.sh`).
 - Migrations : `tests/impact/migration.sh`, `tests/impact/migration_v16.sh`, `python3 tests/impact/migration_v17.py <php>`,
   `python3 tests/impact/migration_v18.py <php>`, et `python3 tests/impact/media_local.py <php>`.

@@ -819,7 +819,7 @@ Contrat d'API commun : `docs/impact-2.4.0-contrat.md`. Migration **v16** additiv
 l'application), vérifications, suspension et retour arrière : `docs/impact-2.4.0-deploiement.md`. Tests :
 `tests/impact/run.sh` (suite `duo_sync` en plus) et `tests/impact/migration_v16.sh`.
 
-### 18. Impact Challenge 2.5.1 (suppression et masquage)
+### 18. Impact Challenge 2.5.1 (suppression, masquage et conversation Between Us)
 
 - **Supprimer pour tous**, réservé au propriétaire : cercle personnel (`circle_delete`), défi (`play_delete`), parcours
   Between Us (`duo_delete`, hôte). Ce qui est encore ouvert est d'abord annulé comme avant (joueurs et partenaire
@@ -830,8 +830,17 @@ l'application), vérifications, suspension et retour arrière : `docs/impact-2.4
   mais plus rien n'est servi, ni les listes, ni les liens directs, ni les messages, ni les notes vocales (404). Les
   droits sont vérifiés sur le serveur ; les cartes portent `can_delete` et `can_hide`. Sur le web, `go.php` propose
   « Supprimer » ou « Retirer » avec confirmation.
+- **Conversation Between Us** (décision I15) : messages texte (`duo_msgs`, `duo_msg_send`, `duo_msg_delete`) et notes
+  vocales, ouverts avant la réponse, pendant l'attente et après la fin, dès que deux personnes sont dans le parcours
+  (pas de blocage, pas « un seul téléphone »). La conversation est séparée de la révélation : elle ne montre aucune
+  réponse cachée et ne change ni la progression ni le score. Envoi idempotent (`nonce`), lu / non lu
+  (`chat_seen`, `unread`), notification dans l'application au plus une fois par heure, pas de push natif. Web : carte
+  « Conversation » dans `go.php` ; application 2.5.1 : `DuoChat.kt`.
 - Pas de micro en 2.5.0 : les médias sont désactivés en production (`IMPACT_MEDIA_ENABLED`), donc `voice_notes: false`.
   Le propriétaire les active dans `config.php` (voir le guide).
+- Application Android 2.5.1 (versionCode 11, branche `claude/impact-2-5-1` du dépôt Android) : menus « Supprimer pour
+  tout le monde » / « Retirer de mon historique », correction du chevauchement avec la barre système dans Between Us,
+  carte « Conversation ». Sans le serveur 2.5.1, ces menus et la conversation restent masqués (compatibilité).
 
 Déploiement, vérifications et retour arrière : `docs/impact-2.5.1-deploiement.md`. Reprise du développement :
 `docs/DEVELOPMENT_HANDOVER.md`. Tests : suite `delete.php` dans `tests/impact/run.sh`, `tests/impact/migration_v18.py`.

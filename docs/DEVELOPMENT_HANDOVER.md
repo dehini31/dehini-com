@@ -2,15 +2,16 @@
 
 Short, current reference for whoever continues Impact Challenge (server + web here, Android app in
 `dehini31/impact-challenge-android`). Read `AGENTS.md` and `HANDOFF.md` first; this file is the Impact-specific
-map. Last update: 2026-12-13 (Claude Code, 2.5.1). Mark anything you have not checked yourself as *(unverified)*.
+map. Last update: 2026-12-13 (Claude Code, 2.5.1 server + Android). Mark anything you have not checked yourself as *(unverified)*.
 
 ## 1. Versions and branches
 
 | | Server / web (`dehini-com`) | Android (`impact-challenge-android`) |
 |---|---|---|
 | Production | `main` `6e33a23` = 2.5.0 (PR #110), schema v17, media flag **off** (verified read-only 2026-12-13) | 2.5.0 / versionCode 10 built and signed by the owner *(unverified here)* |
-| In progress | `claude/impact-2-5-1` (from `6e33a23`): soft deletion, schema v18 | 2.5.1 / versionCode 11: **blocked** — 2.5.0 source not on GitHub |
-| Last on GitHub | — | `main` `d920235` = 2.4.0 / 9; `a7d3715` = 2.2.2 language fix (older) |
+| In progress | `claude/impact-2-5-1` (from `6e33a23`), draft PR #111: soft deletion, conversation, schema v18 | `claude/impact-2-5-1` (from `d852ef5`): 2.5.1 / versionCode 11, debug APK built; not signed, not published |
+| Base on GitHub | — | `codex/impact-2-5-0-sound` `d852ef5` = 2.5.0 / 10 (music, sounds, media); `main` `d920235` = 2.4.0 / 9 |
+| Owner's PC | — | `codex/impact-2-6-0-experience` with **uncommitted** music-catalogue / UX work: never overwrite it; 2.5.1 is a separate branch |
 
 Rollback reference for 2.5.1: code `6e33a23` + the SQLite backup taken before merging
 (`docs/impact-2.5.1-deploiement.md`).
@@ -39,10 +40,11 @@ Rollback reference for 2.5.1: code `6e33a23` + the SQLite backup taken before me
    (`docs/impact-2.5.1-deploiement.md`); never hardcode the capability.
 3. Once on, further gates (server-enforced, `media_voice_scope`): circle voice is off by default and the circle
    owner enables it; Between Us needs two registered accounts, not `single_phone`, status in progress or
-   completed, and sending only after the current station is revealed or the journey is over (no hidden answer
-   leaks).
-4. The Android half of the chain (DTO `voiceNotes`, cached user refresh after login, header, UI conditions) could
-   not be checked: the 2.5.0 source is only on the owner's PC.
+   completed. Since 2.5.1 (decision I15) sending no longer waits for the reveal: a voice note is a conversation
+   message, never an answer.
+4. Android (checked in `d852ef5`): `HeadersInterceptor` sends `X-Impact-Media: 1`; the user DTO reads
+   `voice_notes`; `VoiceNotesButton` renders only when `voiceNotes == true`. 2.5.1 shows it inside the Between Us
+   « Conversation » card when the server says `voice` (media on and two registered accounts).
 
 ## 4. Deletion and hiding (2.5.1, server done)
 
@@ -51,7 +53,29 @@ Owner deletes for everyone (`circle_delete`, `play_delete`, `duo_delete`); membe
 otherwise). Soft deletion: `deleted` timestamp on `circles` / `games` / `duo_sessions`, `user_hidden` table;
 `circle_row`, `game_row`, `game_by_code`, `duo_find` skip deleted rows, so every path (lists, direct links,
 messages, voice notes) answers 404. Cards carry `can_delete` / `can_hide`. Contract table:
-`docs/impact-2.5.1-deploiement.md`. Web: buttons in `go.php`. Android: menus still to add (blocked).
+`docs/impact-2.5.1-deploiement.md`. Web: buttons in `go.php`. Android 2.5.1: « Delete for everyone » (owner /
+host) or « Remove from my history » (closed) with a confirmation, in the circle, challenge (live and quick) and
+journey screens; back to the list on success (lists refresh on resume).
+
+## 4b. Between Us conversation (2.5.1, decision I15)
+
+Text (`duo_msgs`, `duo_msg_send` with a 32-hex `nonce`, `duo_msg_delete`) plus the existing voice notes, open while
+the journey is `in_progress` or `completed` with two people, no block, not `single_phone` (`duo_chat_access`).
+Separate from the reveal: never reads or sends answers, no effect on progression or score. Read state:
+`duo_participants.chat_seen` (`read=1`), `unread` in the journey card, `partner_seen` for « Seen ». In-app
+notification `duo.message_received` at most once an hour per journey; no native push. Web: card in `go.php`
+(polls every 5 s). Android: `ui/screens/duo/DuoChat.kt` (polls every 5 s while visible; sending / not sent, tap to
+retry; RTL bubbles). Images in the conversation are **not** done.
+
+## 4c. Android 2.5.1 (branch `claude/impact-2-5-1` of `impact-challenge-android`)
+
+- System bars: the Between Us hub and journey `LazyColumn`s used `imePadding()` only, so their last items sat under
+  the navigation bar (edge-to-edge). They now use `windowInsetsPadding(navigationBars ∪ ime)`. Other full-screen
+  routes already pad for the navigation bar; tab screens get `barPadding` from `ImpactRoot`.
+- Strings: `tools/i18n/strings_251.py` (ar/fr/en), generated with `python3 tools/i18n/strings.py`.
+- Untouched: music catalogue, sound effects, media (photos, voice), DYKM, live and quick challenges.
+- Install for testing (keeps data; the debug build has its own `-debug` id, the store app stays):
+  `adb install -r app-debug.apk`. Never `adb uninstall` the production app.
 
 ## 5. Tests (fake hosting only; never production)
 
@@ -71,18 +95,21 @@ tests/impact/migration_v16.sh /tmp/imp-m16
 python3 tests/impact/migration_v18.py /path/to/php
 ```
 
+Android, against a throw-away copy of this server (never production):
+`IMPACT_BETWEEN_US=1 tools/e2e/impact-server.sh <dehini-com checkout> <work dir> 8131`, then
+`IMPACT_E2E_API=http://127.0.0.1:8131/impact/ IMPACT_E2E_DB=<work dir>/impact-data/impact.sqlite ./gradlew
+:app:testDebugUnitTest --tests '*E2E*'` (needs `php` on the PATH).
+
 `run.sh` uses ports 8095 and 8105-8113. The Python tests expect a PHP binary with its extensions in `<php dir>/ext`
 (Windows layout); on Linux use a small wrapper that drops `-n` and the `extension=` options (see `HANDOFF.md`).
 Results on 2026-12-13: see `HANDOFF.md`.
 
-## 6. Open work, in order (owner's 2.5.1 priorities)
+## 6. Open work, in order
 
-1. **P0 Android** (blocked): push the 2.5.0 source (`git push -u origin codex/impact-2-5-0-sound` from the local
-   Android folder), then: delete / leave / hide menus with confirmation (use `can_delete` / `can_hide`), system-bar
-   and keyboard insets (edge-to-edge, `imePadding`), RTL, ar/fr/en strings via `tools/i18n`, versionCode 11, debug
-   build installed with `adb install -r` (keeps data; never uninstall the production app).
-2. **P1 Between Us conversation** (text, image, voice; before, during and after answering; never reveals answers;
-   no effect on progression): needs a new additive `duo_msgs` table and actions, plus relaxing the voice gate to
-   the conversation channel only. Not started — P0 must be validated first.
-3. **P2** presence and notifications reuse `duo_ping` and the notification centre. There is **no native push
-   provider**: adding one (e.g. FCM) needs the owner's approval.
+1. **Owner validation**: install the 2.5.1 debug APK on the phone (`adb install -r`), try deletion, hiding, the
+   conversation (two accounts) and the system bars in ar/fr/en; review draft PR #111.
+2. **Server deployment** (owner only): backup, merge PR #111, read-only checks, then enable `IMPACT_MEDIA_ENABLED`
+   for voice (`docs/impact-2.5.1-deploiement.md`).
+3. **Release** (owner only): sign 2.5.1 / 11 with the original upload key and publish; merge the Android branch.
+   The 2.6.0 work on the PC (`codex/impact-2-6-0-experience`) must be rebased or merged on top by its author.
+4. Later: images in the conversation; native push (no provider exists, needs the owner's approval).

@@ -6,24 +6,28 @@ under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log, incl.
 
 ## Current state — 2026-12-13 (Claude Code, Impact Challenge 2.5.1)
 
-- **Branch `claude/impact-2-5-1`** from `origin/main` `6e33a23` (2.5.0 merged, PR #110). Rollback reference: `6e33a23`
-  + SQLite backup before merge. Committed and pushed; **not merged, not deployed**. Impact map:
-  `docs/DEVELOPMENT_HANDOVER.md`; deploy: `docs/impact-2.5.1-deploiement.md`; decision I14.
-- **Done (server P0)**: soft deletion, owner-only for everyone (`circle_delete`, `play_delete`, `duo_delete`), members
-  hide closed items (`play_hide_game`, `duo_hide`), schema **v18** additive, `can_delete`/`can_hide` in cards, web
-  buttons in `go.php`.
-- **Voice root cause (verified read-only)**: production `IMPACT_MEDIA_ENABLED` is off (`media_voice_list` +
-  `X-Impact-Media: 1` → 404), so `voice_notes: false` and the mic is hidden by design. The owner enables it in the
-  private config. No code forces it.
+- **Server branch `claude/impact-2-5-1`** from `origin/main` `6e33a23` (2.5.0, PR #110), **draft PR #111**. Pushed;
+  **not merged, not deployed**. Rollback: `6e33a23` + SQLite backup. Map: `docs/DEVELOPMENT_HANDOVER.md`; deploy:
+  `docs/impact-2.5.1-deploiement.md`; decisions I14 (deletion), I15 (conversation).
+- **Server done**: soft deletion owner-only (`circle_delete`, `play_delete`, `duo_delete`), members hide closed items
+  (`play_hide_game`, `duo_hide`); Between Us conversation separate from the reveal (`duo_msgs`, `duo_msg_send`,
+  `duo_msg_delete`; voice gate no longer tied to the reveal); schema **v18** additive; web buttons + conversation
+  card in `go.php`.
+- **Android branch `claude/impact-2-5-1`** (repo `impact-challenge-android`) from `d852ef5` (= `codex/impact-2-5-0-sound`,
+  2.5.0 / 10): delete / hide menus (circle, challenge live + quick, journey), Between Us system-bar overlap fixed,
+  conversation card (`DuoChat.kt`), strings `tools/i18n/strings_251.py`, **2.5.1 / versionCode 11**. Debug APK built,
+  nothing signed or published. The owner's PC branch `codex/impact-2-6-0-experience` (uncommitted 2.6.0 work) was
+  not touched.
+- **Voice**: production `IMPACT_MEDIA_ENABLED` is off (`media_voice_list` + `X-Impact-Media: 1` → 404), so the mic
+  is hidden by design. Owner enables it in the private config after the backup. No code forces it.
 - **Tests 2026-12-13 (all green)**: `tests/impact/run.sh` exit 0 (play 151, library 41, duo 88, duo_sync 114,
-  ourimpact 55, notify 60, group_pack 36, web.js 51, **delete 60**, google 31, password 17, v230 69, admin cookie).
-  `migration.sh` OK, `migration_v16.sh` OK, `migration_v17.py` OK (+ legacy play/google/v230), **`migration_v18.py`
-  OK** (v17→v18, 2.5.0 code on v18, restore), `media_local.py` 53 + 17. The Python tests ran through a Linux
-  wrapper around `php` (drops `-n` / `extension=`), kept in the scratchpad only.
-- **Blocked**: Android 2.5.1 (versionCode 11). The 2.5.0 source (`codex/impact-2-5-0-sound`) exists only on the
-  owner's PC; GitHub `main` is 2.4.0. The PC folder and the phone (ADB) are not reachable from this cloud session.
-- **Next**: the owner pushes the Android branch. Then add Android P0 (delete / leave / hide menus, insets, keyboard,
-  RTL, versionCode 11, `adb install -r`), then P1 conversation, then P2 (no native push provider exists).
+  ourimpact 56, notify 60, group_pack 36, web.js 53, delete 73, google 31, password 17, v230 69, admin cookie);
+  `migration.sh`, `migration_v16.sh`, `migration_v17.py`, `migration_v18.py`, `media_local.py` OK. Android against a
+  local copy of this branch: `*E2E*` 24 passed / 1 skipped by design (incl. new `DeleteChatE2ETest`), full
+  `testDebugUnitTest`, `lintRelease`, `assembleDebug` (see the Android `HANDOFF.md` for the final result).
+  The Python tests ran through a Linux wrapper around `php` kept in the scratchpad only.
+- **Next (owner)**: install the debug APK (`adb install -r`), validate; review PR #111; backup, merge, enable media;
+  sign and publish 2.5.1 / 11. Not done: images in the conversation, native push (no provider; needs approval).
 
 ## Current state - 2026-12-13 (ChatGPT, Impact Challenge 2.5.0)
 
