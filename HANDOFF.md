@@ -4,6 +4,33 @@ Short shared state for Claude Code and Codex (`AGENTS.md` § 6): current state, 
 under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log, incl. this file as it stood before the
 2.3.0 checkpoint). No secrets; mark anything not verified *(unverified)*.
 
+## Current state — 2026-12-13 (Claude Code, Impact Challenge 2.5.1)
+
+- **Server branch `claude/impact-2-5-1`** from `origin/main` `6e33a23` (2.5.0, PR #110), **draft PR #111**. Pushed;
+  **not merged, not deployed**. Rollback: `6e33a23` + SQLite backup. Map: `docs/DEVELOPMENT_HANDOVER.md`; deploy:
+  `docs/impact-2.5.1-deploiement.md`; decisions I14 (deletion), I15 (conversation).
+- **Server done**: soft deletion owner-only (`circle_delete`, `play_delete`, `duo_delete`), members hide closed items
+  (`play_hide_game`, `duo_hide`); Between Us conversation separate from the reveal (`duo_msgs`, `duo_msg_send`,
+  `duo_msg_delete`; voice gate no longer tied to the reveal); schema **v18** additive; web buttons + conversation
+  card in `go.php`.
+- **Android branch `claude/impact-2-5-1`** at `f9b74bb`, pushed, no PR (repo `impact-challenge-android`) from `d852ef5` (= `codex/impact-2-5-0-sound`,
+  2.5.0 / 10): delete / hide menus (circle, challenge live + quick, journey), Between Us system-bar overlap fixed,
+  conversation card (`DuoChat.kt`), strings `tools/i18n/strings_251.py`, **2.5.1 / versionCode 11**. Debug APK built,
+  nothing signed or published. The owner's PC branch `codex/impact-2-6-0-experience` (uncommitted 2.6.0 work) was
+  not touched.
+- **Voice**: production `IMPACT_MEDIA_ENABLED` is off (`media_voice_list` + `X-Impact-Media: 1` → 404), so the mic
+  is hidden by design. Owner enables it in the private config after the backup. No code forces it.
+- **Tests 2026-12-13 (all green)**: `tests/impact/run.sh` exit 0 (play 151, library 41, duo 88, duo_sync 114,
+  ourimpact 56, notify 60, group_pack 36, web.js 53, delete 73, google 31, password 17, v230 69, admin cookie);
+  `migration.sh`, `migration_v16.sh`, `migration_v17.py`, `migration_v18.py`, `media_local.py` OK. Android against a
+  local copy of this branch: full `testDebugUnitTest` 131 tests, 0 failures, 2 skipped by design (incl. new
+  `DeleteChatE2ETest`, screenshot `12_conversation` fr/ar/en); `lintRelease` 0 errors, no new warning; debug APKs
+  (production API, and a `-PimpactLocalApi` variant for a local server via `adb reverse`): sizes and SHA-256 in the
+  Android `docs/RELEASE_2.5.1.md` § 4. **No real-device test** (no ADB from the cloud session).
+  The Python tests ran through a Linux wrapper around `php` kept in the scratchpad only.
+- **Next (owner)**: install the debug APK (`adb install -r`), validate; review PR #111; backup, merge, enable media;
+  sign and publish 2.5.1 / 11. Not done: images in the conversation, native push (no provider; needs approval).
+
 ## Current state - 2026-12-13 (ChatGPT, Impact Challenge 2.5.0)
 
 - Feature branch codex/impact-2-5-0-sound from main 7946bf1; Android companion branch same name. Owner requested server update; prepare PR for owner merge only, backup first. Production unchanged.

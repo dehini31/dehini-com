@@ -70,6 +70,14 @@ status changes; keep the history of finished items short.
   Tests green (see `HANDOFF.md`); not merged, not deployed, nothing signed or published. Owner: deploy the server
   first per `docs/impact-2.4.0-deploiement.md`, then the signed AAB.
 
+- **Impact Challenge 2.5.1** (2026-12-13, decisions I14, I15): server branch `claude/impact-2-5-1` from `main`
+  `6e33a23` (draft PR #111): soft deletion / hiding of circles, games and Between Us journeys, Between Us
+  conversation separate from the reveal (schema v18), web buttons and conversation in `go.php`, tests green; not
+  merged, not deployed. Android branch `claude/impact-2-5-1` from `d852ef5` (2.5.0): delete / hide menus, system-bar
+  fix, conversation card, 2.5.1 / versionCode 11, debug APK built; not signed, not published. Voice: production
+  media flag off (owner action). Not done: images in the conversation, native push (no provider). Handover:
+  `docs/DEVELOPMENT_HANDOVER.md`.
+
 ## Pending — owner actions (outside the code)
 
 - [ ] **Studioma billing (PayPal, replaces Paddle — decision S41, 2026-11-23)** — code on branch

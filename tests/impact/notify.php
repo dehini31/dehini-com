@@ -112,8 +112,8 @@ $r = req($A, 'notify_zzz_unknown');
 check($r['code'] === 404, 'notify_zzz_unknown : action inconnue refusée (404)');
 
 $r = req($A, 'notify_prefs');
-check($r['code'] === 200 && $r['quiet_start'] === -1 && $r['quiet_end'] === -1 && $r['mute'] === [] && count($r['events']) === 24,
-    'notify_prefs : réglages par défaut (pas de silence, 24 événements listés)');
+check($r['code'] === 200 && $r['quiet_start'] === -1 && $r['quiet_end'] === -1 && $r['mute'] === [] && count($r['events']) === 25,
+    'notify_prefs : réglages par défaut (pas de silence, 25 événements listés)');
 
 /* ----------------------------------------------------------------------- invitation : reçue, acceptée */
 

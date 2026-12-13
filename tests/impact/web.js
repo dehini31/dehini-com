@@ -110,6 +110,13 @@ const LONG_AR = 'رحلتنا الأولى معاً إلى الجبال كانت
     await hp.waitForSelector('#active-q', { timeout: 10000 });
     check((await text(hp, '#station-label')).includes('Station 1 sur 5'), 'hôte : même station que l\'invité');
 
+    // 2.5.1 : conversation ouverte avant toute réponse ; le message de l'hôte arrive chez l'invité (relecture 5 s).
+    check(await hp.locator('#chat').count() === 1 && await gp.locator('#chat').count() === 1, 'conversation proposée aux deux avant de répondre');
+    await hp.fill('#chat-input', 'Bonjour, on commence ?');
+    await hp.click('#chat-send');
+    await gp.waitForFunction(() => /Bonjour, on commence/.test((document.getElementById('chat-list') || {}).innerText || ''), null, { timeout: 12000 })
+      .then(() => check(true, ''), () => check(false, 'invité : message de l\'hôte reçu dans la conversation'));
+
     // DUO-04 : l'invité commence à écrire ; l'hôte voit « écrit… » ; la saisie de l'invité survit aux relectures.
     await gp.click('#f-answer');
     await gp.keyboard.type('كلمات تجريبية لم تُرسل', { delay: 30 });
@@ -215,6 +222,14 @@ const LONG_AR = 'رحلتنا الأولى معاً إلى الجبال كانت
     await hp.waitForSelector('text=My private journeys');
     check(await hp.evaluate(() => document.documentElement.lang) === 'en', 'hub : changement de langue');
     await shot(hp, '09-accueil-en');
+
+    // 2.5.1 : l'hôte supprime le parcours terminé pour les deux, après confirmation ; il quitte la liste.
+    const del = hp.locator('#mine .row', { hasText: 'Zoé' }).getByRole('button', { name: /^Delete/ });
+    check(await del.count() === 1, 'hub : bouton « Delete » (hôte) avec un nom accessible');
+    hp.once('dialog', d => d.accept());
+    await del.click();
+    await hp.waitForFunction(() => !/Zoé/.test((document.getElementById('mine') || {}).innerText || ''), null, { timeout: 10000 })
+      .then(() => check(true, ''), () => check(false, 'hub : parcours supprimé retiré de la liste'));
 
     check(errors.length === 0, 'aucune erreur JavaScript (' + errors.join(' | ') + ')');
   } catch (e) {

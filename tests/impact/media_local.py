@@ -82,7 +82,7 @@ def main():
                 db=sqlite3.connect(dbpath)
                 db.execute("PRAGMA foreign_keys=ON")
                 db.execute("PRAGMA busy_timeout=5000")
-                check(db.execute("PRAGMA user_version").fetchone()[0]==17,"fresh migration v17")
+                check(db.execute("PRAGMA user_version").fetchone()[0]==18,"fresh migration v18")
                 a,b,c,no,guest=[account(db),account(db),account(db),account(db,False),account(db,True,True)]
                 check(req("me",who=a)[1]["user"]["profile_photo"] and req("me",who=a)[1]["user"]["voice_notes"],"media capabilities advertised")
                 check(not req("me",who=guest)[1]["user"]["voice_notes"],"guest capabilities disabled")
@@ -150,8 +150,8 @@ def main():
                 duo=db.execute("INSERT INTO duo_sessions(code,host_uid,mode,play_mode,lang,status,created,updated,flow,cur_ord) VALUES(?,?,'mixed','direct','fr','in_progress',?,?,1,1)",(token(4).upper(),a["id"],int(time.time()),int(time.time()))).lastrowid
                 db.executemany("INSERT INTO duo_participants(session_id,role,uid,joined) VALUES(?,?,?,?)",[(duo,"A",a["id"],int(time.time())),(duo,"B",b["id"],int(time.time()))]);db.commit()
                 duo_body={**body,"scope":"duo","id":duo,"nonce":token()}
-                check(not req("media_voice_list",who=a,query={"scope":"duo","id":duo})[1]["can_send"],"duo before reveal cannot send")
-                check(req("media_voice_send",duo_body,who=a)[0]==403,"server enforces reveal gate")
+                # 2.5.1 (I15) : la conversation est séparée de la révélation, ouverte avant de répondre.
+                check(req("media_voice_list",who=a,query={"scope":"duo","id":duo})[1]["can_send"],"duo conversation open before reveal")
                 db.executemany("INSERT INTO duo_answers(session_id,ord,uid,kind,share,locked,created,updated) VALUES(?,1,?,'answer','private',1,?,?)",[(duo,a["id"],int(time.time()),int(time.time())),(duo,b["id"],int(time.time()),int(time.time()))]);db.commit()
                 check(req("media_voice_list",who=a,query={"scope":"duo","id":duo})[1]["can_send"],"duo after both lock can send")
                 dmid=req("media_voice_send",duo_body,who=a)[1]["note"]["id"]

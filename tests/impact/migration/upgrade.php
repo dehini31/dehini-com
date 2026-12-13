@@ -6,7 +6,7 @@ $before = json_decode(file_get_contents($SNAP), true);
 $r = req($API, null, 'config');
 check(($r['code'] ?? 0) === 200, 'premier appel v8 ' . $r['raw']);
 $db = pdo($DBP);
-check((int) $db->query('PRAGMA user_version')->fetchColumn() === 17, 'user_version = 17');
+check((int) $db->query('PRAGMA user_version')->fetchColumn() === 18, 'user_version = 18');
 check($db->query('PRAGMA integrity_check')->fetchColumn() === 'ok', 'integrity_check');
 check(count($db->query('PRAGMA foreign_key_check')->fetchAll()) === 0, 'foreign_key_check vide');
 // migrate_v13 (additif, ALTER TABLE ADD COLUMN ... DEFAULT 'published') : la colonne existe et toute
@@ -67,5 +67,5 @@ check($db->query('PRAGMA integrity_check')->fetchColumn() === 'ok', 'integrity_c
 check(count($db->query('PRAGMA foreign_key_check')->fetchAll()) === 0, 'foreign_key_check après usage');
 // Migration idempotente : un second passage ne change rien.
 $r = req($API, null, 'config');
-check((int) $db->query('PRAGMA user_version')->fetchColumn() === 17, 'second passage : toujours v17');
+check((int) $db->query('PRAGMA user_version')->fetchColumn() === 18, 'second passage : toujours v18');
 done('Migration v7 → v8');

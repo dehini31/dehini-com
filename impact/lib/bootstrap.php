@@ -108,6 +108,7 @@ function migrate(PDO $pdo): void
     if ($v < 15) migrate_v15($pdo);
     if ($v < 16) migrate_v16($pdo);
     if ($v < 17) migrate_v17($pdo);
+    if ($v < 18) migrate_v18($pdo);
 }
 
 function migrate_v1(PDO $pdo): void
@@ -1292,6 +1293,43 @@ function migrate_v17(PDO $pdo): void
     CREATE INDEX IF NOT EXISTS voice_circle ON voice_notes(circle_id,id);
     CREATE INDEX IF NOT EXISTS voice_duo ON voice_notes(duo_id,id);
     PRAGMA user_version = 17;
+    SQL);
+}
+
+/**
+ * 2.5.1 — suppression douce (jamais de DELETE) : `deleted` = horodatage de la suppression « pour tout le
+ * monde » décidée par le propriétaire (cercle personnel, défi, parcours Between Us) ; 0 = visible.
+ * `user_hidden` : ce qu'un membre a retiré de SON historique seulement (défi ou parcours terminé).
+ * `duo_msgs` : conversation texte d'un parcours Between Us, séparée des réponses (jamais une réponse) ;
+ * `duo_participants.chat_seen` : dernier passage dans la conversation (ms), pour les non-lus.
+ * Additif : l'ancien code (2.5.0) ignore ces colonnes ; en cas de retour arrière, les éléments supprimés
+ * réapparaissent simplement (aucune donnée perdue).
+ */
+function migrate_v18(PDO $pdo): void
+{
+    add_column($pdo, 'circles', 'deleted', 'INTEGER NOT NULL DEFAULT 0');
+    add_column($pdo, 'games', 'deleted', 'INTEGER NOT NULL DEFAULT 0');
+    add_column($pdo, 'duo_sessions', 'deleted', 'INTEGER NOT NULL DEFAULT 0');
+    add_column($pdo, 'duo_participants', 'chat_seen', 'INTEGER NOT NULL DEFAULT 0');
+    $pdo->exec(<<<SQL
+    CREATE TABLE IF NOT EXISTS user_hidden (
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL CHECK (kind IN ('game', 'duo')),
+        ref INTEGER NOT NULL,
+        at INTEGER NOT NULL,
+        PRIMARY KEY (uid, kind, ref)
+    );
+    CREATE TABLE IF NOT EXISTS duo_msgs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id INTEGER NOT NULL REFERENCES duo_sessions(id) ON DELETE CASCADE,
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        nonce TEXT NOT NULL,
+        body TEXT NOT NULL,
+        at INTEGER NOT NULL,
+        UNIQUE (uid, nonce)
+    );
+    CREATE INDEX IF NOT EXISTS duo_msgs_session ON duo_msgs(session_id, id);
+    PRAGMA user_version = 18;
     SQL);
 }
 

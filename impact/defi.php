@@ -32,8 +32,8 @@ $ccode = strtoupper(trim((string) ($_GET['cercle'] ?? '')));
 $isGame = preg_match('/^[A-Z0-9]{6,16}$/', $code) === 1;
 $isCircle = !$isGame && preg_match('/^[A-Z0-9]{6,16}$/', $ccode) === 1;
 
-$game = $isGame ? row1("SELECT * FROM games WHERE code = ? AND status != 'DRAFT'", [$code]) : null;
-$circle = $isCircle ? row1("SELECT * FROM circles WHERE invite = ? AND kind = 'personal'", [$ccode]) : null;
+$game = $isGame ? row1("SELECT * FROM games WHERE code = ? AND status != 'DRAFT' AND deleted = 0", [$code]) : null;
+$circle = $isCircle ? row1("SELECT * FROM circles WHERE invite = ? AND kind = 'personal' AND deleted = 0", [$ccode]) : null;
 
 $lang = impact_lang($_GET['lang'] ?? ($game['lang'] ?? 'fr'));
 $dir = $lang === 'ar' ? 'rtl' : 'ltr';
