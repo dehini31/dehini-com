@@ -6,8 +6,10 @@ under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log, incl.
 
 ## Current state — 2026-12-13 (Claude Code, Impact Challenge 2.5.1)
 
-- **Server branch `claude/impact-2-5-1`** from `origin/main` `6e33a23` (2.5.0, PR #110), **draft PR #111**. Pushed;
-  **not merged, not deployed**. Rollback: `6e33a23` + SQLite backup. Map: `docs/DEVELOPMENT_HANDOVER.md`; deploy:
+- **Server: PR #111 merged by the owner on 2026-12-13 15:08 UTC (`main` `033ce21`) = deployed by the cron.** Checked
+  from outside (read-only, 15:10 UTC): the new `go.php` is served (`duo_delete` present); `media_voice_list` still
+  404 = media flag off. Not checked from here: the pre-merge SQLite backup, `~/deploy-dehini.log`, schema 18 (owner,
+  read-only commands in `docs/impact-2.5.1-deploiement.md`). Rollback: `6e33a23` + SQLite backup. Map: `docs/DEVELOPMENT_HANDOVER.md`; deploy:
   `docs/impact-2.5.1-deploiement.md`; decisions I14 (deletion), I15 (conversation).
 - **Server done**: soft deletion owner-only (`circle_delete`, `play_delete`, `duo_delete`), members hide closed items
   (`play_hide_game`, `duo_hide`); Between Us conversation separate from the reveal (`duo_msgs`, `duo_msg_send`,
@@ -28,8 +30,8 @@ under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log, incl.
   (production API, and a `-PimpactLocalApi` variant for a local server via `adb reverse`): sizes and SHA-256 in the
   Android `docs/RELEASE_2.5.1.md` § 4. **No real-device test** (no ADB from the cloud session).
   The Python tests ran through a Linux wrapper around `php` kept in the scratchpad only.
-- **Next (owner)**: install the debug APK (`adb install -r`), validate; review PR #111; backup, merge, enable media;
-  sign and publish 2.5.1 / 11. Not done: images in the conversation, native push (no provider; needs approval).
+- **Next (owner)**: read-only post-merge checks; install the debug APK (`adb install -r`, it talks to dehini.com, now
+  2.5.1) and validate; enable media if wanted; sign and publish 2.5.1 / 11; merge the Android branch. Not done: images in the conversation, native push (no provider; needs approval).
 
 ## Current state - 2026-12-13 (ChatGPT, Impact Challenge 2.5.0)
 
