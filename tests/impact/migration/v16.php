@@ -74,7 +74,7 @@ $st = json_decode((string) file_get_contents($stateFile), true);
 
 if ($STEP === 'upgrade') {
     check(call($API, null, 'config')['code'] === 200, 'code 2.4.0 : premier appel');
-    check(n($db, 'PRAGMA user_version') === 16, 'migration : user_version = 16');
+    check(n($db, 'PRAGMA user_version') === 17, 'migration : user_version = 17 (v16 + medias)');
     check($db->query('PRAGMA integrity_check')->fetchColumn() === 'ok', 'migration : integrity_check');
     check(count($db->query('PRAGMA foreign_key_check')->fetchAll()) === 0, 'migration : foreign_key_check vide');
     check(json_encode(duo_tables(snapshot($db, [], $st['cols']))) === file_get_contents("$DIR/snap-v15.json"), 'migration : comptes, réponses, sessions et bibliothèque identiques (colonnes d\'avant)');
@@ -127,7 +127,7 @@ if ($STEP === 'upgrade') {
 if ($STEP === 'rollback') {
     $S = (int) $st['S'];
     check(call($API, null, 'config')['code'] === 200 && call($API, null, 'stats')['code'] === 200, 'ancien code sur la base v16 : config, stats');
-    check(n($db, 'PRAGMA user_version') === 16, 'ancien code : la base reste v16 (aucune migration descendante)');
+    check(n($db, 'PRAGMA user_version') === 17, 'ancien code : la base reste v17 (aucune migration descendante)');
     $r = call($API, $A, 'duo_my');
     check($r['code'] === 200 && count($r['items'] ?? $r['sessions'] ?? []) >= 3, 'ancien code : liste des sessions de A ' . $r['raw']);
     $r = call($API, $B, 'duo_state', null, ['session' => $L, 'lang' => 'fr']);

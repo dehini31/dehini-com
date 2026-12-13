@@ -107,6 +107,7 @@ function migrate(PDO $pdo): void
     if ($v < 14) migrate_v14($pdo);
     if ($v < 15) migrate_v15($pdo);
     if ($v < 16) migrate_v16($pdo);
+    if ($v < 17) migrate_v17($pdo);
 }
 
 function migrate_v1(PDO $pdo): void
@@ -1263,6 +1264,34 @@ function migrate_v16(PDO $pdo): void
         PRIMARY KEY (session_id, ord, uid)
     );
     PRAGMA user_version = 16;
+    SQL);
+}
+
+/** v17: bounded profile photos and private voice notes, additive; data cascades with its owner/scope. */
+function migrate_v17(PDO $pdo): void
+{
+    $pdo->exec(<<<SQL
+    CREATE TABLE IF NOT EXISTS profile_photos (
+        uid INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        photo_key TEXT NOT NULL UNIQUE,
+        jpeg BLOB NOT NULL,
+        updated INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS voice_notes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        circle_id INTEGER REFERENCES circles(id) ON DELETE CASCADE,
+        duo_id INTEGER REFERENCES duo_sessions(id) ON DELETE CASCADE,
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        nonce TEXT NOT NULL,
+        wav BLOB NOT NULL,
+        duration_ms INTEGER NOT NULL,
+        created INTEGER NOT NULL,
+        CHECK ((circle_id IS NULL) <> (duo_id IS NULL)),
+        UNIQUE (uid, nonce)
+    );
+    CREATE INDEX IF NOT EXISTS voice_circle ON voice_notes(circle_id,id);
+    CREATE INDEX IF NOT EXISTS voice_duo ON voice_notes(duo_id,id);
+    PRAGMA user_version = 17;
     SQL);
 }
 

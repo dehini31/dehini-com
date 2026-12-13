@@ -53,6 +53,7 @@ suite() { local f=$1; shift; timeout -k 5 120 php "$HERE/$f" "$@" || { local c=$
 suite play.php "$API" "$DB"
 for f in library duo duo_sync ourimpact notify group_pack web; do suite "$f.php" "$API" "$DB" "$DIR" "$PORT"; done
 suite google.php "$API" "$DB"
+suite password_change.php "$API" "$DB"
 suite v230.php "$API" "$DB" "$DIR"
 
 # Connexion réelle à /admin puis file de modération d'Impact, avec un pot à cookies qui respecte leur

@@ -732,7 +732,7 @@ function storyItem(s) {
 }
 
 /* ------------------------------------------- Signalements des défis et des cercles */
-const SRKIND = { user: "Personne", game: "Défi", game_msg: "Message d'un défi", circle: "Cercle", circle_msg: "Message d'un cercle" };
+const SRKIND = { user: "Personne", game: "Défi", game_msg: "Message d'un défi", circle: "Cercle", circle_msg: "Message d'un cercle", voice_note: "Message vocal" };
 async function loadSocialReports() {
   const d = await call("api.php?action=mod_social");
   $("#srCount").textContent = "(" + d.items.length + ")";
@@ -742,15 +742,20 @@ function reportItem(r) {
   const c = r.context || {};
   const act = (label, cls, fn) => el("button", { class: "btn btn-sm " + cls, type: "button", onclick: fn }, label);
   const who = p => p ? (p.name || "?") + (p.handle ? " @" + p.handle : "") + " (n° " + p.id + ")" : "";
-  const author = { user: c.id ?? r.ref, game: c.host, game_msg: c.uid, circle: c.owner, circle_msg: c.uid }[r.kind] ?? null;
+  const author = { user: c.id ?? r.ref, game: c.host, game_msg: c.uid, circle: c.owner, circle_msg: c.uid, voice_note: c.uid }[r.kind] ?? null;
   const what = r.kind === "game_msg" || r.kind === "circle_msg" ? c.body
     : r.kind === "game" ? (c.title || "") + " · code " + (c.code || "") + " · " + (c.status || "")
     : r.kind === "circle" ? (c.name || "") + " · " + (c.status || "")
+    : r.kind === "voice_note" ? (c.duration_ms ? Math.ceil(c.duration_ms/1000) + " s — message signalé" : "")
     : r.kind === "user" ? who(c) : "";
   const close = hide => async () => { await call("api.php?action=mod_social_set", { id: r.id, hide }); loadSocialReports(); };
   return el("article", { class: "item" },
     el("p", { class: "q-top", text: (SRKIND[r.kind] || r.kind) + " n° " + r.ref }),
     el("p", { class: "exp", dir: "auto", text: what || "(contenu supprimé)" }),
+    r.kind === "voice_note" && c.id ? el("audio", { controls: true, preload: "none", src: "api.php?action=media_reported_voice&report=" + encodeURIComponent(r.id) }) : null,
+    r.kind === "user" && c.has_photo ? act("Afficher la photo signalée", "btn-line", (ev) => {
+      ev.currentTarget.replaceWith(el("img", { src: "api.php?action=media_reported_photo&report=" + encodeURIComponent(r.id), width: 128, height: 128, alt: "Photo du compte signalé" }));
+    }) : null,
     r.reason ? el("p", { class: "imp", dir: "auto", text: "Motif : " + r.reason }) : null,
     el("div", { class: "meta" },
       el("span", { text: "Signalé par " + who(r.by) }),
@@ -758,7 +763,11 @@ function reportItem(r) {
       c.hidden ? el("span", { class: "badge b-hidden", text: "Déjà masqué" }) : null,
       el("span", { text: new Date(r.created * 1000).toLocaleString("fr-FR") })),
     el("div", { class: "actions" },
-      r.kind !== "user" ? act("Masquer et clore", "btn-line", close(true)) : null,
+      r.kind !== "user" ? act(r.kind === "voice_note" ? "Supprimer le vocal et clore" : "Masquer et clore", "btn-line", close(true)) : null,
+      r.kind === "user" && c.has_photo ? act("Supprimer la photo et clore", "btn-line", async () => {
+        if (!confirm("Retirer uniquement la photo de ce compte ?")) return;
+        await call("api.php?action=mod_social_set", {id:r.id, hide:true, remove_photo:true}); loadSocialReports();
+      }) : null,
       act("Clore sans suite", "btn-pos", close(false)),
       author ? act("Supprimer le compte de l'auteur", "btn-neg", async () => {
         if (!confirm("Supprimer définitivement le compte n° " + author + " et toutes ses données ?")) return;

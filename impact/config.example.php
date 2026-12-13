@@ -45,3 +45,6 @@ define('IMPACT_MAIL_BATCH', 80);    // emails max par passage du cron
 // « Our Impact » (ourimpact_*) : reporté à une version ultérieure, laisser éteint. N'a d'effet qu'avec
 // IMPACT_BETWEEN_US_ENABLED.
 // define('IMPACT_OUR_IMPACT_ENABLED', false);
+
+// 2.5.0: bounded photo upload and private voice notes (enable only after tests).
+// define('IMPACT_MEDIA_ENABLED', true);
