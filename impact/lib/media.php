@@ -70,6 +70,31 @@ function media_wav_duration(string $data): ?int
     return $ms >= 500 && $ms <= 30000 ? $ms : null;
 }
 
+/** Age is derived on the server, never from a client claim; unknown ages fail closed. */
+function media_adult(int $uid): bool
+{
+    require_once __DIR__ . '/play.php';
+    return age_band(profile_of($uid)) === 'adult';
+}
+
+/** A duo may exchange audio only if both accounts are registered adults. */
+function media_duo_voice_policy(array $session, int $uid, int $partner): array
+{
+    require_once __DIR__ . '/play.php';
+    $accounts = rows('SELECT u.id,u.guest,p.birth_date FROM users u LEFT JOIN profiles p ON p.uid=u.id WHERE u.id IN (?,?)', [$uid,$partner]);
+    $registered = count($accounts) === 2;
+    $adults = $registered;
+    foreach ($accounts as $account) {
+        $registered = $registered && (int)$account['guest'] === 0;
+        $adults = $adults && age_band($account) === 'adult';
+    }
+    $eligible = $registered && $adults;
+    $enabled = (int)($session['voice_enabled'] ?? 0) === 1;
+    return ['registered'=>$registered,'eligible'=>$eligible,'enabled'=>$enabled,
+        'manage'=>(int)$session['host_uid'] === $uid,
+        'can_send'=>$eligible && $enabled,'can_read'=>$eligible && $enabled];
+}
+
 /** Scope is determined from authenticated membership, never from a client-supplied recipient. */
 function media_voice_scope(string $scope, int $id, int $uid, bool $write): array
 {
@@ -79,8 +104,12 @@ function media_voice_scope(string $scope, int $id, int $uid, bool $write): array
         $member = member_of($id, $uid);
         if ($c['owner'] !== null && (int) $c['owner'] !== $uid && blocked_between($uid, (int) $c['owner'])) fail('blocked', 403);
         $perm = circle_perm($c, $member);
-        if ($perm['voice'] === 'off' || ($write && $perm['voice'] !== 'on')) fail('chat_closed', 403);
-        return ['column'=>'circle_id', 'manage'=>in_array($member['role'], ['owner','mod'], true), 'can_send'=>$perm['voice'] === 'on'];
+        $adult = media_adult($uid);
+        $canRead = $adult && $perm['voice'] !== 'off';
+        $canSend = $adult && $perm['voice'] === 'on';
+        if ($write && !$canSend) fail('chat_closed', 403);
+        return ['column'=>'circle_id', 'manage'=>in_array($member['role'], ['owner','mod'], true),
+            'can_send'=>$canSend,'can_read'=>$canRead];
     }
     if ($scope !== 'duo' || !IMPACT_BETWEEN_US_ENABLED) fail('not_found', 404);
     $pdo = db();
@@ -89,15 +118,47 @@ function media_voice_scope(string $scope, int $id, int $uid, bool $write): array
     if ($role === null) fail('forbidden', 403);
     $partner = duo_partner_uid($pdo, $id, $role);
     if (!$partner || duo_blocked($pdo, $uid, $partner)) fail('forbidden', 403);
-    // This version's media UI is only available to two registered participants.
-    if ((int) val('SELECT guest FROM users WHERE id=?',[$partner]) !== 0) fail('chat_closed',403);
     if (!in_array($s['status'], ['in_progress','completed'], true) || $s['play_mode'] === 'single_phone') fail('chat_closed', 403);
     duo_require_proto($s);
-    // 2.5.1 : les notes vocales font partie de la conversation du binôme, séparée des règles de révélation
-    // (décision I15) : envoi possible avant de répondre, pendant l'attente et après la fin. Une note ne contient
-    // jamais la réponse enregistrée de l'autre ; la révélation des réponses reste inchangée (duo_state).
-    $canSend = true;
-    return ['column'=>'duo_id', 'manage'=>false, 'can_send'=>$canSend];
+    $policy = media_duo_voice_policy($s,$uid,$partner);
+    if (!$policy['registered'] || ($write && !$policy['can_send'])) fail('chat_closed',403);
+    return ['column'=>'duo_id'] + $policy;
+}
+
+/** Owner-only opt-in, revalidated under the writer lock to prevent a concurrent send after disabling. */
+function media_duo_voice_set(PDO $pdo, int $uid, array $b): void
+{
+    $id = (int)($b['id'] ?? 0);
+    if (!isset($b['enabled']) || !is_bool($b['enabled'])) fail('invalid',400);
+    $enabled = $b['enabled'];
+    if (!IMPACT_BETWEEN_US_ENABLED) fail('not_found',404);
+    rate('duo_voice_set.' . $uid,30,60);
+    $pdo->beginTransaction();
+    try {
+        run('UPDATE duo_sessions SET id=id WHERE id=?',[$id]);
+        $session = duo_find($pdo,$id);
+        if ((int)$session['host_uid'] !== $uid) fail('forbidden',403);
+        [$role,$partner] = duo_chat_access($pdo,$session,$uid);
+        duo_require_proto($session);
+        $policy = media_duo_voice_policy($session,$uid,$partner);
+        if ($enabled && !$policy['eligible']) fail('age',403);
+        run('UPDATE duo_sessions SET voice_enabled=? WHERE id=?',[(int)$enabled,$id]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+    ok(['enabled'=>$enabled]);
+}
+
+/** Erasure does not require the right to play/send; ownership is checked independently. */
+function media_may_delete_note(array $note, int $uid): bool
+{
+    if ((int)$note['uid'] === $uid) return true;
+    if ($note['duo_id'] !== null) {
+        return (bool)val('SELECT 1 FROM duo_sessions s JOIN duo_participants p ON p.session_id=s.id AND p.uid=s.host_uid WHERE s.id=? AND s.host_uid=?',[(int)$note['duo_id'],$uid]);
+    }
+    return (bool)val("SELECT 1 FROM circle_members WHERE circle_id=? AND uid=? AND role IN ('owner','mod')",[(int)$note['circle_id'],$uid]);
 }
 
 function media_note_row(int $id): ?array
@@ -110,16 +171,17 @@ function media_note_access(array $note, int $uid): array
     $scope = $note['circle_id'] !== null ? 'circle' : 'duo';
     return media_voice_scope($scope, (int) ($note['circle_id'] ?? $note['duo_id']), $uid, false);
 }
-function media_note_view(array $note, int $uid, bool $manage): array
+function media_note_view(array $note, int $uid, bool $manage, bool $canPlay = true, ?array $senderView = null): array
 {
     $sender = (int) $note['uid'];
-    return ['id'=>(int)$note['id'], 'from'=>person($sender), 'duration_ms'=>(int)$note['duration_ms'],
-        'at'=>(int)$note['created'], 'mine'=>$sender === $uid, 'can_delete'=>$sender === $uid || $manage];
+    return ['id'=>(int)$note['id'], 'from'=>$senderView ?? person($sender), 'duration_ms'=>(int)$note['duration_ms'],
+        'at'=>(int)$note['created'], 'mine'=>$sender === $uid, 'can_delete'=>$sender === $uid || $manage, 'can_play'=>$canPlay];
 }
 
 function media_route(string $action, bool $isPost, array $b): void
 {
-    if (!media_enabled()) fail('not_found', 404);
+    // Permit authenticated erasure even when the feature is globally disabled.
+    if (!media_enabled() && $action !== 'media_voice_delete') fail('not_found', 404);
     // Admin may review only a reported voice note, not browse private conversations.
     if ($action === 'media_reported_voice') {
         if ($isPost) fail('generic', 405);
@@ -142,13 +204,15 @@ function media_route(string $action, bool $isPost, array $b): void
         echo $jpeg; exit;
     }
     if (!media_client()) fail('not_found',404);
-    $writes = ['media_photo_put','media_photo_remove','media_voice_send','media_voice_delete','media_voice_report'];
+    $writes = ['media_photo_put','media_photo_remove','media_voice_send','media_voice_delete','media_voice_report','media_duo_voice_set'];
     if (in_array($action,$writes,true) !== $isPost) fail('generic',405);
     $u = require_user(); $uid = (int)$u['id'];
     if (!empty($u['guest'])) fail('forbidden',403);
     $pdo = db();
 
     switch ($action) {
+        case 'media_duo_voice_set':
+            media_duo_voice_set($pdo,$uid,$b); break;
         case 'media_photo_remove':
             run('DELETE FROM profile_photos WHERE uid = ?', [$uid]);
             ok(); break;
@@ -192,9 +256,25 @@ function media_route(string $action, bool $isPost, array $b): void
             if ($scope === 'circle') social_user();
             $access=media_voice_scope($scope,$id,$uid,false);
             $items=[];
-            foreach (array_reverse(rows('SELECT id,uid,circle_id,duo_id,duration_ms,created FROM voice_notes WHERE '.$access['column'].' = ? ORDER BY id DESC LIMIT 50',[$id])) as $note) {
-                if ((int)$note['uid'] !== $uid && blocked_between($uid,(int)$note['uid'])) continue;
-                $items[]=media_note_view($note,$uid,$access['manage']);
+            $notes=array_reverse(rows('SELECT n.id,n.uid,n.circle_id,n.duo_id,n.duration_ms,n.created,p.birth_date FROM voice_notes n LEFT JOIN profiles p ON p.uid=n.uid WHERE n.'.$access['column'].' = ? ORDER BY n.id DESC LIMIT 50',[$id]));
+            $blocked=[];
+            foreach (rows('SELECT uid,target FROM blocks WHERE uid=? OR target=?',[$uid,$uid]) as $block) {
+                $blocked[(int)$block['uid']===$uid ? (int)$block['target'] : (int)$block['uid']]=true;
+            }
+            $visible=[]; $senders=[];
+            foreach ($notes as $note) {
+                $sender=(int)$note['uid'];
+                $canPlay=$access['can_read'] && age_band($note)==='adult' && !isset($blocked[$sender]);
+                $canDelete=$sender===$uid || $access['manage'];
+                if (!$canPlay && !$canDelete) continue;
+                $visible[]=[$note,$canPlay];
+                if (!isset($blocked[$sender])) $senders[]=$sender;
+            }
+            $persons=people($senders);
+            foreach ($visible as [$note,$canPlay]) {
+                $sender=(int)$note['uid'];
+                $items[]=media_note_view($note,$uid,$access['manage'],$canPlay,
+                    $persons[$sender] ?? ['id'=>0,'name'=>'','handle'=>null,'avatar'=>'']);
             }
             ok(['items'=>$items,'can_send'=>$access['can_send']]); break;
         case 'media_voice_send':
@@ -217,8 +297,8 @@ function media_route(string $action, bool $isPost, array $b): void
                     if ((int)($old[$access['column']]??0)!==$id) { $pdo->rollBack(); fail('media_invalid'); }
                     $pdo->commit(); ok(['note'=>media_note_view($old,$uid,$access['manage'])]);
                 }
-                $mine=(int)val('SELECT COALESCE(SUM(length(wav)),0) FROM voice_notes WHERE uid=?',[$uid]);
-                $total=(int)val('SELECT COALESCE(SUM(length(wav)),0) FROM voice_notes',[]);
+                $quota=row1('SELECT COALESCE(SUM(CASE WHEN uid=? THEN length(wav) ELSE 0 END),0) AS mine, COALESCE(SUM(length(wav)),0) AS total FROM voice_notes',[$uid]);
+                $mine=(int)$quota['mine']; $total=(int)$quota['total'];
                 if ($mine+strlen($wav)>MEDIA_USER_QUOTA || $total+strlen($wav)>MEDIA_TOTAL_QUOTA) { $pdo->rollBack(); fail('media_quota',409); }
                 $s=$pdo->prepare('INSERT INTO voice_notes(circle_id,duo_id,uid,nonce,wav,duration_ms,created) VALUES(?,?,?,?,?,?,?)');
                 $s->bindValue(1,$scope==='circle'?$id:null,$scope==='circle'?PDO::PARAM_INT:PDO::PARAM_NULL);
@@ -233,16 +313,13 @@ function media_route(string $action, bool $isPost, array $b): void
             $mid=(int)($isPost?($b['mid']??0):($_GET['mid']??0));
             $note=media_note_row($mid);
             if (!$note) fail('not_found',404);
-            // A sender can erase their own recording even after leaving/voice is disabled.
-            if ($action==='media_voice_delete' && (int)$note['uid']===$uid) {
-                run('DELETE FROM voice_notes WHERE id=? AND uid=?',[$mid,$uid]); ok();
+            if ($action==='media_voice_delete') {
+                if (!media_may_delete_note($note,$uid)) fail('forbidden',403);
+                run('DELETE FROM voice_notes WHERE id=?',[$mid]);ok();
             }
             if ($note['circle_id']!==null) social_user();
             $access=media_note_access($note,$uid);
-            if ($action==='media_voice_delete') {
-                if (!$access['manage']) fail('forbidden',403);
-                run('DELETE FROM voice_notes WHERE id=?',[$mid]);ok();
-            }
+            if (!$access['can_read'] || !media_adult((int)$note['uid'])) fail('chat_closed',403);
             if ($action==='media_voice_report') {
                 if ((int)$note['uid']===$uid) fail('forbidden',403);
                 rate('voice_report.' . $uid,10,3600);

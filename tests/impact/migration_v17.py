@@ -8,7 +8,7 @@ from pathlib import Path
 from media_local import args, account, repo
 
 OLD = "7946bf12b364bc377bc46e3d59d3a495da1d4d33"
-LATEST = 18
+LATEST = 19
 checks = 0
 
 def check(condition, message):
@@ -75,7 +75,7 @@ def main():
         archive=subprocess.check_output(["git","-C",str(repo),"archive",OLD,"impact"])
         with tarfile.open(fileobj=io.BytesIO(archive)) as tar:tar.extractall(old,filter="data")
         shutil.copytree(repo/"impact",new/"impact",ignore=shutil.ignore_patterns("config.php","*.sqlite","*.sqlite-wal","*.sqlite-shm"))
-        data=t/"impact-data";data.mkdir();db=data/"impact.sqlite";bk=t/"backup";bk.mkdir()
+        data=t/"impact-data";data.mkdir();db=data/"impact.sqlite";bk=t/"backup";bk.mkdir(mode=0o700)
         with socket.socket() as s:s.bind(("127.0.0.1",0));port=s.getsockname()[1]
         config(old,db,port);config(new,db,port)
         check(init(old)==16,"previous production code creates v16")

@@ -140,17 +140,19 @@ function rate(string $key, int $max, int $window): void
     $k = $key . '|' . ip_hash();
     $now = time();
     $pdo = db();
-    $s = $pdo->prepare('SELECT n, reset FROM rate WHERE k = ?');
-    $s->execute([$k]);
-    $row = $s->fetch();
-    // Lecture refermée avant d'écrire : sinon SQLite refuse l'écriture sans attendre (busy_timeout ignoré) quand
-    // une autre requête écrit au même moment (500 « database is locked » ; trouvé en recette 2.4.0).
-    $s->closeCursor();
-    if (!$row || (int) $row['reset'] < $now) {
-        $pdo->prepare('INSERT OR REPLACE INTO rate (k, n, reset) VALUES (?, 1, ?)')->execute([$k, $now + $window]);
-    } else {
-        if ((int) $row['n'] >= $max) fail('rate', 429);
-        $pdo->prepare('UPDATE rate SET n = n + 1 WHERE k = ?')->execute([$k]);
+    // One conditional write reserves each slot atomically. A read-then-update race
+    // could previously let parallel requests exceed the limit.
+    $s = $pdo->prepare('UPDATE rate SET n=CASE WHEN reset < ? THEN 1 ELSE n+1 END,
+        reset=CASE WHEN reset < ? THEN ? ELSE reset END WHERE k=? AND (reset < ? OR n < ?)');
+    $args = [$now,$now,$now+$window,$k,$now,$max];
+    $s->execute($args);
+    if ($s->rowCount() === 0) {
+        $insert = $pdo->prepare('INSERT OR IGNORE INTO rate(k,n,reset) VALUES(?,1,?)');
+        $insert->execute([$k,$now+$window]);
+        if ($insert->rowCount() === 0) {
+            $s->execute($args);
+            if ($s->rowCount() === 0) fail('rate',429);
+        }
     }
     if (random_int(1, 100) === 1) $pdo->prepare('DELETE FROM rate WHERE reset < ?')->execute([$now]);
 }
@@ -202,10 +204,11 @@ function current_user(): ?array
     $s = db()->prepare('SELECT u.*, s.csrf AS s_csrf, s.exp AS s_exp FROM sessions s JOIN users u ON u.id = s.uid WHERE s.hash = ? AND s.exp > ?');
     $s->execute([$hash, time()]);
     $u = $s->fetch();
+    $s->closeCursor();
     if (!$u) return null;
     $fresh = time() + SESSION_DAYS * 86400;
     if ((int) $u['s_exp'] < $fresh - 86400) {
-        db()->prepare('UPDATE sessions SET exp = ? WHERE hash = ?')->execute([$fresh, $hash]);
+        db()->prepare('UPDATE sessions SET exp = ? WHERE hash = ? AND exp < ?')->execute([$fresh, $hash, $fresh-86400]);
         if (!is_app()) setcookie(SID_COOKIE, $raw, cookie_opts($fresh));
     }
     return $cache = $u;
@@ -278,22 +281,34 @@ function user_row(int $uid): array
 function delete_user(int $uid): void
 {
     $pdo = db();
-    $pid = 'u' . $uid;
-    drop_reactions($pid);
-    $pdo->prepare('DELETE FROM answers WHERE pid = ?')->execute([$pid]);
-    $pdo->prepare('DELETE FROM people WHERE pid = ?')->execute([$pid]);
-    $pdo->prepare('DELETE FROM presence WHERE pid = ?')->execute([$pid]);
-    $pdo->prepare('UPDATE donations SET uid = NULL WHERE uid = ?')->execute([$uid]);
-    // Cercles personnels de la personne : archivés (les autres membres gardent l'historique en lecture).
-    $pdo->prepare("UPDATE circles SET status = 'archived', archived = ? WHERE owner = ? AND kind = 'personal'")->execute([time(), $uid]);
-    $pdo->prepare('DELETE FROM subscribers WHERE pid = ?')->execute([$pid]);
-    $pdo->prepare('DELETE FROM auto_log WHERE uid = ?')->execute([$uid]);
-    $s = $pdo->prepare('SELECT logo FROM pros WHERE uid = ?');
-    $s->execute([$uid]);
-    if ($logo = $s->fetchColumn()) pro_delete_logo((string) $logo);
-    meta_set('pros_cache', '');
-    // sessions, récits, page pro, conversations et messages : ON DELETE CASCADE
-    $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$uid]);
+    $pdo->beginTransaction();
+    try {
+        // Acquire the writer lock before touching any related records.
+        $pdo->prepare('UPDATE users SET id=id WHERE id=?')->execute([$uid]);
+        $pid = 'u' . $uid;
+        drop_reactions($pid);
+        $pdo->prepare('DELETE FROM answers WHERE pid = ?')->execute([$pid]);
+        $pdo->prepare('DELETE FROM people WHERE pid = ?')->execute([$pid]);
+        $pdo->prepare('DELETE FROM presence WHERE pid = ?')->execute([$pid]);
+        $pdo->prepare('UPDATE donations SET uid = NULL WHERE uid = ?')->execute([$uid]);
+        // Cercles personnels de la personne : archivés (les autres membres gardent l'historique en lecture).
+        $pdo->prepare("UPDATE circles SET status = 'archived', archived = ? WHERE owner = ? AND kind = 'personal'")->execute([time(), $uid]);
+        $pdo->prepare('DELETE FROM subscribers WHERE pid = ?')->execute([$pid]);
+        $pdo->prepare('DELETE FROM auto_log WHERE uid = ?')->execute([$uid]);
+        $s = $pdo->prepare('SELECT logo FROM pros WHERE uid = ?');
+        $s->execute([$uid]);
+        $logo = $s->fetchColumn();
+        $s->closeCursor();
+        meta_set('pros_cache', '');
+        meta_set('stats_cache', '');
+        // sessions, récits, page pro, conversations et messages : ON DELETE CASCADE
+        $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$uid]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+    if ($logo) pro_delete_logo((string)$logo);
 }
 
 /* ------------------------------------------------------------ réponses */

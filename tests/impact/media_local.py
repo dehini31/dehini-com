@@ -82,7 +82,7 @@ def main():
                 db=sqlite3.connect(dbpath)
                 db.execute("PRAGMA foreign_keys=ON")
                 db.execute("PRAGMA busy_timeout=5000")
-                check(db.execute("PRAGMA user_version").fetchone()[0]==18,"fresh migration v18")
+                check(db.execute("PRAGMA user_version").fetchone()[0]==19,"fresh migration v19")
                 a,b,c,no,guest=[account(db),account(db),account(db),account(db,False),account(db,True,True)]
                 check(req("me",who=a)[1]["user"]["profile_photo"] and req("me",who=a)[1]["user"]["voice_notes"],"media capabilities advertised")
                 check(not req("me",who=guest)[1]["user"]["voice_notes"],"guest capabilities disabled")
@@ -150,13 +150,42 @@ def main():
                 duo=db.execute("INSERT INTO duo_sessions(code,host_uid,mode,play_mode,lang,status,created,updated,flow,cur_ord) VALUES(?,?,'mixed','direct','fr','in_progress',?,?,1,1)",(token(4).upper(),a["id"],int(time.time()),int(time.time()))).lastrowid
                 db.executemany("INSERT INTO duo_participants(session_id,role,uid,joined) VALUES(?,?,?,?)",[(duo,"A",a["id"],int(time.time())),(duo,"B",b["id"],int(time.time()))]);db.commit()
                 duo_body={**body,"scope":"duo","id":duo,"nonce":token()}
-                # 2.5.1 (I15) : la conversation est séparée de la révélation, ouverte avant de répondre.
-                check(req("media_voice_list",who=a,query={"scope":"duo","id":duo})[1]["can_send"],"duo conversation open before reveal")
+                duo_query={"scope":"duo","id":duo}
+                check(not req("media_voice_list",who=a,query=duo_query)[1]["can_send"],"duo defaults to voice off")
+                check(req("media_voice_send",duo_body,who=a)[0]==403,"default-off send denied")
+                check(req("media_duo_voice_set",{"id":duo,"enabled":True},who=b)[0]==403,"partner cannot enable voice")
+                check(req("media_duo_voice_set",{"id":duo,"enabled":True},who=c)[0]==403,"outsider cannot enable voice")
+                check(req("media_duo_voice_set",{"id":duo,"enabled":True},who=a)[0]==200,"adult host enables voice")
+                check(req("media_voice_list",who=a,query=duo_query)[1]["can_send"],"duo conversation open before reveal")
                 db.executemany("INSERT INTO duo_answers(session_id,ord,uid,kind,share,locked,created,updated) VALUES(?,1,?,'answer','private',1,?,?)",[(duo,a["id"],int(time.time()),int(time.time())),(duo,b["id"],int(time.time()),int(time.time()))]);db.commit()
-                check(req("media_voice_list",who=a,query={"scope":"duo","id":duo})[1]["can_send"],"duo after both lock can send")
+                check(req("media_voice_list",who=a,query=duo_query)[1]["can_send"],"duo after both lock can send")
                 dmid=req("media_voice_send",duo_body,who=a)[1]["note"]["id"]
                 check(req("media_voice_get",who=c,query={"mid":dmid})[0]==403,"duo outsider denied")
                 check(base64.b64decode(req("media_voice_get",who=b,query={"mid":dmid})[1]["data"])==audio,"duo partner receives voluntary note")
+                partner_mid=req("media_voice_send",{**duo_body,"nonce":token()},who=b)[1]["note"]["id"]
+                check(req("media_voice_delete",{"mid":dmid},who=b)[0]==403,"partner cannot erase host note")
+                check(req("media_duo_voice_set",{"id":duo,"enabled":False},who=a)[0]==200,"host disables voice")
+                check(req("media_voice_get",who=b,query={"mid":dmid})[0]==403,"disabled voice cannot be played")
+                check(req("media_voice_send",{**duo_body,"nonce":token()},who=b)[0]==403,"disabled voice cannot send")
+                host_notes=req("media_voice_list",who=a,query=duo_query)[1]["items"]
+                check(any(n["id"]==partner_mid and n["can_delete"] and not n["can_play"] for n in host_notes),"host sees deletion-only metadata after disable")
+                check(req("media_voice_delete",{"mid":partner_mid},who=a)[0]==200,"host can erase partner note after disable")
+                check(req("media_duo_voice_set",{"id":duo,"enabled":True},who=a)[0]==200,"host re-enables for adults")
+                minor_date=str(int(time.strftime("%Y"))-17)+"-01-01"
+                db.execute("UPDATE profiles SET birth_date=? WHERE uid=?",(minor_date,b["id"]));db.commit()
+                check(not req("media_voice_list",who=b,query=duo_query)[1]["can_send"],"minor cannot send")
+                check(not req("media_voice_list",who=a,query=duo_query)[1]["can_send"],"adult cannot send to minor")
+                check(req("media_voice_send",{**duo_body,"nonce":token()},who=b)[0]==403,"minor direct API send denied")
+                check(req("media_voice_get",who=b,query={"mid":dmid})[0]==403,"minor playback denied")
+                db.execute("INSERT INTO circle_members(circle_id,uid,role,joined) VALUES(?,?,?,?)",(cid,b["id"],"member",int(time.time())));db.commit()
+                check(not req("media_voice_list",who=b,query={"scope":"circle","id":cid})[1]["can_send"],"circle minor cannot send")
+                check(req("media_voice_send",{**body,"nonce":token()},who=b)[0]==403,"circle direct minor send denied")
+                db.execute("DELETE FROM circle_members WHERE circle_id=? AND uid=?",(cid,b["id"]));db.commit()
+
+                check(req("media_duo_voice_set",{"id":duo,"enabled":True},who=a)[0]==403,"host cannot enable for minor")
+                db.execute("UPDATE profiles SET birth_date='' WHERE uid=?",(b["id"],));db.commit()
+                check(req("media_voice_send",{**duo_body,"nonce":token()},who=a)[0]==403,"unknown age fails closed")
+                db.execute("UPDATE profiles SET birth_date='1992-05-12' WHERE uid=?",(b["id"],));db.commit()
                 db.execute("UPDATE duo_sessions SET status='canceled' WHERE id=?",(duo,));db.commit()
                 check(req("media_voice_get",who=b,query={"mid":dmid})[0]==403,"canceled duo audio inaccessible")
                 db.execute("DELETE FROM duo_sessions WHERE id=?",(duo,));db.commit()
@@ -180,6 +209,24 @@ def main():
                 else:raise RuntimeError("Disabled fixture server did not start")
                 check(not req("me",who=b)[1]["user"]["voice_notes"],"feature can be disabled without breaking account")
                 check(req("media_voice_list",who=b,query={"scope":"circle","id":cid})[0]==404,"disabled media route fails closed")
+                # A disabled flag must not trap personal audio. Synthetic note for deletion-only path.
+                oldmid=db.execute("INSERT INTO voice_notes(circle_id,uid,nonce,wav,duration_ms,created) VALUES(?,?,?,?,?,?)",(cid,b["id"],token(),audio,1000,int(time.time()*1000))).lastrowid
+                db.commit()
+                check(req("media_voice_delete",{"mid":oldmid},who=c)[0]==403,"disabled feature: outsider cannot erase")
+                check(req("media_voice_delete",{"mid":oldmid},who=b)[0]==200,"disabled feature: sender can erase")
+                # Account erasure is atomic and cascades profile, sessions and stored recordings.
+                doomed=account(db)
+                doomed_id=doomed["id"]
+                db.execute("INSERT INTO voice_notes(circle_id,uid,nonce,wav,duration_ms,created) VALUES(?,?,?,?,?,?)",(cid,doomed_id,token(),audio,1000,int(time.time()*1000)))
+                db.execute("INSERT INTO answers(pid,qid,v,t) VALUES(?,?,?,?)",("u"+str(doomed_id),1,1,int(time.time()*1000)))
+                db.commit()
+                check(req("delete_account",{"confirm":True},who=doomed)[0]==200,"account deletion succeeds")
+                for table,col in (("users","id"),("profiles","uid"),("sessions","uid"),("voice_notes","uid")):
+                    check(db.execute("SELECT COUNT(*) FROM "+table+" WHERE "+col+"=?",(doomed_id,)).fetchone()[0]==0,"account deletion removes "+table)
+                check(db.execute("SELECT COUNT(*) FROM answers WHERE pid=?",("u"+str(doomed_id),)).fetchone()[0]==0,"account deletion removes answers")
+                check(req("media_voice_delete",{"mid":oldmid},who=doomed)[0]==401,"deleted session revoked")
+                check(db.execute("PRAGMA foreign_key_check").fetchall()==[],"foreign keys valid after account deletion")
+
                 db.close()
                 print(f"MEDIA_INTEGRATION_OK {checks} checks plus password suite",flush=True)
             except BaseException:

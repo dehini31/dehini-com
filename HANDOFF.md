@@ -1,3 +1,9 @@
+## Current state - 2026-12-15 / Impact RC remediation (local)
+
+- Local branch `codex/impact-rc-remediation-20261215` from production `033ce21`. Additive schema v19, adult/owner voice policy, atomic rate limit/account deletion, backup safeguards, no idle receipt writes.
+- Local media 82 checks + password 17, 11 PHP suites successful after fixture retries, v19 migration/restore successful. A/B 2500 requests: 0 unnecessary receipt writes (was 2500). See `tools/impact/RC-VALIDATION.md`.
+- Production untouched. Linux permissions, OPcache web SAPI, hosting resources and real concurrency still unverified; SSH refused. Test staging and backup before owner-approved deployment. Android final regression not yet certified.
+
 # HANDOFF — read first, update last
 
 Short shared state for Claude Code and Codex (`AGENTS.md` § 6): current state, done, in progress, next. Keep it

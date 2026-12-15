@@ -109,6 +109,7 @@ function migrate(PDO $pdo): void
     if ($v < 16) migrate_v16($pdo);
     if ($v < 17) migrate_v17($pdo);
     if ($v < 18) migrate_v18($pdo);
+    if ($v < 19) migrate_v19($pdo);
 }
 
 function migrate_v1(PDO $pdo): void
@@ -1331,6 +1332,15 @@ function migrate_v18(PDO $pdo): void
     CREATE INDEX IF NOT EXISTS duo_msgs_session ON duo_msgs(session_id, id);
     PRAGMA user_version = 18;
     SQL);
+}
+
+/** v19: explicit host opt-in for duo voice; existing conversations start disabled. */
+function migrate_v19(PDO $pdo): void
+{
+    add_column($pdo, 'duo_sessions', 'voice_enabled', 'INTEGER NOT NULL DEFAULT 0');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS duo_msgs_receipts ON duo_msgs(session_id,uid,at)');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS voice_duo_receipts ON voice_notes(duo_id,uid,created)');
+    $pdo->exec('PRAGMA user_version = 19');
 }
 
 /** Plages d'identifiants des dix packs thématiques du collectif (cahier des charges, BANQUE 3/3). */
