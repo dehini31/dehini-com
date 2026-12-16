@@ -34,7 +34,7 @@ function google_certs(bool $refresh = false): array
         $keys = json_decode($body, true);
         if ($code !== 200 || !is_array($keys) || !$keys) throw new RuntimeException('réponse ' . $code);
     } catch (Throwable $e) {
-        error_log('impact google certs: ' . $e->getMessage());
+        error_log('impact google certs: failed');
         return is_array($c) ? ($c['keys'] ?? []) : [];
     }
     $ttl = preg_match('/max-age=(\d+)/', $headers['cache-control'] ?? '', $m) ? (int) $m[1] : 3600;

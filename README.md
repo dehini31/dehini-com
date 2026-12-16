@@ -572,6 +572,11 @@ d'une mise à jour à l'autre ; ils ne sont pas dans Git : pour une sauvegarde c
 dossier avec `~/impact-data/`. `impact/uploads/.htaccess` interdit l'exécution de scripts dans ce
 dossier.
 
+Impact sur dehini.com : redirection HTTPS 308, HSTS sans sous-domaines, CSP partielle
+(cadres, base, objets et ressources HTTP). Les logos publics doivent avoir un nom hex de 20 caracteres.
+Le bootstrap web utilise ~/impact-data/php-errors.log (creation 0600) si le dossier existe et est
+accessible. Surveiller sa taille et le faire tourner hors racine publique. Ne pas publier le journal.
+
 ### 12. Emails : automatisations et invitations
 
 Onglet **« Emails »** de `https://dehini.com/impact/admin.html`. Tous les emails du défi (rappels, alertes,

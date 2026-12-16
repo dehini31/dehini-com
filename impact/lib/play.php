@@ -719,7 +719,7 @@ function notify_social_report(): void
     try {
         send_mail(IMPACT_NOTIFY_EMAIL, 'Impact Challenge — signalement à traiter', $html, $text);
     } catch (Throwable $e) {
-        error_log('impact social report notify: ' . $e->getMessage());
+        error_log('impact social report notify: failed');
     }
 }
 

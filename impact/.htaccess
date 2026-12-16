@@ -1,4 +1,7 @@
 Options -Indexes
+<FilesMatch "(?i)^(?:error_log|.*\.(?:log|sqlite(?:3)?(?:-wal|-shm)?|bak|sql|ini))$">
+  Require all denied
+</FilesMatch>
 # index.php sert index.html avec l'en-tête de la langue demandée (référencement des versions ar/en).
 DirectoryIndex index.php index.html
 
@@ -9,6 +12,12 @@ DirectoryIndex index.php index.html
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  # Destination fixe, conservation des liens et des parametres.
+  RewriteCond %{HTTP_HOST} ^(?:www\.)?dehini\.com(?::[0-9]+)?$ [NC]
+  RewriteCond %{HTTPS} !on [NC]
+  RewriteCond %{SERVER_PORT} !^443$
+  RewriteRule ^ https://dehini.com%{REQUEST_URI} [R=308,L,NE]
+  RewriteRule ^lib(?:/|$) - [F,L,NC]
   # Pages lisibles par les moteurs de recherche (rendues par page.php) :
   #   q/12-libelle, ar/q/12-libelle, en/q/12-libelle     une question
   #   questions, ar/questions, en/questions             toutes les questions
@@ -21,7 +30,12 @@ DirectoryIndex index.php index.html
 </IfModule>
 
 <IfModule mod_headers.c>
-  Header set X-Content-Type-Options "nosniff"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Content-Security-Policy "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests"
+  Header always set Referrer-Policy "same-origin"
+  Header always set Permissions-Policy "microphone=(self), camera=(self), geolocation=()"
+  Header always set Strict-Transport-Security "max-age=15552000" "expr=%{HTTPS} == 'on'"
   <FilesMatch "^(apple-touch-icon\.png|favicon\.svg|og-image\.png)$">
     Header set Cache-Control "public, max-age=3600, must-revalidate"
   </FilesMatch>

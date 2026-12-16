@@ -74,7 +74,7 @@ function sofiz_create(array $d): array
         [$code, $body] = http_get(sofiz_base() . '/make-cib-transaction/', $params, 25);
         $j = json_decode($body, true);
         if ($code < 200 || $code >= 300 || !is_array($j) || empty($j['payment_url'])) {
-            error_log('impact sofizpay create ' . $code . ': ' . mb_substr($body, 0, 500));
+            error_log('impact sofizpay create failed');
             return ['ok' => false, 'message' => is_array($j) ? (string) ($j['message'] ?? '') : ''];
         }
         return [
@@ -84,7 +84,7 @@ function sofiz_create(array $d): array
             'cib_transaction_id' => (string) ($j['cib_transaction_id'] ?? ''),
         ];
     } catch (Throwable $e) {
-        error_log('impact sofizpay create: ' . $e->getMessage());
+        error_log('impact sofizpay create: failed');
         return ['ok' => false, 'message' => ''];
     }
 }
@@ -113,7 +113,7 @@ function sofiz_check(string $order): array
             'message' => (string) ($j['errorMessage'] ?? ($j['respCode_desc'] ?? '')),
         ];
     } catch (Throwable $e) {
-        error_log('impact sofizpay check: ' . $e->getMessage());
+        error_log('impact sofizpay check: failed');
         return ['ok' => false, 'paid' => false, 'status' => -1, 'amount' => null, 'account' => null, 'message' => $e->getMessage()];
     }
 }
@@ -140,7 +140,7 @@ function donation_confirm(array $don): string
     $amountOk = $v['amount'] === null || abs($v['amount'] - (float) $don['amount']) < 1;
     $accountOk = $v['account'] === null || $v['account'] === sofiz_account();
     if (!$amountOk || !$accountOk) {
-        error_log('impact sofizpay incohérence don ' . $don['id'] . ' : ' . json_encode($v));
+        error_log('impact sofizpay incohérence don failed');
         $set->execute(['failed', 'Montant ou compte destinataire non conforme.', $don['id']]);
         return 'failed';
     }
@@ -160,7 +160,7 @@ function donation_mails(array $don): void
         [$subj, $html, $text] = compose_thanks($don);
         send_mail((string) $don['email'], $subj, $html, $text);
     } catch (Throwable $e) {
-        error_log('impact thanks: ' . $e->getMessage());
+        error_log('impact thanks: failed');
     }
     if (IMPACT_NOTIFY_EMAIL === '') return;
     $amount = number_format((int) $don['amount'], 0, ',', ' ') . ' DA';
@@ -174,7 +174,7 @@ function donation_mails(array $don): void
     try {
         send_mail(IMPACT_NOTIFY_EMAIL, 'Défi Impact — nouveau soutien de ' . $amount, $html, $text);
     } catch (Throwable $e) {
-        error_log('impact notify don: ' . $e->getMessage());
+        error_log('impact notify don: failed');
     }
 }
 

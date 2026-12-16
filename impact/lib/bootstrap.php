@@ -47,6 +47,27 @@ foreach ($defaults as $k => $v) {
 }
 date_default_timezone_set(IMPACT_TIMEZONE);
 
+// Journal prive uniquement, hors racine web, creation exclusive en mode 0600.
+if (PHP_SAPI !== 'cli') {
+    ini_set('display_errors', '0');
+    ini_set('zend.exception_ignore_args', '1');
+    $impactLog = dirname(__DIR__, 3) . '/impact-data/php-errors.log';
+    if (!file_exists($impactLog) && is_dir(dirname($impactLog)) && !is_link(dirname($impactLog))) {
+        $oldMask = umask(0077);
+        try {
+            $newLog = @fopen($impactLog, 'xb');
+            if ($newLog !== false) fclose($newLog);
+        } finally {
+            umask($oldMask);
+        }
+    }
+    if (is_file($impactLog) && !is_link($impactLog) && is_writable($impactLog)
+        && ini_set('error_log', $impactLog) !== false) {
+        ini_set('log_errors', '1');
+    }
+    unset($impactLog);
+}
+
 const IMPACT_LANGS = ['fr', 'ar', 'en'];
 
 function impact_lang($l): string
