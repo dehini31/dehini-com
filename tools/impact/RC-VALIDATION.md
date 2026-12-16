@@ -31,3 +31,17 @@ Ne pas déployer ou fusionner sans accord du propriétaire. Sauvegarde productio
   - 10000, 500, 1360, 8640, 594.2
 - Zero erreur sur les requetes effectivement envoyees; 0 ecriture de recu inutile; quick_check OK, FK 0. La limite est simulee cote client, pas un test LVE reel. Le p95 exclut les abandons; la baisse au palier 10000 n'est pas une amelioration. Pas de certification 10000 utilisateurs. Journal PC: Downloads/Impact-UX-Clarity-Delivery/rc-host-load-10000.log.
 - Prochaines etapes: 2FA par proprietaire; HTTPS et en-tetes compatibles avec les fonctionnalites web; logs securises, verifier backups/droits/OPcache dans environnement Linux. Demander limites superieures ou environnement dedie/staging; test progressif mixte et prolonge autorise avant lancement public. Aucun deploiement ni modification de production.
+
+## 2026-12-16 - Performance locale, base abb80a8 / Android d0573b2
+Windows, PHP CLI 4 workers, OPcache off, SQLite v19, 10000 comptes fictifs, 20 s par palier,
+20 slots cote generateur, demande excedentaire abandonnee avant envoi. Aucune certification production.
+Duo lecture (succes avant/apres): 100 100/100, 500 500/500, 1000 986/1000, 2500 1400/2196,
+5000 1377/1868, 10000 1103/1084 (autres tests en parallele). Reprise isolee 10000: 1576/2122,
+p95 668.1/486.9 ms. Charge mixte (--mixed: 60% lectures, 20% pull, 10% me, 10% envois proposes):
+1000 1000/1000, 2500 1067/1657, 5000 1273/1701, 10000 1426/1564; p95 ms
+84.3/90.9, 842.6/443.7, 835.5/448.0, 669/721.5. Aucun echec envoye; FK 0, quick_check OK.
+Pas de mesure de cadence Android dans le generateur. Journaux PC Downloads/Impact-UX-Clarity-Delivery/perf*.log.
+Pull optionnel X-Impact-Answers-SHA256, contenu trie par qid, qid,valeur,t; en UTF8, null si identique,
+objet complet sinon. 1000 reponses identiques: JSON reserialise 24571 -> 348 octets. Suppression validee.
+Play 151, Duo 88, delete 76, media et digest 88 + password OK. Directives Apache non testees par PHP CLI.
+Aucune publication. Verifier OPcache, Apache, saturation et latence soutenue sur Linux avant lancement.

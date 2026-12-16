@@ -1,3 +1,10 @@
+## 2026-12-16 - Impact performance checkpoint, local only
+
+Branch codex/impact-rc-remediation-20261215 from abb80a8, Android d0573b2. No push or deployment.
+GET chat dependencies reduced, empty circle shortcut, conditional answers, public assets only.
+Mixed test 10k: 1426 -> 1564 served of 10000 scheduled, p95 worse, database OK. Not certified.
+Tests and next steps in tools/impact/RC-VALIDATION.md. Verify Linux web runtime and sustained capacity.
+
 ## Current state - 2026-12-16 / Impact hosting audit (local)
 
 - Backend branch codex/impact-rc-remediation-20261215 at base checkpoint 5cc4dfe; test/docs checkpoint local only. No production mutation/deployment/push.

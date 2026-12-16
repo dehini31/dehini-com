@@ -85,6 +85,24 @@ def main():
                 check(db.execute("PRAGMA user_version").fetchone()[0]==19,"fresh migration v19")
                 a,b,c,no,guest=[account(db),account(db),account(db),account(db,False),account(db,True,True)]
                 check(req("me",who=a)[1]["user"]["profile_photo"] and req("me",who=a)[1]["user"]["voice_notes"],"media capabilities advertised")
+                digest_header = {"X-Impact-Answers-SHA256": hashlib.sha256(b"").hexdigest()}
+                check(req("pull",who=a)[1]["answers"] == {}, "legacy pull has full answers")
+                check(req("pull",who=a,extra=digest_header)[1]["answers"] is None, "matching digest skips answers")
+                check(req("pull",who=a,extra={"X-Impact-Answers-SHA256":"a"*64})[1]["answers"] == {}, "stale digest preserves deletion")
+                check(req("pull",extra=digest_header)[0] in (401,403), "digest requires auth")
+                pid="u"+str(a["id"])
+                db.executemany("INSERT INTO answers(pid,qid,v,t) VALUES(?,?,?,?)",[(pid,i,i%3-1,1700000000000+i) for i in range(1000,0,-1)])
+                db.commit()
+                canonical="".join(f"{i},{i%3-1},{1700000000000+i};" for i in range(1,1001))
+                hdr={"X-Impact-Answers-SHA256":hashlib.sha256(canonical.encode()).hexdigest()}
+                full=req("pull",who=a)[1]
+                short=req("pull",who=a,extra=hdr)[1]
+                check(len(full["answers"])==1000 and short["answers"] is None,"1000 unchanged answers skipped")
+                print("PULL_JSON_BYTES",*(len(json.dumps(x,separators=(",",":")).encode()) for x in (full,short)))
+                db.execute("DELETE FROM answers WHERE pid=? AND qid=12",(pid,));db.commit()
+                changed=req("pull",who=a,extra=hdr)[1]["answers"]
+                check(len(changed)==999 and "12" not in changed,"remote deletion invalidates digest")
+                db.execute("DELETE FROM answers WHERE pid=?",(pid,));db.commit()
                 check(not req("me",who=guest)[1]["user"]["voice_notes"],"guest capabilities disabled")
                 enc=base64.b64encode(jpeg).decode()
                 check(req("media_photo_put",{"data":enc})[0]==401,"anonymous upload denied")

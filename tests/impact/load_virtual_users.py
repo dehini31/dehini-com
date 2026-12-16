@@ -1,11 +1,13 @@
 """Isolated scheduled virtual-user capacity test. NO production network or data.
 Usage: python tests/impact/load_virtual_users.py path/to/php.exe
-One idle authenticated Duo poll per virtual user in a 20s window, evenly phased.
+Optional --mixed: 60% reads, 20% pull, 10% me, 10% synthetic sends.
+Default: one idle authenticated Duo poll per virtual user in a 20s window, evenly phased.
 Drops at the 20 in-flight cap count as failed demand, not successful users.
 Four CLI workers, Windows PC, no web-SAPI OPcache: not hosting certification.
 """
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import sys
 import contextlib, json, math, shutil, sqlite3, subprocess, tempfile, threading, time, urllib.request, urllib.error
 from benchmark_poll import available_port, seed
 from media_local import args, repo
@@ -18,6 +20,7 @@ def percentile(vals,p):
     return round(sorted(vals)[math.ceil(len(vals)*p)-1],1) if vals else None
 
 def main():
+    mixed = "--mixed" in sys.argv[2:]
     with tempfile.TemporaryDirectory(prefix="impact-load-virtual-") as tmp:
         root=Path(tmp); pub=root/"public_html";pub.mkdir()
         shutil.copytree(repo/"impact",pub/"impact",ignore=shutil.ignore_patterns("config.php","*.sqlite","*.sqlite-wal","*.sqlite-shm"))
@@ -28,7 +31,7 @@ def main():
         cf.write_text(cf.read_text(encoding="utf-8").replace("IMPACT_BETWEEN_US_ENABLED',false","IMPACT_BETWEEN_US_ENABLED',true"),encoding="utf-8")
         schema=init(pub)
         phones,marker=seed(db,max(COUNTS))
-        print(json.dumps({"fixture_accounts":len(phones),"schema":schema,"workers":4,"cap":CAP,"window_s":WINDOW,"opcache":False}),flush=True)
+        print(json.dumps({"mixed":mixed,"fixture_accounts":len(phones),"schema":schema,"workers":4,"cap":CAP,"window_s":WINDOW,"opcache":False}),flush=True)
         procs=[]; logs=[]
         try:
             for port in ports:
@@ -51,6 +54,15 @@ def main():
                     try:
                         url=f"http://127.0.0.1:{ports[i%4]}/impact/api.php?action=duo_msgs&session={sid}&read=1"
                         req=urllib.request.Request(url,headers={"X-Impact-App":"1","X-Impact-Token":token,"X-Impact-Duo":"2","X-Impact-Media":"1"})
+                        if mixed:
+                            api = url.split("?", 1)[0]
+                            if i % 10 == 0:
+                                data = json.dumps({"session":sid,"body":"fixture","nonce":f"{count*100000+i:032x}"}).encode()
+                                req = urllib.request.Request(api+"?action=duo_msg_send",data=data,headers={
+                                    **req.headers,"X-Requested-With":"impact","X-CSRF":"fixture","Content-Type":"application/json"})
+                            elif i % 10 in (1,2,3):
+                                action = "me" if i % 10 == 1 else "pull"
+                                req = urllib.request.Request(api+"?action="+action,headers=req.headers)
                         with urllib.request.urlopen(req,timeout=8) as res:
                             ok=res.status==200 and json.load(res).get("ok") is True
                         status="ok" if ok else "invalid_payload"

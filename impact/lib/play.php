@@ -255,8 +255,9 @@ function circle_perm(array $c, ?array $m): array
 
 function circle_msgs(int $cid, int $uid, int $after, int $limit = 50): array
 {
-    $blocked = my_blocks($uid);
     $list = rows('SELECT id, uid, body, at FROM circle_msgs WHERE circle_id = ? AND hidden = 0 AND id > ? ORDER BY id DESC LIMIT ' . $limit, [$cid, $after]);
+    if (!$list) return [];
+    $blocked = my_blocks($uid);
     $list = array_reverse($list);
     $ppl = people(array_column($list, 'uid'));
     $out = [];

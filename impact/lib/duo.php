@@ -980,8 +980,8 @@ function duo_msgs(PDO $pdo, int $uid): void
             $pdo->prepare('UPDATE duo_participants SET chat_seen = ? WHERE session_id = ? AND uid = ? AND chat_seen < ?')->execute([$lastIncoming,$sessionId,$uid,$lastIncoming]);
         }
     }
-    $policy = media_duo_voice_policy($session,$uid,$partner);
-    $voice = media_enabled() && $policy['registered'];
+    $policy = media_enabled() ? media_duo_voice_policy($session,$uid,$partner) : null;
+    $voice = $policy !== null && $policy['registered'];
     ok(['items'=>$items,'partner_seen'=>$seen[$partner] ?? 0,'now'=>$now,'voice'=>$voice,
         'voice_enabled'=>$voice && $policy['enabled'],'voice_eligible'=>$voice && $policy['eligible'],
         'voice_can_manage'=>$voice && $policy['manage']]);

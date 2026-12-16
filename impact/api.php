@@ -50,18 +50,23 @@
 declare(strict_types=1);
 
 require __DIR__ . '/lib/bootstrap.php';
-require __DIR__ . '/lib/mailer.php';
-require __DIR__ . '/lib/google.php';
-require __DIR__ . '/lib/sofizpay.php';
-require __DIR__ . '/lib/pros.php';
-require __DIR__ . '/lib/views.php';
-require __DIR__ . '/lib/automations.php';
-require __DIR__ . '/lib/campaigns.php';
-require __DIR__ . '/lib/library.php';
-require __DIR__ . '/lib/notify.php';
-require __DIR__ . '/lib/intro.php';
+// Les lectures de conversation gardent le routage et les controles habituels.
+$chatRead = ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET'
+    && in_array($_GET['action'] ?? '', ['duo_msgs', 'circle_msgs'], true);
+if (!$chatRead) {
+    require __DIR__ . '/lib/mailer.php';
+    require __DIR__ . '/lib/google.php';
+    require __DIR__ . '/lib/sofizpay.php';
+    require __DIR__ . '/lib/pros.php';
+    require __DIR__ . '/lib/views.php';
+    require __DIR__ . '/lib/automations.php';
+    require __DIR__ . '/lib/campaigns.php';
+    require __DIR__ . '/lib/library.php';
+    require __DIR__ . '/lib/notify.php';
+    require __DIR__ . '/lib/intro.php';
+}
 require __DIR__ . '/lib/duo.php';
-require __DIR__ . '/lib/ourimpact.php';
+if (!$chatRead) require __DIR__ . '/lib/ourimpact.php';
 require __DIR__ . '/lib/media.php';
 
 header('X-Content-Type-Options: nosniff');
@@ -1003,7 +1008,17 @@ switch ($action) {
     case 'pull': {
         $u = require_user();
         $uid = (int) $u['id'];
-        ok(['user' => public_user($u), 'answers' => user_answers($uid), 'stories' => own_stories($uid),
+        $answers = user_answers($uid);
+        $digest = $_SERVER['HTTP_X_IMPACT_ANSWERS_SHA256'] ?? '';
+        if (preg_match('/^[a-f0-9]{64}$/D', $digest)) {
+            $ordered = (array) $answers;
+            ksort($ordered, SORT_NUMERIC);
+            $ctx = hash_init('sha256');
+            foreach ($ordered as $qid => [$value, $ts]) hash_update($ctx, "$qid,$value,$ts;");
+            // null conserve les donnees locales. Un objet vide signale une suppression.
+            if (hash_equals(hash_final($ctx), $digest)) $answers = null;
+        }
+        ok(['user' => public_user($u), 'answers' => $answers, 'stories' => own_stories($uid),
             'reactions' => user_reactions('u' . $uid), 'unread' => unread_count($uid)]);
         break;
     }

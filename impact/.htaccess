@@ -22,7 +22,17 @@ DirectoryIndex index.php index.html
 
 <IfModule mod_headers.c>
   Header set X-Content-Type-Options "nosniff"
+  <FilesMatch "^(apple-touch-icon\.png|favicon\.svg|og-image\.png)$">
+    Header set Cache-Control "public, max-age=3600, must-revalidate"
+  </FilesMatch>
   <FilesMatch "\.(html|json)$">
     Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+# Compression des ressources publiques uniquement (pas de JSON de session).
+<IfModule mod_deflate.c>
+  <FilesMatch "^(questions\.json|favicon\.svg)$">
+    SetOutputFilter DEFLATE
   </FilesMatch>
 </IfModule>
