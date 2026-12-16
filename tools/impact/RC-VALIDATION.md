@@ -17,3 +17,17 @@ Branche locale `codex/impact-rc-remediation-20261215`, base production `033ce21`
 
 ## Conditions avant production
 Ne pas déployer ou fusionner sans accord du propriétaire. Sauvegarde production vérifiée en premier ; tester sur staging Linux, vérifier droits/rotation/restauration et suppression des données dans le cycle de rétention. Vérifier OPcache dans le SAPI web, Entry Processes et workers réels ; SSH refusé depuis le PC. Tester navigation web et charge progressive sur environnement autorisé, avec latence et taux d'erreur. Aucun verdict 10000 utilisateurs simultanés. Si rollback vers ancien code, couper d'abord la voix (ancienne politique non conforme) ; restauration uniquement après plan de conservation des écritures post-migration.
+
+## 2026-12-16 - Audit production (lecture seule) et charge locale
+- cPanel CloudLinux: CPU 100%, PMEM 1 GiB, EP 20, NPROC 250, IOPS 1024; 2.66/97.66 GiB disque; 747.51 MiB/488.28 GiB trafic; zero faults sur 24h affichees. Ressources partagees par tous les sites du compte.
+- PHP selector 8.4, OPcache coche, mais SAPI web non verifie; display_errors off, log_errors off, uploads/post 256M. cPanel 2FA non configure; Imunify360 present, aucune entree malveillante affichee (pas de scan frais ni test WAF).
+- HEAD public: HTTP /impact/ 200 sans redirection; HTTPS 200 TLS valide pour curl, nosniff, no-cache; HSTS/CSP/XFO/Referrer-Policy/Permissions-Policy absents sur cette reponse. API me HEAD 200 JSON, no-store, nosniff, referrer same-origin. config.php/config.example.php/cron.php 403, .user.ini 404, lib/ 403, /impact-data/impact.sqlite 404. Aucun secret lu. SSH refuse et terminal cPanel inutilisable: droits POSIX, sauvegarde recente, et schema prod non confirmes.
+- Charge: tests/impact/load_virtual_users.py, fixture v19 de 10000 comptes, 4 workers PHP CLI locaux sur Windows, OPcache web absent, cap client 20 requetes actives, une lecture Duo authentifiee/utilisateur/20 s. Aucun trafic ou donnee production. Resultats (utilisateurs, RPS offerts, succes, abandon cap, p95 ms):
+  - 100, 5, 100, 0, 66.3
+  - 500, 25, 500, 0, 60.3
+  - 1000, 50, 1000, 0, 245.6
+  - 2500, 125, 1592, 908, 508.3
+  - 5000, 250, 942, 4058, 1119.9
+  - 10000, 500, 1360, 8640, 594.2
+- Zero erreur sur les requetes effectivement envoyees; 0 ecriture de recu inutile; quick_check OK, FK 0. La limite est simulee cote client, pas un test LVE reel. Le p95 exclut les abandons; la baisse au palier 10000 n'est pas une amelioration. Pas de certification 10000 utilisateurs. Journal PC: Downloads/Impact-UX-Clarity-Delivery/rc-host-load-10000.log.
+- Prochaines etapes: 2FA par proprietaire; HTTPS et en-tetes compatibles avec les fonctionnalites web; logs securises, verifier backups/droits/OPcache dans environnement Linux. Demander limites superieures ou environnement dedie/staging; test progressif mixte et prolonge autorise avant lancement public. Aucun deploiement ni modification de production.

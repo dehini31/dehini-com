@@ -1,3 +1,10 @@
+## Current state - 2026-12-16 / Impact hosting audit (local)
+
+- Backend branch codex/impact-rc-remediation-20261215 at base checkpoint 5cc4dfe; test/docs checkpoint local only. No production mutation/deployment/push.
+- cPanel read-only verified shared CPU 100%, RAM 1 GiB, EP20, NPROC250, IOPS1024, no faults past 24h. OPcache selected but web SAPI unverified. HTTP /impact/ returns 200 without HTTPS redirect; HSTS/CSP/frame protection absent on Impact homepage. cPanel 2FA off. SSH refused, terminal inoperable; Linux permissions/backup recency remain unverified.
+- Isolated local load fixture v19, 10k accounts, 4 PHP workers, 20 client-side cap, 1 poll/user/20s. 100/500/1000 all served; 2500: 1592, 5000: 942, 10000: 1360 served, remaining dropped at cap. No error on sent requests; DB quick_check OK, FK zero. Not production capacity certification. See tools/impact/RC-VALIDATION.md and PC rc-host-load-10000.log.
+- Next: owner enables 2FA, approve compatible HTTPS/header/log remediation; Linux backup/rights/OPcache verification and staging sustained mixed load with hosting provider. No public-release recommendation pending these gates.
+
 ## Current state - 2026-12-15 / Impact RC remediation (local)
 
 - Local branch `codex/impact-rc-remediation-20261215` from production `033ce21`. Additive schema v19, adult/owner voice policy, atomic rate limit/account deletion, backup safeguards, no idle receipt writes.
