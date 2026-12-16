@@ -67,7 +67,7 @@ foreach ([$O, $M, $T] as $who) {
     $r = req($who, 'social_profile', ['social_ok' => true, 'avatar' => 'a2', 'birth_date' => '1990-05-14']);
     check(!empty($r['ok']), 'profil social : ' . $who['name']);
 }
-check(n('PRAGMA user_version') === 18, 'schéma v18 (suppression douce)');
+check(n('PRAGMA user_version') === 19, 'schéma v19 (suppression douce)');
 
 /* ------------------------------------------------------------------------------------ cercles */
 
@@ -213,6 +213,9 @@ check(!str_contains((string) $db->query("SELECT ref FROM notifications WHERE kin
 check(req($T, 'duo_msgs', null, ['session' => $s1], $API2)['code'] === 403 && req($T, 'duo_msg_send', ['session' => $s1, 'body' => 'x', 'nonce' => nonce()], [], $API2)['code'] === 403, 'CHAT-6 un tiers ne lit ni n\'écrit');
 $r = req($M, 'duo_msg_send', ['session' => $s1, 'body' => str_repeat('a', 1001), 'nonce' => nonce()], [], $API2);
 check($r['code'] === 400 && isset($r['fields']['body']), 'CHAT-7 message trop long refusé');
+check(!(req($M, 'media_voice_list', null, ['scope' => 'duo', 'id' => $s1], $API2)['can_send'] ?? true), 'CHAT-8 voice disabled by default');
+check(req($M, 'media_duo_voice_set', ['id'=>$s1,'enabled'=>true], [], $API2)['code'] === 403, 'CHAT-8 non-host cannot activate');
+check(req($O, 'media_duo_voice_set', ['id'=>$s1,'enabled'=>true], [], $API2)['code'] === 200, 'CHAT-8 host activates for two adults');
 check(req($M, 'media_voice_list', null, ['scope' => 'duo', 'id' => $s1], $API2)['can_send'] ?? false, 'CHAT-8 voix ouverte avant la révélation (rang 1, aucune réponse)');
 $st = req($M, 'duo_state', null, ['session' => $s1, 'lang' => 'fr'], $API2);
 check(($st['journey']['ord'] ?? 0) === 1 && ($st['journey']['phase'] ?? '') === 'answer' && !str_contains($st['raw'] ?? '', 'Coucou'), 'CHAT-9 la conversation ne change ni le rang ni la phase, et n\'apparaît pas dans l\'état du parcours');

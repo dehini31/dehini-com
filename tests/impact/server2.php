@@ -39,16 +39,31 @@ function server2_start(string $DIR, string $DBP, int $port, string $name, bool $
         exit(2);
     }
     $root = "$DIR/public_html-$name";
-    if (is_dir($root)) shell_exec('rm -rf ' . escapeshellarg($root));
+    if (is_dir($root)) {
+        if (PHP_OS_FAMILY === 'Windows') throw new RuntimeException('Use a fresh test directory on Windows');
+        shell_exec('rm -rf ' . escapeshellarg($root));
+    }
     server2_copy("$DIR/public_html", $root);
     file_put_contents("$root/impact/config.php", "<?php\ndefine('IMPACT_DB_PATH', " . var_export($DBP, true) . ");\n"
         . "define('IMPACT_SITE_URL', 'http://127.0.0.1:$port/impact/');\ndefine('IMPACT_BETWEEN_US_ENABLED', true);\n"
         // Our Impact a son propre interrupteur (reporté) : allumé seulement pour les suites qui le testent.
         . ($ourImpact ? "define('IMPACT_OUR_IMPACT_ENABLED', true);\n" : '') . $extra);
-    $cmd = sprintf('PHP_CLI_SERVER_WORKERS=2 setsid php -S 127.0.0.1:%d -t %s > %s 2>&1 < /dev/null & echo $!',
-        $port, escapeshellarg($root), escapeshellarg("$DIR/server-$name.log"));
-    $pid = (int) trim((string) shell_exec($cmd));
-    register_shutdown_function('server2_stop', $pid);
+    if (PHP_OS_FAMILY === 'Windows') {
+        // Local regression harness only; Windows PHP has a single CLI worker.
+        $process = proc_open([PHP_BINARY,'-S',"127.0.0.1:$port",'-t',$root],
+            [0=>['file','NUL','r'],1=>['file',"$DIR/server-$name.log",'a'],2=>['file',"$DIR/server-$name.log",'a']],
+            $pipes,null,null,['bypass_shell'=>true]);
+        if (!is_resource($process)) throw new RuntimeException('Cannot start fixture server');
+        register_shutdown_function(static function() use ($process): void {
+            proc_terminate($process);
+            proc_close($process);
+        });
+    } else {
+        $cmd = sprintf('PHP_CLI_SERVER_WORKERS=2 setsid php -S 127.0.0.1:%d -t %s > %s 2>&1 < /dev/null & echo $!',
+            $port, escapeshellarg($root), escapeshellarg("$DIR/server-$name.log"));
+        $pid = (int) trim((string) shell_exec($cmd));
+        register_shutdown_function('server2_stop', $pid);
+    }
     // timeout (run.sh) et Ctrl-C envoient un signal : sans gestionnaire, PHP s'arrête sans exécuter les
     // fonctions d'arrêt ; exit() depuis le gestionnaire les exécute (run.sh balaie aussi les ports en secours).
     if (function_exists('pcntl_signal')) {

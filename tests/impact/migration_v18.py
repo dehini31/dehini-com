@@ -25,7 +25,7 @@ def main():
         archive = subprocess.check_output(["git", "-C", str(repo), "archive", old_ref, "impact"])
         with tarfile.open(fileobj=io.BytesIO(archive)) as tar: tar.extractall(old, filter="data")
         shutil.copytree(repo / "impact", new / "impact", ignore=shutil.ignore_patterns("config.php", "*.sqlite", "*.sqlite-wal", "*.sqlite-shm"))
-        data = t / "impact-data"; data.mkdir(); db = data / "impact.sqlite"; bk = t / "backup"; bk.mkdir()
+        data = t / "impact-data"; data.mkdir(); db = data / "impact.sqlite"; bk = t / "backup"; bk.mkdir(mode=0o700)
         with socket.socket() as s: s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]
         config(old, db, port, True); config(new, db, port, True)
         check(init(old) == 17, "code 2.5.0 (production) : base v17")
@@ -41,31 +41,31 @@ def main():
         subprocess.run(args + [str(repo / "tools/impact/sauvegarde.php"), str(db), str(bk)], check=True, timeout=30)
         backups = list(bk.glob("*.sqlite"))
         check(len(backups) == 1 and version(backups[0]) == 17 and snapshot(backups[0]) == before, "sauvegarde v17 cohérente et complète")
-        check(init(new) == 18, "nouveau code : v17 -> v18")
+        check(init(new) == 19, "nouveau code : v17 -> v19")
         check(snapshot(db, list(before), oldcols) == before, "toutes les lignes existantes conservées (colonnes d'avant)")
         check(set(snapshot(db)) - set(before) == {"user_hidden", "duo_msgs"}, "nouvelles tables : user_hidden et duo_msgs seulement")
         cols = columns(db)
-        check(all("deleted" in cols[tb] for tb in ("circles", "games", "duo_sessions")) and "chat_seen" in cols["duo_participants"], "colonnes deleted (cercles, défis, parcours) et chat_seen ajoutées")
+        check(all("deleted" in cols[tb] for tb in ("circles", "games", "duo_sessions")) and "chat_seen" in cols["duo_participants"] and "voice_enabled" in cols["duo_sessions"], "colonnes deleted, chat_seen et voice_enabled ajoutées")
         with contextlib.closing(sqlite3.connect(db)) as conn:
             check(conn.execute("SELECT deleted FROM circles WHERE id=?", (cid,)).fetchone()[0] == 0, "éléments existants visibles (deleted = 0)")
-        check(init(new) == 18 and snapshot(db, list(before), oldcols) == before, "migration idempotente")
+        check(init(new) == 19 and snapshot(db, list(before), oldcols) == before, "migration idempotente")
         # Suppression par le nouveau code, puis retour au code 2.5.0 : rien n'est perdu, l'élément réapparaît.
         with server(new, port, t / "new.log") as url:
             r = api(url, "circle_list", a)
             check(any(i["id"] == cid and i.get("can_delete") is True for i in r["items"]), "nouveau code : can_delete pour le propriétaire")
         with contextlib.closing(sqlite3.connect(db)) as conn:
             conn.execute("UPDATE circles SET deleted=?, status='archived', archived=? WHERE id=?", (now, now, cid)); conn.commit()
-        check(init(old) == 18, "code 2.5.0 sur la base v18 : aucune migration descendante")
+        check(init(old) == 19, "code 2.5.0 sur la base v19 : aucune migration descendante")
         with server(old, port, t / "old.log") as url:
             r = api(url, "circle_list", a)
             check(any(i["id"] == cid for i in r["items"]), "retour arrière : le cercle supprimé réapparaît (archivé), aucune donnée perdue")
             r = api(url, "me", a)
-            check(r.get("user") is not None, "code 2.5.0 : compte lisible sur v18")
+            check(r.get("user") is not None, "code 2.5.0 : compte lisible sur v19")
         restored = t / "restored.sqlite"; shutil.copy2(backups[0], restored)
         check(version(restored) == 17 and snapshot(restored) == before, "restauration de la sauvegarde exacte")
         with contextlib.closing(sqlite3.connect(db)) as conn:
-            check(conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok", "v18 integrity_check")
-            check(conn.execute("PRAGMA foreign_key_check").fetchall() == [], "v18 foreign_key_check")
-        print("MIGRATION_V18_OK", flush=True)
+            check(conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok", "v19 integrity_check")
+            check(conn.execute("PRAGMA foreign_key_check").fetchall() == [], "v19 foreign_key_check")
+        print("MIGRATION_V17_TO_V19_OK", flush=True)
 
 if __name__ == "__main__": main()

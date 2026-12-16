@@ -971,13 +971,20 @@ function duo_msgs(PDO $pdo, int $uid): void
     $seen = [];
     foreach ($s->fetchAll() as $p) $seen[(int) $p['uid']] = (int) $p['chat_seen'];
     $now = duo_ms();
-    if (!empty($_GET['read'])) $pdo->prepare('UPDATE duo_participants SET chat_seen = ? WHERE session_id = ? AND uid = ?')->execute([$now, $sessionId, $uid]);
-    $g = $pdo->prepare('SELECT guest FROM users WHERE id = ?');
-    $g->execute([$partner]);
-    // Notes vocales (application) : médias actifs et deux comptes enregistrés, comme media_voice_scope.
-    $voice = media_enabled() && (int) $g->fetchColumn() === 0;
-    $g->closeCursor();
-    ok(['items' => $items, 'partner_seen' => $seen[$partner] ?? 0, 'now' => $now, 'voice' => $voice]);
+    if (!empty($_GET['read'])) {
+        $latest = $pdo->prepare('SELECT MAX(at) FROM (SELECT MAX(at) AS at FROM duo_msgs WHERE session_id=? AND uid=? UNION ALL SELECT MAX(created) FROM voice_notes WHERE duo_id=? AND uid=?)');
+        $latest->execute([$sessionId,$partner,$sessionId,$partner]);
+        $lastIncoming = (int)$latest->fetchColumn();
+        $latest->closeCursor();
+        if ($lastIncoming > ($seen[$uid] ?? 0)) {
+            $pdo->prepare('UPDATE duo_participants SET chat_seen = ? WHERE session_id = ? AND uid = ? AND chat_seen < ?')->execute([$lastIncoming,$sessionId,$uid,$lastIncoming]);
+        }
+    }
+    $policy = media_enabled() ? media_duo_voice_policy($session,$uid,$partner) : null;
+    $voice = $policy !== null && $policy['registered'];
+    ok(['items'=>$items,'partner_seen'=>$seen[$partner] ?? 0,'now'=>$now,'voice'=>$voice,
+        'voice_enabled'=>$voice && $policy['enabled'],'voice_eligible'=>$voice && $policy['eligible'],
+        'voice_can_manage'=>$voice && $policy['manage']]);
 }
 
 /** POST duo_msg_send {session, body, nonce} : envoi idempotent (nonce par personne) ; le partenaire reçoit au plus
