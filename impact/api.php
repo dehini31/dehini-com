@@ -85,7 +85,8 @@ try {
 } catch (Throwable $e) {
     http_response_code(500);
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(['error' => 'db', 'detail' => $e->getMessage()]);
+    error_log('Impact: database initialization failed');
+    echo json_encode(['error' => 'db']);
     exit;
 }
 
@@ -507,7 +508,7 @@ function notify_message(array $t, int $from, string $body): void
         send_mail((string) $to['email'], $subj, $html, $text, unsub_url($to, 'msg'));
         db()->prepare("UPDATE threads SET $col = ? WHERE id = ?")->execute([time(), $t['id']]);
     } catch (Throwable $e) {
-        error_log('impact message mail: ' . $e->getMessage());
+        error_log('impact message mail: failed');
     }
 }
 
@@ -536,7 +537,7 @@ function notify_moderator(array $story): void
     try {
         send_mail(IMPACT_NOTIFY_EMAIL, 'Défi Impact — récit à valider', $html, $text);
     } catch (Throwable $e) {
-        error_log('impact notify: ' . $e->getMessage());
+        error_log('impact notify: failed');
     }
 }
 
@@ -1050,7 +1051,7 @@ switch ($action) {
             send_mail($u['email'], $subj, $html, $text);
         } catch (Throwable $e) {
             $mailed = false;
-            error_log('impact welcome: ' . $e->getMessage());
+            error_log('impact welcome: failed');
         }
         signed_in($u, $csrf, ['mailed' => $mailed]);
         break;
@@ -1176,7 +1177,7 @@ switch ($action) {
             [$subj, $html, $text] = compose_welcome($u);
             send_mail($u['email'], $subj, $html, $text);
         } catch (Throwable $e) {
-            error_log('impact verify: ' . $e->getMessage());
+            error_log('impact verify: failed');
             fail('mail', 502);
         }
         ok();
@@ -1238,7 +1239,7 @@ switch ($action) {
                 [$subj, $html, $text] = compose_reset($u, $raw);
                 send_mail($u['email'], $subj, $html, $text);
             } catch (Throwable $e) {
-                error_log('impact reset: ' . $e->getMessage());
+                error_log('impact reset: failed');
             }
         }
         ok(); // même réponse que le compte existe ou non
@@ -1629,7 +1630,7 @@ switch ($action) {
                 send_mail($email, $subj, $html, $text);
                 $pdo->prepare('UPDATE subscribers SET mailed = ? WHERE id = ?')->execute([time(), $sub['id']]);
             } catch (Throwable $e) {
-                error_log('impact subscribe: ' . $e->getMessage());
+                error_log('impact subscribe: failed');
                 fail('mail', 502);
             }
         }
@@ -2396,7 +2397,7 @@ switch ($action) {
             [$subj, $html, $text] = compose_welcome($u);
             send_mail($u['email'], $subj, $html, $text);
         } catch (Throwable $e) {
-            error_log('impact admin verify: ' . $e->getMessage());
+            error_log('impact admin verify: failed');
             fail("L'email n'a pas pu partir : " . $e->getMessage(), 502);
         }
         ok();

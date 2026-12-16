@@ -1,3 +1,9 @@
+## 2026-12-16 - Impact hosting hardening
+
+Base 081e848, branch codex/impact-hosting-hardening-20261216. Impact only, no migration.
+HTTPS and headers, restricted uploads, private PHP log, generic DB error. No Play release.
+Check HTTPS, redirects, API and public assets after merge. Verify server permissions and 2FA in cPanel.
+
 ## 2026-12-16 - Impact performance checkpoint, local only
 
 Branch codex/impact-rc-remediation-20261215 from abb80a8, Android d0573b2. No push or deployment.
