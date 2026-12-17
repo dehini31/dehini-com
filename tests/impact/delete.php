@@ -67,7 +67,7 @@ foreach ([$O, $M, $T] as $who) {
     $r = req($who, 'social_profile', ['social_ok' => true, 'avatar' => 'a2', 'birth_date' => '1990-05-14']);
     check(!empty($r['ok']), 'profil social : ' . $who['name']);
 }
-check(n('PRAGMA user_version') === 19, 'schéma v19 (suppression douce)');
+check(n('PRAGMA user_version') === 20, 'schéma v20 (suppression douce)');
 
 /* ------------------------------------------------------------------------------------ cercles */
 

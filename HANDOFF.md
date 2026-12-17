@@ -1,3 +1,7 @@
+## 2026-12-18 | Codex | codex/baynana-groups-1218
+
+Groupes privés entre 2 et 100 comptes sociaux. Schéma additif v20, pas de changement des duos. Tests locaux comparaison et devinettes à 100 comptes, devinettes à 3, migration v19 et restauration v18, API duo et navigateur OK. Vérifier la disponibilité publique après intégration. Pas de test de charge en production.
+
 ## 2026-12-18 | Codex | codex/baynana-two-20261217
 
 Retrait temporaire de la création impact_letters (catalogue, invitation web, validation API). Aucune migration ni suppression de messages. PHP -l OK, baynana_pair et baynana_web OK en local. Vérifier le catalogue après déploiement. Deux joueurs par session.

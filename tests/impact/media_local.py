@@ -82,7 +82,7 @@ def main():
                 db=sqlite3.connect(dbpath)
                 db.execute("PRAGMA foreign_keys=ON")
                 db.execute("PRAGMA busy_timeout=5000")
-                check(db.execute("PRAGMA user_version").fetchone()[0]==19,"fresh migration v19")
+                check(db.execute("PRAGMA user_version").fetchone()[0]==20,"fresh migration v20")
                 a,b,c,no,guest=[account(db),account(db),account(db),account(db,False),account(db,True,True)]
                 check(req("me",who=a)[1]["user"]["profile_photo"] and req("me",who=a)[1]["user"]["voice_notes"],"media capabilities advertised")
                 digest_header = {"X-Impact-Answers-SHA256": hashlib.sha256(b"").hexdigest()}

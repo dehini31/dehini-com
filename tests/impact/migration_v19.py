@@ -43,14 +43,14 @@ def main():
         blocked=new/"backups"
         result=subprocess.run(args+[str(repo/"tools/impact/sauvegarde.php"),str(db),str(blocked)],capture_output=True,timeout=30)
         check(result.returncode!=0 and not list(blocked.glob("*.sqlite")),"no backups in public_html")
-        check(init(new)==19,"migration to v19")
+        check(init(new)==20,"migration to v20")
         check(snapshot(db,list(before),before_cols)==before,"no existing row or BLOB changed")
         with contextlib.closing(sqlite3.connect(db)) as conn:
             check(conn.execute("SELECT voice_enabled FROM duo_sessions WHERE id=?",(sid,)).fetchone()[0]==0,"existing session voice defaults off")
             check(conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name IN ('duo_msgs_receipts','voice_duo_receipts')").fetchone()[0]==2,"receipt indexes exist")
             check(conn.execute("PRAGMA integrity_check").fetchone()[0]=="ok","integrity check")
             check(conn.execute("PRAGMA foreign_key_check").fetchall()==[],"foreign keys")
-        check(init(new)==19 and snapshot(db,list(before),before_cols)==before,"migration idempotent")
+        check(init(new)==20 and snapshot(db,list(before),before_cols)==before,"migration idempotent")
         restored=root/"restored.sqlite"; shutil.copy2(next(backup.glob("*.sqlite")),restored)
         check(version(restored)==18 and snapshot(restored)==before,"exact v18 restoration")
         print("MIGRATION_V19_BACKUP_OK",flush=True)

@@ -41,31 +41,31 @@ def main():
         subprocess.run(args + [str(repo / "tools/impact/sauvegarde.php"), str(db), str(bk)], check=True, timeout=30)
         backups = list(bk.glob("*.sqlite"))
         check(len(backups) == 1 and version(backups[0]) == 17 and snapshot(backups[0]) == before, "sauvegarde v17 cohérente et complète")
-        check(init(new) == 19, "nouveau code : v17 -> v19")
+        check(init(new) == 20, "nouveau code : v17 -> v20")
         check(snapshot(db, list(before), oldcols) == before, "toutes les lignes existantes conservées (colonnes d'avant)")
         check(set(snapshot(db)) - set(before) == {"user_hidden", "duo_msgs"}, "nouvelles tables : user_hidden et duo_msgs seulement")
         cols = columns(db)
         check(all("deleted" in cols[tb] for tb in ("circles", "games", "duo_sessions")) and "chat_seen" in cols["duo_participants"] and "voice_enabled" in cols["duo_sessions"], "colonnes deleted, chat_seen et voice_enabled ajoutées")
         with contextlib.closing(sqlite3.connect(db)) as conn:
             check(conn.execute("SELECT deleted FROM circles WHERE id=?", (cid,)).fetchone()[0] == 0, "éléments existants visibles (deleted = 0)")
-        check(init(new) == 19 and snapshot(db, list(before), oldcols) == before, "migration idempotente")
+        check(init(new) == 20 and snapshot(db, list(before), oldcols) == before, "migration idempotente")
         # Suppression par le nouveau code, puis retour au code 2.5.0 : rien n'est perdu, l'élément réapparaît.
         with server(new, port, t / "new.log") as url:
             r = api(url, "circle_list", a)
             check(any(i["id"] == cid and i.get("can_delete") is True for i in r["items"]), "nouveau code : can_delete pour le propriétaire")
         with contextlib.closing(sqlite3.connect(db)) as conn:
             conn.execute("UPDATE circles SET deleted=?, status='archived', archived=? WHERE id=?", (now, now, cid)); conn.commit()
-        check(init(old) == 19, "code 2.5.0 sur la base v19 : aucune migration descendante")
+        check(init(old) == 20, "code 2.5.0 sur la base v20 : aucune migration descendante")
         with server(old, port, t / "old.log") as url:
             r = api(url, "circle_list", a)
             check(any(i["id"] == cid for i in r["items"]), "retour arrière : le cercle supprimé réapparaît (archivé), aucune donnée perdue")
             r = api(url, "me", a)
-            check(r.get("user") is not None, "code 2.5.0 : compte lisible sur v19")
+            check(r.get("user") is not None, "code 2.5.0 : compte lisible sur v20")
         restored = t / "restored.sqlite"; shutil.copy2(backups[0], restored)
         check(version(restored) == 17 and snapshot(restored) == before, "restauration de la sauvegarde exacte")
         with contextlib.closing(sqlite3.connect(db)) as conn:
-            check(conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok", "v19 integrity_check")
-            check(conn.execute("PRAGMA foreign_key_check").fetchall() == [], "v19 foreign_key_check")
-        print("MIGRATION_V17_TO_V19_OK", flush=True)
+            check(conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok", "v20 integrity_check")
+            check(conn.execute("PRAGMA foreign_key_check").fetchall() == [], "v20 foreign_key_check")
+        print("MIGRATION_V17_TO_V20_OK", flush=True)
 
 if __name__ == "__main__": main()

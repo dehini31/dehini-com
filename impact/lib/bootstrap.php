@@ -131,6 +131,7 @@ function migrate(PDO $pdo): void
     if ($v < 17) migrate_v17($pdo);
     if ($v < 18) migrate_v18($pdo);
     if ($v < 19) migrate_v19($pdo);
+    if ($v < 20) migrate_v20($pdo);
 }
 
 function migrate_v1(PDO $pdo): void
@@ -1353,6 +1354,21 @@ function migrate_v18(PDO $pdo): void
     CREATE INDEX IF NOT EXISTS duo_msgs_session ON duo_msgs(session_id, id);
     PRAGMA user_version = 18;
     SQL);
+}
+
+function migrate_v20(PDO $pdo): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS bay_rooms (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, owner INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        code TEXT NOT NULL UNIQUE, mode TEXT NOT NULL, band TEXT NOT NULL, questions TEXT NOT NULL,
+        expires INTEGER NOT NULL, phase TEXT NOT NULL DEFAULT 'lobby', ord INTEGER NOT NULL DEFAULT 0,
+        target INTEGER NOT NULL DEFAULT 0, since INTEGER NOT NULL DEFAULT 0);
+        CREATE INDEX IF NOT EXISTS bay_expiry ON bay_rooms(expires);
+        CREATE TABLE IF NOT EXISTS bay_members (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT, room INTEGER NOT NULL REFERENCES bay_rooms(id) ON DELETE CASCADE,
+        uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, choice TEXT, UNIQUE(room,uid));
+        CREATE INDEX IF NOT EXISTS bay_by_user ON bay_members(uid);
+        PRAGMA user_version = 20;");
 }
 
 /** v19: explicit host opt-in for duo voice; existing conversations start disabled. */

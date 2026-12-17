@@ -8,7 +8,7 @@ from pathlib import Path
 from media_local import args, account, repo
 
 OLD = "7946bf12b364bc377bc46e3d59d3a495da1d4d33"
-LATEST = 19
+LATEST = 20
 checks = 0
 
 def check(condition, message):
