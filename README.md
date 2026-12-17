@@ -770,6 +770,16 @@ Procédure complète, commande par commande (téléchargement des outils épingl
 
 ### 15. « Between Us » (Impact Challenge 2.2.0)
 
+Groupes privés Android (schéma 20). Dans Entre nous, sélectionner un jeu puis Jouer en groupe.
+Compte social actif, même tranche d’âge, code privé, 2 à 100 membres, 5/10/20 questions.
+Seul l’hôte peut démarrer, révéler après toutes les réponses ou 30 secondes, avancer et fermer.
+Comparaison par totaux. Devinettes avec prénom et réponse de la personne du tour, sauf si elle passe.
+Le code est valable uniquement avant démarrage. La salle expire après 24 h. Les lignes expirées
+sont purgées à la création ou à l’entrée suivante. Les réponses sont effacées au tour suivant.
+Les liens web des duos restent séparés. Tests locaux sous Windows avec PHP dans PATH
+via python tests/impact/bay_rooms.py et python tests/impact/migration_v20.py chemin/vers/php.exe.
+
+
 Jeu à deux (une personne invite l'autre par lien ou depuis son compte, questions de la bibliothèque, réponses
 révélées ensemble, réponse gardée pour soi possible) : page `/impact/go.php` sur le Web, écrans dédiés dans l'app
 Android 2.2.0. Contrat d'API : `docs/impact-2.2.0-api.md`. **Désactivé par défaut** (`IMPACT_BETWEEN_US_ENABLED`) :

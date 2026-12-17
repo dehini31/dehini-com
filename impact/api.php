@@ -854,6 +854,12 @@ function require_admin(): void
 $b = $isPost ? input_json() : [];
 $pdo = db();
 
+if (preg_match('/^bay_room_(state|create|join|start|answer|reveal|next|leave)$/D', $action, $roomMatch)) {
+    require_once __DIR__ . '/lib/play.php';
+    require_once __DIR__ . '/lib/bay_rooms.php';
+    bay_room_route($roomMatch[1], $isPost, $b);
+}
+
 /* New media routes share the existing social/duo membership and authorization helpers. */
 if (preg_match('/^media_[a-z_]+$/', $action)) {
     require_once __DIR__ . '/lib/play.php';
