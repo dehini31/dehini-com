@@ -9,6 +9,8 @@
  */
 declare(strict_types=1);
 
+require_once __DIR__.'/baynana.php';
+
 function lib_route(string $action, bool $isPost, array $b): void
 {
     $pdo = db();
@@ -55,7 +57,8 @@ function lib_route(string $action, bool $isPost, array $b): void
 
         case 'lib_packs': {
             $mode = (string) ($_GET['mode'] ?? '');
-            $where = "status = 'published'";
+            if (isset(BAY_PACKS[$mode])) ok(['items'=>bay_packs($mode, $lang)]);
+            $where = "status = 'published' AND mode NOT IN ('how_well_do_you_know_me','what_connects_us','things_i_never_told_you','do_you_remember','our_impact_on_each_other','mixed')";
             $args = [];
             if ($mode !== '') { $where .= ' AND mode = ?'; $args[] = $mode; }
             $s = $pdo->prepare("SELECT id, slug, mode, size, name_fr, name_ar, name_en FROM lib_packs WHERE $where ORDER BY mode, slug");
@@ -64,6 +67,7 @@ function lib_route(string $action, bool $isPost, array $b): void
                 'id' => (int) $r['id'], 'slug' => $r['slug'], 'mode' => $r['mode'], 'size' => (int) $r['size'],
                 'name' => lib_pick($r, 'name', $lang),
             ], $s->fetchAll());
+            if ($mode === '') $items = array_merge($items, bay_packs('', $lang));
             ok(['items' => $items]);
             break;
         }

@@ -170,7 +170,7 @@ $sid = (int) ($_GET['s'] ?? 0);
   // ignorée), battement de présence et dernier signal « écrit… ».
   var J = { data: null, key: null, seq: 0, hb: null, lastInput: 0, lastTyping: 0, notice: null };
 
-  var MODES = ['how_well_do_you_know_me', 'what_connects_us', 'do_you_remember', 'things_i_never_told_you', 'our_impact_on_each_other'];
+  var MODES = ['impact_compare', 'impact_guess', 'impact_letters'];
   var STR = {
     fr: { bad_token: "Lien invalide.", expired: "Ce lien d'invitation a expiré ou a déjà été utilisé.",
       own_invite: "C'est votre propre invitation : envoyez ce lien à la personne de votre choix.", invite_used: 'Cette invitation a déjà été utilisée.', invite_closed: "Cette invitation a été retirée ou refusée.", session_closed: "Cette expérience n'est plus ouverte (annulée ou déjà commencée).", already_joined: 'Vous participez déjà à cette expérience.', random_pack: 'Au hasard',
@@ -425,6 +425,20 @@ $sid = (int) ($_GET['s'] ?? 0);
   };
   ['fr', 'ar', 'en'].forEach(function (l) { for (var k in STR24[l]) STR[l][k] = STR24[l][k]; });
 
+  ['ar','fr','en'].forEach(function (lang,i) {
+    var x = STR[lang];
+    Object.assign(x.modes, {
+      impact_compare:['بين تجربتين','Deux vécus','Two perspectives'][i],
+      impact_guess:['خمّن أثري','Devine mon ressenti','Guess my impact'][i],
+      impact_letters:['أثرك فيّ','Ton empreinte en moi','Your impact on me'][i]
+    });
+    Object.assign(x.mode_desc, {
+      impact_compare:['كل واحد يختار أثر التجربة عليه.','Chacun choisit son ressenti.','Compare how the experience affected you.'][i],
+      impact_guess:['صاحب الدعوة يجيب والضيف يخمّن، ثم تتبدّل الأدوار.','Devinez à tour de rôle.','Take turns guessing the other person’s impact.'][i],
+      impact_letters:['اكتبا عن موقف جمعكما وأثره.','Écrivez un mot sur un moment partagé.','Write about a moment together and its impact.'][i]
+    });
+    x.bayRule=['إذا تخطّى أحدكما أو احتفظ بإجابته، لن تنكشف أي إجابة.','Si l’un passe ou garde sa réponse privée, rien ne sera dévoilé.','If either skips or keeps an answer private, neither answer is shared.'][i];
+  });
   function t() { return STR[state.lang] || STR.fr; }
 
   function el(tag, attrs, children) {
@@ -799,7 +813,9 @@ $sid = (int) ($_GET['s'] ?? 0);
       desc.textContent = s.mode_desc[modeSel.value] || '';
       picked = null; btn.disabled = true;
       packsBox.innerHTML = '';
-      call('lib_packs', null, { mode: modeSel.value, lang: state.lang }).then(function (r) {
+      var requestedMode = modeSel.value;
+      call('lib_packs', null, { mode: requestedMode, lang: state.lang }).then(function (r) {
+        if (requestedMode !== modeSel.value) return;
         var items = r.items || [];
         if (items.length > 1) items = items.concat([{ id: 'random', name: s.random_pack, size: '' }]);
         items.forEach(function (p, i) {
@@ -1065,6 +1081,8 @@ $sid = (int) ($_GET['s'] ?? 0);
 
   function hintFor(r) {
     var s = t(), sess = r.session;
+    if (sess.mode === 'impact_guess') return (sess.role === (r.current.ord % 2 ? 'B' : 'A') ? s.hint_guess : s.hint_self) + ' ' + s.bayRule;
+    if (MODES.indexOf(sess.mode) >= 0) return s.mode_desc[sess.mode] + ' ' + s.bayRule;
     if (sess.mode === 'how_well_do_you_know_me') return sess.role === 'B' ? s.hint_guess : s.hint_self;
     return s.q_hint;
   }
@@ -1099,7 +1117,7 @@ $sid = (int) ($_GET['s'] ?? 0);
       });
       card.appendChild(group);
     }
-    if (q.type !== 'single_choice') { // texte libre, ou mot facultatif du type « impact »
+    if (q.type !== 'single_choice' || r.session.mode === 'impact_compare') { // texte libre, ou mot facultatif du type « impact »
       ta = el('textarea', { id: 'f-answer', maxlength: '2000', rows: '5', 'aria-label': q.text, placeholder: q.type === 'impact' ? s.optional_text : s.answer_ph });
       ta.value = d.text || '';
       ta.addEventListener('input', function () { persist(); refresh(); onTyping(); });

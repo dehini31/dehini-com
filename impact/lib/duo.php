@@ -23,7 +23,8 @@
  */
 declare(strict_types=1);
 
-const DUO_MODES = ['how_well_do_you_know_me', 'what_connects_us', 'do_you_remember', 'things_i_never_told_you', 'our_impact_on_each_other', 'mixed'];
+require_once __DIR__.'/baynana.php';
+const DUO_MODES = ['impact_compare', 'impact_guess', 'impact_letters'];
 const DUO_PLAY_MODES = ['direct', 'async', 'single_phone'];
 const DUO_INVITE_DAYS = 7;
 const DUO_MIN_AGE = 16; // alignée sur SOCIAL_MIN_AGE (lib/play.php) : même règle produit, pas de copie qui diverge.
@@ -262,19 +263,12 @@ function duo_create(PDO $pdo, int $uid, array $b): void
     $playMode = (string) ($b['play_mode'] ?? '');
     if (!in_array($mode, DUO_MODES, true)) duo_fail_fields(['mode' => 'Expérience invalide.']);
     if (!in_array($playMode, DUO_PLAY_MODES, true)) duo_fail_fields(['play_mode' => 'Mode de jeu invalide.']);
-    $packId = isset($b['pack_id']) ? (int) $b['pack_id'] : null;
-    $templateIds = array_map('intval', (array) ($b['template_ids'] ?? []));
-    // 2.3.0 : « au hasard » = un pack publié de cette expérience, tiré au sort côté serveur.
-    if (!empty($b['random']) && !$templateIds) {
-        if ($mode === 'mixed') fail('invalid', 400);
-        $s = $pdo->prepare("SELECT id FROM lib_packs WHERE mode = ? AND status = 'published' ORDER BY RANDOM() LIMIT 1");
-        $s->execute([$mode]);
-        $packId = (int) $s->fetchColumn() ?: null;
-        if ($packId === null) fail('not_found', 404);
-    }
-    $questions = duo_build_questions($pdo, $mode, $packId, $templateIds);
-    // Questions d'un pack (choisi ou tiré au sort) : jamais rejouées entre les deux mêmes personnes (duo_join_session).
-    $noRepeat = $packId !== null ? 1 : 0;
+    if (!IMPACT_DUO_SYNC_ENABLED || duo_client_proto() < 2 || $playMode !== 'async') fail('invalid', 400);
+    $sizes = BAY_PACKS[$mode];
+    $packId = !empty($b['random']) ? array_rand($sizes) : (int)($b['pack_id'] ?? 0);
+    if (!isset($sizes[$packId]) || !empty($b['template_ids'])) fail('invalid', 400);
+    $pool = bay_draw($mode, $sizes[$packId]);
+    $noRepeat = 0; // A fresh draw without replacement for each journey.
     $relation = str_clean((string) ($b['relation'] ?? ''), 40);
     $lang = impact_lang((string) ($b['lang'] ?? 'fr'));
     $now = time();
@@ -283,6 +277,7 @@ function duo_create(PDO $pdo, int $uid, array $b): void
     $flow = IMPACT_DUO_SYNC_ENABLED && duo_client_proto() >= 2 ? 1 : 0;
 
     $pdo->beginTransaction();
+    $questions = bay_snapshot($pdo, $mode, $pool);
     $pdo->prepare('INSERT INTO duo_sessions (code, host_uid, mode, play_mode, relation, lang, status, created, updated, no_repeat, flow) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
         ->execute([duo_code(), $uid, $mode, $playMode, $relation, $lang, 'draft', $now, $now, $noRepeat, $flow]);
     $sessionId = (int) $pdo->lastInsertId();
@@ -299,7 +294,7 @@ function duo_my(PDO $pdo, int $uid): void
 {
     $s = $pdo->prepare('
         SELECT s.id FROM duo_sessions s JOIN duo_participants p ON p.session_id = s.id
-        WHERE p.uid = ? AND s.status NOT IN (\'canceled\', \'declined\', \'expired\') AND s.deleted = 0
+        WHERE p.uid = ? AND s.mode IN (\'impact_compare\',\'impact_guess\',\'impact_letters\') AND s.status NOT IN (\'canceled\', \'declined\', \'expired\') AND s.deleted = 0
           AND s.id NOT IN (SELECT ref FROM user_hidden WHERE uid = p.uid AND kind = \'duo\')
         ORDER BY s.updated DESC LIMIT 50
     ');
@@ -329,6 +324,7 @@ function duo_release_if_no_pending_invite(PDO $pdo, int $sessionId): void
 function duo_invite_internal(PDO $pdo, int $uid, array $b): void
 {
     $session = duo_find($pdo, $b['session'] ?? 0);
+    if (!isset(BAY_PACKS[$session['mode']])) fail('session_closed', 409);
     if ((int) $session['host_uid'] !== $uid) fail('auth', 403);
     duo_release_if_no_pending_invite($pdo, (int) $session['id']);
     $session = duo_find($pdo, $session['id']);
@@ -354,6 +350,7 @@ function duo_invite_internal(PDO $pdo, int $uid, array $b): void
 function duo_invite_external(PDO $pdo, int $uid, array $b): void
 {
     $session = duo_find($pdo, $b['session'] ?? 0);
+    if (!isset(BAY_PACKS[$session['mode']])) fail('session_closed', 409);
     if ((int) $session['host_uid'] !== $uid) fail('auth', 403);
     duo_release_if_no_pending_invite($pdo, (int) $session['id']);
     $session = duo_find($pdo, $session['id']);
@@ -422,6 +419,7 @@ function duo_invite_peek(PDO $pdo): void
     $inv = duo_invite_by_token($pdo, $token);
     if (!$inv) duo_invite_fail($pdo, $token);
     $session = duo_find($pdo, $inv['session_id']);
+    if (!isset(BAY_PACKS[$session['mode']])) fail('session_closed', 409);
     // own = la personne connectée est l'hôte : l'interface dit « c'est votre invitation » au lieu de proposer de la rejoindre.
     $me = current_user();
     ok(['mode' => $session['mode'], 'play_mode' => $session['play_mode'], 'lang' => $session['lang'], 'kind' => $inv['kind'],
@@ -436,7 +434,7 @@ function duo_invites_pending(PDO $pdo, int $uid): void
     $s = $pdo->prepare("
         SELECT i.id AS invite_id, s.id AS session_id, s.code, s.mode, s.play_mode, s.relation, s.lang, u.name AS host_name
         FROM duo_invites i JOIN duo_sessions s ON s.id = i.session_id JOIN users u ON u.id = s.host_uid
-        WHERE i.kind = 'internal' AND i.target_uid = ? AND i.status = 'pending' AND i.expires_at > ?
+        WHERE s.mode IN ('impact_compare','impact_guess','impact_letters') AND i.kind = 'internal' AND i.target_uid = ? AND i.status = 'pending' AND i.expires_at > ?
         ORDER BY i.created DESC
     ");
     $s->execute([$uid, time()]);
@@ -511,6 +509,7 @@ function duo_guest_join(PDO $pdo, array $b): void
     if ($pseudo === '') duo_fail_fields(['pseudonym' => 'Pseudonyme requis.']);
 
     $session = duo_find($pdo, $inv['session_id']);
+    if (!isset(BAY_PACKS[$session['mode']])) fail('session_closed', 409);
     // Vérifié avant de créer le compte invité (jamais après) : si l'hôte a annulé ou que la session a déjà
     // été rejointe entre l'aperçu et la validation du formulaire, ne pas laisser un compte invité orphelin
     // derrière un échec qui arriverait plus tard dans duo_join_session (qui refait ce contrôle, pour la
@@ -535,6 +534,7 @@ function duo_guest_join(PDO $pdo, array $b): void
 function duo_join_session(PDO $pdo, int $inviteId, int $sessionId, int $uid): void
 {
     $session = duo_find($pdo, $sessionId);
+    if (!isset(BAY_PACKS[$session['mode']])) fail('session_closed', 409);
     // La session doit toujours être « invited » pour être rejointe : sans ce garde-fou, une invitation
     // restée « pending » après une annulation (duo_cancel, avant son propre correctif ci-dessous) ranimait
     // une session fermée (repasse en in_progress) et déclenchait de fausses notifications côté hôte (§ 8,
@@ -637,6 +637,8 @@ function duo_question_for(PDO $pdo, int $sessionId, int $ord, string $lang, int 
     $blocked = duo_blocked($pdo, $uid, $partnerUid);
     $revealed = !$blocked && duo_reveal_ready($pdo, $sessionId, $ord);
 
+    $disclose = $revealed && (!isset(BAY_PACKS[$q['mode']]) ||
+        (($mineRows[0]['share'] ?? '') === 'shared' && ($partnerRows[0]['share'] ?? '') === 'shared'));
     $pub = fn(array $row) => ['kind' => $row['kind'], 'option_key' => $row['option_key'], 'text' => $row['text'], 'share' => $row['share'], 'locked' => (bool) $row['locked']];
     return [
         'ord' => $ord, 'template_id' => (int) $q['tid'], 'stable_id' => $q['stable_id'], 'mode' => $q['mode'], 'type' => $q['type'],
@@ -646,7 +648,7 @@ function duo_question_for(PDO $pdo, int $sessionId, int $ord, string $lang, int 
         'revealed' => $revealed,
         // Le contenu du partenaire ne sort jamais avant la révélation ; au-delà, seul ce qu'il a choisi de
         // partager est inclus (§ 2 « garder pour moi / partager / passer »).
-        'partner' => $revealed ? array_values(array_filter(array_map($pub, $partnerRows), fn($r) => $r['share'] !== 'private')) : [],
+        'partner' => $disclose ? array_values(array_filter(array_map($pub, $partnerRows), fn($r) => $r['share'] !== 'private')) : [],
         // 2.4.0 : statut seul (shared / private / skip) après révélation, jamais le contenu d'une réponse privée.
         'partner_share' => $revealed && $partnerRows ? (string) $partnerRows[0]['share'] : null,
         'reactions' => $revealed ? duo_reactions_for($pdo, $sessionId, $ord, $uid, $partnerUid) : ['mine' => null, 'partner' => null],
@@ -718,6 +720,7 @@ function duo_session_public(PDO $pdo, int $sessionId, int $uid): array
 function duo_state_action(PDO $pdo, int $uid): void
 {
     $session = duo_find($pdo, $_GET['session'] ?? 0);
+    if (!isset(BAY_PACKS[$session['mode']])) fail('session_closed', 409);
     $sessionId = (int) $session['id'];
     $role = duo_require_participant($pdo, $sessionId, $uid);
     $partnerUid = duo_partner_uid($pdo, $sessionId, $role);
@@ -773,6 +776,7 @@ function duo_state_action(PDO $pdo, int $uid): void
 function duo_answer(PDO $pdo, int $uid, array $b): void
 {
     $session = duo_find($pdo, $b['session'] ?? 0);
+    if (!isset(BAY_PACKS[$session['mode']])) fail('session_closed', 409);
     $sessionId = (int) $session['id'];
     $role = duo_require_participant($pdo, $sessionId, $uid);
     duo_release_if_blocked($pdo, $sessionId, $uid, duo_partner_uid($pdo, $sessionId, $role));
@@ -792,8 +796,7 @@ function duo_answer(PDO $pdo, int $uid, array $b): void
     // K : A répond pour elle-même (« answer »), B devine (« guess »). Les autres expériences : chacun
     // répond pour lui-même (« answer »). Jamais l'inverse : une tentative de deviner alors qu'on est A
     // (ou réciproquement) est refusée, la devinette n'aurait aucun sens.
-    $kind = 'answer';
-    if ($session['mode'] === 'how_well_do_you_know_me') $kind = $role === 'A' ? 'answer' : 'guess';
+    $kind = bay_kind($session['mode'], $role, $ord);
 
     $share = (string) ($b['share'] ?? 'shared');
     if (!in_array($share, ['private', 'shared'], true)) $share = 'shared';
@@ -839,6 +842,7 @@ function duo_answer(PDO $pdo, int $uid, array $b): void
 function duo_skip(PDO $pdo, int $uid, array $b): void
 {
     $session = duo_find($pdo, $b['session'] ?? 0);
+    if (!isset(BAY_PACKS[$session['mode']])) fail('session_closed', 409);
     $sessionId = (int) $session['id'];
     $role = duo_require_participant($pdo, $sessionId, $uid);
     duo_release_if_blocked($pdo, $sessionId, $uid, duo_partner_uid($pdo, $sessionId, $role));
@@ -846,7 +850,7 @@ function duo_skip(PDO $pdo, int $uid, array $b): void
     duo_require_proto($session);
     if (!in_array($session['status'], ['in_progress'], true)) fail('invalid', 400);
     $ord = (int) ($b['ord'] ?? 0);
-    $kind = $session['mode'] === 'how_well_do_you_know_me' ? ($role === 'A' ? 'answer' : 'guess') : 'answer';
+    $kind = bay_kind($session['mode'], $role, $ord);
     if ((int) ($session['flow'] ?? 0) >= 1) {
         $s = $pdo->prepare('SELECT 1 FROM duo_questions WHERE session_id = ? AND ord = ?');
         $s->execute([$sessionId, $ord]);
@@ -1143,6 +1147,7 @@ function duo_sync_payload(PDO $pdo, int $sessionId, int $uid, string $lang): arr
 function duo_sync_context(PDO $pdo, int $uid, array $b): array
 {
     $session = duo_find($pdo, $b['session'] ?? 0);
+    if (!isset(BAY_PACKS[$session['mode']])) fail('session_closed', 409);
     $sessionId = (int) $session['id'];
     $role = duo_require_participant($pdo, $sessionId, $uid);
     $partnerUid = duo_partner_uid($pdo, $sessionId, $role);

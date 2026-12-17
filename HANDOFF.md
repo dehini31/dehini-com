@@ -1,3 +1,10 @@
+## 2026-12-17 - Codex - codex/baynana-deploy-20261217
+Base 97d23b9. Livraison ciblee de Entre nous approuvee : trois modes, invitations entre deux
+appareils, anciens parcours retires sans purge. Aucun changement de schema ni de impact/index.html.
+Validation isolee : PHP, 11 manches, refus ancien mode, lien unique, confidentialite et invite web mobile.
+Les anciens tests de creation des cinq modes retires restent a migrer. Verifier go.php et lib_packs
+apres passage du cron, puis une partie sur deux appareils. Retour par revert de cette livraison.
+
 ## 2026-12-16 - Impact hosting hardening
 
 Base 081e848, branch codex/impact-hosting-hardening-20261216. Impact only, no migration.
