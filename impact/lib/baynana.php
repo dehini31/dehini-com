@@ -17,6 +17,7 @@ function bay_packs(string $mode, string $lang): array
 {
     $out = [];
     foreach (BAY_PACKS as $key => $sizes) {
+        if ($key === 'impact_letters') continue; // Sessions existantes uniquement.
         if ($mode !== '' && $key !== $mode) continue;
         foreach ($sizes as $id => $n) {
             $out[] = ['id'=>$id,'slug'=>"$key-$n",'mode'=>$key,'size'=>$n,'name'=>BAY_TITLES[$key][$lang] ?? BAY_TITLES[$key]['fr']];
