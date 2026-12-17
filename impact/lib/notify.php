@@ -51,7 +51,8 @@ const NOTIFY_EVENTS = [
 /** Libellé humain par mode duo (mêmes textes que impact/go.php, slugs DUO_MODES) : {mode} dans
  * NOTIFY_EVENTS n'affiche jamais l'identifiant interne (ex. "how_well_do_you_know_me"), toujours ce
  * libellé localisé. Le slug brut reste dans « ref » pour les liens profonds, seul le rendu est traduit. */
-const DUO_MODE_LABELS = [
+require_once __DIR__.'/baynana.php';
+const DUO_MODE_LABELS = BAY_TITLES + [
     'how_well_do_you_know_me'  => ['fr' => 'À quel point me connais-tu ?', 'ar' => 'واش تعرفني مليح؟', 'en' => 'How Well Do You Know Me?'],
     'what_connects_us'         => ['fr' => 'Ce qui nous rapproche', 'ar' => 'واش يجمعنا؟', 'en' => 'What Connects Us?'],
     'do_you_remember'          => ['fr' => 'Tu te souviens ?', 'ar' => 'تتفكر؟', 'en' => 'Do You Remember?'],
