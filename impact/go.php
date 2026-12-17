@@ -170,7 +170,7 @@ $sid = (int) ($_GET['s'] ?? 0);
   // ignorée), battement de présence et dernier signal « écrit… ».
   var J = { data: null, key: null, seq: 0, hb: null, lastInput: 0, lastTyping: 0, notice: null };
 
-  var MODES = ['impact_compare', 'impact_guess', 'impact_letters'];
+  var MODES = ['impact_compare', 'impact_guess'];
   var STR = {
     fr: { bad_token: "Lien invalide.", expired: "Ce lien d'invitation a expiré ou a déjà été utilisé.",
       own_invite: "C'est votre propre invitation : envoyez ce lien à la personne de votre choix.", invite_used: 'Cette invitation a déjà été utilisée.', invite_closed: "Cette invitation a été retirée ou refusée.", session_closed: "Cette expérience n'est plus ouverte (annulée ou déjà commencée).", already_joined: 'Vous participez déjà à cette expérience.', random_pack: 'Au hasard',

@@ -1,3 +1,7 @@
+## 2026-12-18 | Codex | codex/baynana-two-20261217
+
+Retrait temporaire de la création impact_letters (catalogue, invitation web, validation API). Aucune migration ni suppression de messages. PHP -l OK, baynana_pair et baynana_web OK en local. Vérifier le catalogue après déploiement. Deux joueurs par session.
+
 ## 2026-12-17 - Codex - codex/baynana-deploy-20261217
 Base 97d23b9. Livraison ciblee de Entre nous approuvee : trois modes, invitations entre deux
 appareils, anciens parcours retires sans purge. Aucun changement de schema ni de impact/index.html.

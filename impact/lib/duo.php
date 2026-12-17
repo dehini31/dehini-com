@@ -24,7 +24,7 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/baynana.php';
-const DUO_MODES = ['impact_compare', 'impact_guess', 'impact_letters'];
+const DUO_MODES = ['impact_compare', 'impact_guess'];
 const DUO_PLAY_MODES = ['direct', 'async', 'single_phone'];
 const DUO_INVITE_DAYS = 7;
 const DUO_MIN_AGE = 16; // alignée sur SOCIAL_MIN_AGE (lib/play.php) : même règle produit, pas de copie qui diverge.

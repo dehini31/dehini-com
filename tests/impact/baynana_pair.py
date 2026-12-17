@@ -45,9 +45,9 @@ with tempfile.TemporaryDirectory() as tmp:
    if res.status!=status:raise RuntimeError((action,res.status,raw[:160]))
    return json.loads(raw)
   assert request.urlopen(url+'go.php').status==200
-  for mode in ['impact_compare','impact_guess','impact_letters']:
+  for mode in ['impact_compare','impact_guess']:
    packs=req(A,'lib_packs',mode=mode,lang='ar')['items']
-   assert [p['size'] for p in packs]==([1,3,5] if mode=='impact_letters' else [5,10,20])
+   assert [p['size'] for p in packs]==[5,10,20]
    sid=req(A,'duo_create',dict(mode=mode,play_mode='async',pack_id=packs[0]['id'],lang='ar'))['session']['id']
    link=req(A,'duo_invite_external',dict(session=sid))['link']
    token=parse.parse_qs(parse.urlparse(link).query)['duo'][0]
@@ -60,7 +60,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert Q['text']==state(B)['current']['text'] and Q['stable_id'] not in seen
     seen.add(Q['stable_id'])
     data=dict(session=sid,ord=j)
-    key={} if mode=='impact_letters' else dict(option_key='positive')
+    key=dict(option_key='positive')
     req(A,'duo_answer',dict(**data,**key,text=('alpha-note-'+str(j)),share='private' if j==3 else 'shared'))
     assert ('alpha-note-'+str(j)) not in str(state(B))
     if j==4:req(B,'duo_skip',data)
@@ -75,7 +75,9 @@ with tempfile.TemporaryDirectory() as tmp:
    print(mode,len(seen),'rounds OK')
   assert req(A,'lib_packs',mode='what_connects_us')['items']==[]
   req(A,'duo_create',dict(mode='what_connects_us',play_mode='async',random=True),400)
-  sid=req(A,'duo_create',dict(mode='impact_letters',play_mode='async',random=True))['session']['id']
+  assert req(A,'lib_packs',mode='impact_letters')['items']==[]
+  req(A,'duo_create',dict(mode='impact_letters',play_mode='async',random=True),400)
+  sid=req(A,'duo_create',dict(mode='impact_compare',play_mode='async',random=True))['session']['id']
   tok=req(A,'duo_invite_external',dict(session=sid))['token']
   guest=dict(token=tok,pseudonym='Guest',birth_date='1990-01-01',terms=True)
   assert req({},'duo_guest_join',guest)['ok']
