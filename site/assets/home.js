@@ -13,7 +13,9 @@
     const range = lev.querySelector("#lev-effort");
     const out = d.getElementById("lev-effort-out");
     const expl = [...lev.querySelectorAll(".lev-explain p")];
-    const LABELS = [[0, "absente"], [20, "minimale"], [45, "en construction"], [65, "structurée"], [88, "avancée"]];
+    // Libellés lus dans la page (traduits côté serveur en /en et /ar), repli en français
+    const fromPage = [...lev.querySelectorAll(".lev-labels [data-min]")].map(s => [+s.dataset.min, s.textContent.trim()]);
+    const LABELS = fromPage.length ? fromPage : [[0, "absente"], [20, "minimale"], [45, "en construction"], [65, "structurée"], [88, "avancée"]];
     const label = v => LABELS.filter(([min]) => v >= min).pop()[1];
     const render = () => {
       const mode = lev.dataset.mode;

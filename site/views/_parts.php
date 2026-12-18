@@ -21,7 +21,7 @@ function case_psr(array $c, string $class = 'cc-psr'): string
         . '<div><dt>Résultat</dt><dd>' . e($first($res)) . '</dd></div></dl>';
 }
 
-function case_card(string $slug, array $c, string $sizes = '(min-width: 900px) 40vw, 90vw', string $h = 'h3', bool $psr = false): string
+function case_card(string $slug, array $c, string $sizes = '(min-width: 900px) 40vw, 90vw', string $h = 'h3', bool $psr = false, string $extra = ''): string
 {
     $type = case_types()[$c['type']][0];
     $img = '';
@@ -31,7 +31,7 @@ function case_card(string $slug, array $c, string $sizes = '(min-width: 900px) 4
     } else {
         $img = '<div class="cc-media is-type" style="--cc:' . e($c['color']) . '" aria-hidden="true"><span>' . e($c['name']) . '</span></div>';
     }
-    return '<article class="case-card reveal" style="--cc:' . e($c['color']) . '">' . $img
+    return '<article class="case-card reveal' . ($extra !== '' ? ' ' . e($extra) : '') . '" style="--cc:' . e($c['color']) . '">' . $img
         . '<div class="cc-body"><p class="cc-meta"><span class="tag tag-' . e($c['type']) . '">' . e($type) . '</span><span>' . e($c['sector']) . '</span></p>'
         . '<' . $h . ' class="cc-title"><a href="' . e(url('realisations/' . $slug)) . '"><span class="cc-name">' . e($c['name']) . '</span> ' . e($c['title']) . '</a></' . $h . '>'
         . '<p class="cc-sum">' . e($c['summary']) . '</p>' . ($psr ? case_psr($c) : '') . '<span class="cc-more" aria-hidden="true">Lire l\'étude de cas ' . icon('arrow-right') . '</span></div></article>';

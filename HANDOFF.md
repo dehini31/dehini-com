@@ -1,3 +1,13 @@
+## 2026-12-18 | Claude Code | claude/confident-hamilton-t99rbn
+
+Refonte de la mise en page de dehini.com (demande « redesign », réponses : refonte complète, mêmes couleurs).
+Base origin/main 5a90de2. Fichiers : `site/assets/site.css`, `site/views/layout.php`, `home.php`, `_parts.php`,
+`site/lib/view.php` (ordre du menu), `site/assets/home.js` (libellés du curseur traduits), `site/lib/i18n/*.json`.
+Aucun changement de données, d'adresse, de formulaire ni de schéma. Décision D8 (docs/DECISIONS.md), README
+« Mise en page ». Tests : `tests/site/run.sh` OK (unitaires + 107 e2e), aucun débordement 360–1440 px en fr/en/ar.
+Commit poussé sur la branche, **pas de PR ni de déploiement** : le propriétaire valide d'abord.
+Suite : PR seulement si le propriétaire la demande ; vérifier /, /en, /ar et l'admin après sa fusion.
+
 ## 2026-12-18 | Codex | codex/baynana-groups-1218
 
 Groupes privés entre 2 et 100 comptes sociaux. Schéma additif v20, pas de changement des duos. Tests locaux comparaison et devinettes à 100 comptes, devinettes à 3, migration v19 et restauration v18, API duo et navigateur OK. Vérifier la disponibilité publique après intégration. Pas de test de charge en production.

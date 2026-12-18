@@ -2671,6 +2671,22 @@ Lighthouse avant / après, SEO, tests, points ouverts) : **`docs/refonte-2027/RA
   articles, réglages, limites d'envoi. Réglages facultatifs du serveur : `site/config.php` (modèle
   `site/config.example.php`, jamais dans Git).
 
+### Mise en page (refonte de décembre 2026)
+
+Mêmes couleurs, mêmes polices et mêmes contenus ; la mise en page a été modernisée (`site/assets/site.css`,
+`site/views/layout.php`, `site/views/home.php`) :
+
+- titres en Manrope gras, l'accent en Fraunces italique (`<em>` dans les titres) ; étiquettes en pastille ;
+  sections sombres, bandeau et pied de page en panneaux arrondis ;
+- en-tête flottant (pilule), menu mobile plein écran avec l'email et la ville ; navigation : Expertises,
+  Réalisations, Approche, À propos, Insights ;
+- accueil : accroche, photo réelle et carte des plateformes en ligne, bande des entreprises et marques (défilante,
+  immobile si l'animation est réduite), constat, levier digital, expertises en mosaïque, réalisations en mosaïque,
+  méthode, à propos (parcours lu dans `data.json`, secteurs), articles, diagnostic ;
+- pied de page : appel à l'action, colonnes, plateformes, « Haut de page » et le mot « dehini » en filigrane.
+
+Les nouveaux textes de l'accueil et du pied de page sont dans `site/lib/i18n/en.json` et `ar.json`.
+
 ### Activer le site 2027 (après validation)
 
 1. Fusionner la branche dans `main`. Avec l'ancienne commande cron, seuls `admin/index.html`, `admin/api.php` et
