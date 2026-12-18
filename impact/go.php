@@ -15,6 +15,20 @@
  */
 declare(strict_types=1);
 
+// Verified Android App Links bypass HTTP. Never pass invitation tokens to the store.
+if (in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)
+    && stripos($_SERVER['HTTP_USER_AGENT'] ?? '', 'Android') !== false
+    && !preg_match('/bot|crawler|preview|facebookexternalhit|WhatsApp|TelegramBot/i', $_SERVER['HTTP_USER_AGENT'] ?? '')
+    && is_string($_GET['duo'] ?? null)
+    && preg_match('/^[A-Za-z0-9_-]{20,128}$/D', $_GET['duo'])
+    && !isset($_GET['web'])) {
+    header('Cache-Control: private, no-store');
+    header('Vary: User-Agent');
+    header('Referrer-Policy: no-referrer');
+    header('Location: https://play.google.com/store/apps/details?id=com.dehini.defiimpact', true, 302);
+    exit;
+}
+
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
 header('Referrer-Policy: same-origin');
