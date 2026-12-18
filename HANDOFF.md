@@ -6,8 +6,8 @@ contacter. Décision D9, README « Mise en page › Parcours de découverte ». 
 `/contact?situation=<clé>` (`index.php` `page_contact`, `contact.php`), WhatsApp avec la situation ; « Expertises »
 → « Solutions » titrées par le besoin (adresses inchangées) ; en-tête et pied : « Me contacter ». Textes en/ar
 ajoutés. Aucun schéma, aucune donnée, aucune adresse supprimés. Tests : `tests/site/run.sh` OK (55 unitaires,
-114 e2e dont 8 nouveaux), aucun débordement 360–1024 px en fr/en/ar. Commit poussé sur la branche, **pas de PR ni
-de déploiement** : le propriétaire valide d'abord. Le titre SEO et le JSON-LD (« Consultant… ») sont inchangés.
+114 e2e dont 8 nouveaux), aucun débordement 360–1024 px en fr/en/ar. Commit poussé ; **PR dehini31/dehini-com#117 ouverte
+(non fusionnée, pas de déploiement)** : le propriétaire fusionne. Le titre SEO et le JSON-LD (« Consultant… ») sont inchangés.
 
 ## 2026-12-18 | Claude Code | claude/confident-hamilton-t99rbn
 
