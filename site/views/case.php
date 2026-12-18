@@ -53,7 +53,7 @@ $i = $c['image'];
 <section class="sec sec-paper2" aria-labelledby="case-svc-t">
   <div class="wrap two-col">
     <div class="reveal">
-      <h2 id="case-svc-t" class="sec-title sm">Expertises mobilisées</h2>
+      <h2 id="case-svc-t" class="sec-title sm">Solutions mobilisées</h2>
       <?= service_links($c['services']) ?>
     </div>
     <div class="reveal next-case">

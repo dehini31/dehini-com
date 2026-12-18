@@ -45,7 +45,7 @@ $cases = cases();
 
 <section class="sec" aria-labelledby="sec-svc-t">
   <div class="wrap narrow">
-    <h2 id="sec-svc-t" class="sec-title sm">Expertises mobilisées</h2>
+    <h2 id="sec-svc-t" class="sec-title sm">Solutions mobilisées</h2>
     <?= service_links($s['services']) ?>
   </div>
 </section>

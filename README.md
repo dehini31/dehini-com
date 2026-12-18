@@ -2,8 +2,8 @@
 
 Site personnel de Mohammed Dehini.
 
-- `index.php` + `site/` — **site 2027** (refonte, rendu côté serveur en PHP 8 + SQLite) : accueil, approche,
-  expertises, secteurs, réalisations et études de cas, à propos, Insights, diagnostic de maturité digitale,
+- `index.php` + `site/` — **site 2027** (refonte, rendu côté serveur en PHP 8 + SQLite) : accueil (parcours de
+  découverte par situation), approche, solutions, secteurs, réalisations et études de cas, à propos, Insights, diagnostic de maturité digitale,
   contact, demandes suivies dans l'admin. Activé seulement par `deploy.sh` (voir « Site dehini.com (version
   2027) ») ; rapport de livraison : `docs/refonte-2027/RAPPORT.md`.
 - `deploy.sh` — déploiement par le cron (remplace la longue commande de « Installation › 4 » une fois le site
@@ -2648,8 +2648,7 @@ Rien à configurer : la base passe d'elle-même à la version 18 (migration addi
 
 ## Site dehini.com (version 2027)
 
-Refonte du site personnel en site de conseil (« Révéler votre valeur. Construire votre place sur le marché. »),
-préparée sur la branche `claude/confident-hamilton-t99rbn` le 8 décembre 2026. Rapport complet (pages, mesures
+Refonte du site personnel en site de conseil, préparée sur la branche `claude/confident-hamilton-t99rbn` le 8 décembre 2026. Rapport complet (pages, mesures
 Lighthouse avant / après, SEO, tests, points ouverts) : **`docs/refonte-2027/RAPPORT.md`**.
 
 ### Organisation
@@ -2678,14 +2677,28 @@ Mêmes couleurs, mêmes polices et mêmes contenus ; la mise en page a été mod
 
 - titres en Manrope gras, l'accent en Fraunces italique (`<em>` dans les titres) ; étiquettes en pastille ;
   sections sombres, bandeau et pied de page en panneaux arrondis ;
-- en-tête flottant (pilule), menu mobile plein écran avec l'email et la ville ; navigation : Expertises,
-  Réalisations, Approche, À propos, Insights ;
-- accueil : accroche, photo réelle et carte des plateformes en ligne, bande des entreprises et marques (défilante,
-  immobile si l'animation est réduite), constat, levier digital, expertises en mosaïque, réalisations en mosaïque,
-  méthode, à propos (parcours lu dans `data.json`, secteurs), articles, diagnostic ;
+- en-tête flottant (pilule), menu mobile plein écran avec l'email et la ville ; navigation : Solutions,
+  Réalisations, Approche, À propos, Insights, et le bouton « Me contacter » ;
 - pied de page : appel à l'action, colonnes, plateformes, « Haut de page » et le mot « dehini » en filigrane.
 
-Les nouveaux textes de l'accueil et du pied de page sont dans `site/lib/i18n/en.json` et `ar.json`.
+**Parcours de découverte (accueil, décision D9).** Le site ne présente plus un expert qui explique : il laisse le
+visiteur reconnaître sa situation, voir ce dont il a besoin, puis le contacter s'il le souhaite.
+
+- Accueil : « Qu'est-ce qui empêche vos clients de vous choisir ? » puis neuf situations à choisir
+  (`situations()` dans `site/lib/content.php` : libellé, ce que cela révèle, trois pistes reprises des
+  `services()`, besoin et objectif du formulaire, étude de cas réelle). Un seul panneau est affiché à la fois
+  (`site/assets/home.js`, adresse partageable `/#s-<situation>`) ; sans JavaScript, tous sont lisibles. Chaque
+  panneau mène à `/contact?situation=<clé>` ou à WhatsApp avec la situation dans le message. « Je ne sais pas
+  encore » mène au diagnostic. Suivent le levier digital, les quatre solutions (titrées par le besoin), des
+  exemples réels, « Et ensuite ? » (ce qui se passe après un message), « Qui vous répond » (photo réelle,
+  parcours, secteurs), les articles et le bandeau de contact (`contact_band()` dans `site/views/_parts.php`).
+- Contact : `?situation=<clé>` rappelle la situation et coche le besoin et l'objectif correspondants (une clé
+  inconnue est ignorée) ; le visiteur peut tout modifier.
+- Solutions (`/services`) : chaque solution est titrée par le besoin (« Attirer de nouveaux clients »…), avec
+  « Pour vous si… ». Les adresses `/services/...` ne changent pas.
+
+Les nouveaux textes sont traduits dans `site/lib/i18n/en.json` et `ar.json` (corrigeables dans l'admin, onglet
+Traductions).
 
 ### Activer le site 2027 (après validation)
 

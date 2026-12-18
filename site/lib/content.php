@@ -20,6 +20,59 @@ function constats(): array
     ];
 }
 
+/**
+ * Situations de départ (accueil, « Par où commencer ? ») : le visiteur choisit ce qui lui ressemble, voit ce que
+ * cela révèle souvent, ce qui peut aider (prestations existantes de services()), un exemple réel (cases()),
+ * puis peut écrire avec ses besoins présélectionnés (/contact?situation=…). Aucun chiffre ni promesse.
+ * 'help' : [clé d'expertise, titre exact d'une prestation de cette expertise].
+ */
+function situations(): array
+{
+    $c = constats();
+    return [
+        'invisible' => ['icon' => 'eye-off', 'label' => 'On ne nous trouve pas en ligne', 'reveal' => $c[0][2],
+            'help' => [['ecosysteme-digital', 'Sites web et plateformes'], ['ecosysteme-digital', 'Réseaux sociaux'], ['strategie-branding', 'Brand Awareness']],
+            'need' => 'ecosysteme-digital', 'goal' => 'visibilite', 'case' => 'elbahi-ferti'],
+        'ressemble' => ['icon' => 'compass', 'label' => 'Notre offre ressemble à celle des concurrents', 'reveal' => $c[1][2],
+            'help' => [['strategie-branding', 'Benchmark concurrentiel'], ['strategie-branding', 'Brand Positioning'], ['strategie-branding', 'Identité digitale']],
+            'need' => 'strategie-branding', 'goal' => 'positionnement', 'case' => 'build-prom'],
+        'bouche-a-oreille' => ['icon' => 'handshake', 'label' => 'Nos clients viennent surtout du bouche-à-oreille', 'reveal' => $c[2][2],
+            'help' => [['marketing-acquisition', 'Génération de prospects'], ['marketing-acquisition', 'Campagnes publicitaires'], ['ecosysteme-digital', 'Outils de suivi commercial']],
+            'need' => 'marketing-acquisition', 'goal' => 'prospects', 'case' => 'rotinia'],
+        'concurrents' => ['icon' => 'users', 'label' => 'Nos concurrents sont plus visibles que nous', 'reveal' => $c[3][2],
+            'help' => [['strategie-branding', 'Benchmark concurrentiel'], ['marketing-acquisition', 'Stratégie de contenu'], ['marketing-acquisition', 'Community Management']],
+            'need' => 'marketing-acquisition', 'goal' => 'visibilite', 'case' => 'two-b-textile'],
+        'incompris' => ['icon' => 'puzzle', 'label' => 'Nos clients ne comprennent pas ce que nous valons', 'reveal' => $c[4][2],
+            'help' => [['marketing-acquisition', 'Marketing éducatif'], ['strategie-branding', 'Stratégies B2B et B2C'], ['marketing-acquisition', 'Stratégie de contenu']],
+            'need' => 'strategie-branding', 'goal' => 'positionnement', 'case' => 'yinvesti'],
+        'sans-demandes' => ['icon' => 'layers', 'label' => 'Nous avons un site et des réseaux, mais peu de demandes', 'reveal' => $c[5][2],
+            'help' => [['ecosysteme-digital', 'Infrastructure marketing'], ['marketing-acquisition', 'Analyse des performances'], ['ia-automatisation', 'Tableaux de bord']],
+            'need' => 'marketing-acquisition', 'goal' => 'structurer', 'case' => 'swanbida'],
+        'temps' => ['icon' => 'clock', 'label' => 'Nous perdons du temps en saisies et en relances',
+            'reveal' => 'Quand les demandes, les commandes et les chiffres passent par des copier-coller, le temps part dans la saisie plutôt que dans le client, et les erreurs suivent.',
+            'help' => [['ia-automatisation', 'Automatisation des processus'], ['ia-automatisation', 'Intégration des outils'], ['ia-automatisation', 'Tableaux de bord']],
+            'need' => 'ia-automatisation', 'goal' => 'automatiser', 'case' => 'dowaya-manager'],
+        'lancement' => ['icon' => 'rocket', 'label' => 'Nous avons une marque ou une plateforme à lancer',
+            'reveal' => 'Un lancement se prépare avant la mise en ligne : à qui il s\'adresse, ce qui le distingue, comment il sera trouvé et comment les demandes seront suivies.',
+            'help' => [['strategie-branding', 'Brand Positioning'], ['ecosysteme-digital', 'Sites web et plateformes'], ['ecosysteme-digital', 'Applications métiers']],
+            'need' => 'ecosysteme-digital', 'goal' => 'lancement', 'case' => 'maillage'],
+        'pas-encore' => ['icon' => 'lightbulb', 'label' => 'Je ne sais pas encore par où commencer',
+            'reveal' => 'C\'est normal : visibilité, offre, outils et suivi se mélangent souvent. Le diagnostic en ligne pose 16 questions sur huit dimensions et vous donne vos trois priorités, sans demander vos coordonnées.',
+            'help' => [], 'need' => 'diagnostic', 'goal' => '', 'case' => ''],
+    ];
+}
+
+/** Prestations « ce qui peut aider » d'une situation : [titre, description, clé d'expertise]. */
+function situation_help(array $sit): array
+{
+    $svc = services();
+    $out = [];
+    foreach ($sit['help'] as [$k, $title]) {
+        foreach ($svc[$k]['items'] ?? [] as [$t, $d]) if ($t === $title) $out[] = [$t, $d, $k];
+    }
+    return $out;
+}
+
 /** La méthode en six étapes (page d'accueil : résumé ; page Approche : détail). */
 function approche(): array
 {
@@ -57,6 +110,7 @@ function services(): array
     return [
         'strategie-branding' => [
             'n' => '01', 'icon' => 'compass', 'name' => 'Stratégie & Branding',
+            'need' => 'Savoir quoi dire, et à qui',
             'h1' => 'Stratégie marketing et *branding* pour entreprises',
             'seo_title' => 'Stratégie marketing et branding pour entreprises en Algérie',
             'desc' => 'Études de marché, benchmark concurrentiel, brand positioning et brand awareness : clarifier votre place sur le marché avant d\'investir dans la visibilité.',
@@ -76,6 +130,7 @@ function services(): array
         ],
         'ecosysteme-digital' => [
             'n' => '02', 'icon' => 'network', 'name' => 'Écosystème digital',
+            'need' => 'Être trouvé et recevoir des demandes',
             'h1' => 'Sites, plateformes et *outils digitaux* professionnels',
             'seo_title' => 'Création de sites web, plateformes et outils digitaux professionnels',
             'desc' => 'Sites web, plateformes, applications métiers, messagerie professionnelle, réseaux sociaux et outils de suivi commercial : un écosystème digital relié à vos objectifs.',
@@ -95,6 +150,7 @@ function services(): array
         ],
         'marketing-acquisition' => [
             'n' => '03', 'icon' => 'megaphone', 'name' => 'Marketing & Acquisition',
+            'need' => 'Attirer de nouveaux clients',
             'h1' => 'Marketing digital et *acquisition* de clients B2B et B2C',
             'seo_title' => 'Marketing digital et acquisition de clients B2B et B2C',
             'desc' => 'Marketing éducatif, stratégie de contenu, community management, campagnes publicitaires et génération de prospects, pilotés par des indicateurs utiles.',
@@ -114,6 +170,7 @@ function services(): array
         ],
         'ia-automatisation' => [
             'n' => '04', 'icon' => 'bot', 'name' => 'IA & Automatisation',
+            'need' => 'Gagner du temps au quotidien',
             'h1' => 'Intelligence artificielle et *automatisation* pour les entreprises',
             'seo_title' => 'Intelligence artificielle et automatisation des entreprises',
             'desc' => 'Automatisation des processus, assistants intelligents, tableaux de bord et solutions métiers sur mesure : gagner du temps et décider plus vite.',

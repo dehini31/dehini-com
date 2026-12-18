@@ -7,7 +7,7 @@
     <ul class="link-list center-list">
       <li><a href="/">Accueil<?= icon('arrow-right') ?></a></li>
       <li><a href="<?= e(url('diagnostic')) ?>">Diagnostic digital gratuit<?= icon('arrow-right') ?></a></li>
-      <li><a href="<?= e(url('services')) ?>">Expertises<?= icon('arrow-right') ?></a></li>
+      <li><a href="<?= e(url('services')) ?>">Solutions<?= icon('arrow-right') ?></a></li>
       <li><a href="<?= e(url('realisations')) ?>">Réalisations<?= icon('arrow-right') ?></a></li>
       <li><a href="<?= e(url('contact')) ?>">Contact<?= icon('arrow-right') ?></a></li>
     </ul>

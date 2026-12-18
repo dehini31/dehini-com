@@ -5,7 +5,7 @@ $others = array_diff_key(services(), [$slug => 1]);
 ?>
 <section class="page-hero svc-hero">
   <div class="wrap">
-    <?= breadcrumbs_html([['Expertises', 'services'], [$s['name'], 'services/' . $slug]]) ?>
+    <?= breadcrumbs_html([['Solutions', 'services'], [$s['name'], 'services/' . $slug]]) ?>
     <p class="eyebrow"><span class="svc-n-inline"><?= e($s['n']) ?></span> <?= e($s['name']) ?></p>
     <h1 class="page-title"><?= accent($s['h1']) ?></h1>
     <p class="page-lead"><?= e($s['intro']) ?></p>
@@ -62,7 +62,7 @@ $others = array_diff_key(services(), [$slug => 1]);
 
 <section class="sec" aria-labelledby="svc-other-t">
   <div class="wrap narrow">
-    <h2 id="svc-other-t" class="sec-title sm">Expertises complémentaires</h2>
+    <h2 id="svc-other-t" class="sec-title sm">Autres solutions</h2>
     <?= service_links(array_keys($others)) ?>
   </div>
 </section>

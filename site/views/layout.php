@@ -59,9 +59,8 @@ $booking = setting('booking_url');
           <?php foreach (nav_items() as [$r, $label]): ?>
             <li><a href="<?= e(url($r)) ?>"<?= $current === $r ? ' aria-current="page"' : '' ?>><?= e($label) ?></a></li>
           <?php endforeach ?>
-          <li class="nav-contact"><a href="<?= e(url('contact')) ?>"<?= $current === 'contact' ? ' aria-current="page"' : '' ?>>Contact</a></li>
         </ul>
-        <a class="btn btn-sm btn-dark nav-cta" href="<?= e(url('diagnostic')) ?>"><span>Demander un diagnostic</span><?= icon('arrow-right', 'btn-arrow') ?></a>
+        <a class="btn btn-sm btn-dark nav-cta" href="<?= e(url('contact')) ?>"<?= $current === 'contact' ? ' aria-current="page"' : '' ?>><span>Me contacter</span><?= icon('arrow-right', 'btn-arrow') ?></a>
         <p class="nav-foot"><a href="mailto:<?= e(contact_email()) ?>"><?= e(contact_email()) ?></a><span>Oran, Algérie</span></p>
       </nav>
       <nav class="lang-sw" aria-label="Langue — Language — اللغة"><?php foreach (['fr' => 'FR', 'en' => 'EN', 'ar' => 'ع'] as $hl => $hn): ?><a href="<?= e(lang_url($hl, in_array($route, DH_I18N_ROUTES, true) ? $route : '')) ?>" hreflang="<?= $hl ?>" lang="<?= $hl ?>"<?= $hl === $lang ? ' aria-current="true"' : '' ?>><?= $hn ?></a><?php endforeach ?></nav>
@@ -80,11 +79,11 @@ $booking = setting('booking_url');
     <div class="foot-cta">
       <div>
         <p class="eyebrow">Prochaine étape</p>
-        <p class="foot-title">Parlons de votre <em>place</em> sur le marché.</p>
-        <p class="foot-sub">Un premier échange pour comprendre votre situation, puis une proposition écrite, adaptée à votre stade et à vos moyens.</p>
+        <p class="foot-title">Vous savez ce dont vous avez besoin ? <em>Ou pas encore ?</em></p>
+        <p class="foot-sub">Dans les deux cas, écrivez-moi avec vos mots : je vous réponds sous deux jours ouvrés, sans engagement.</p>
       </div>
       <div class="foot-actions">
-        <?= btn(url('diagnostic'), 'Demander un diagnostic', 'btn btn-accent btn-lg') ?>
+        <?= btn(url('contact'), 'Me contacter', 'btn btn-accent btn-lg', ['data-track' => 'contact_cta']) ?>
         <a class="btn btn-ghost-light btn-lg" href="<?= e(wa_url(wa_hello())) ?>" target="_blank" rel="noopener" data-track="whatsapp"><?= icon('message-circle') ?><span>WhatsApp</span></a>
         <?php if ($booking !== ''): ?><a class="btn btn-ghost-light btn-lg" href="<?= e($booking) ?>" target="_blank" rel="noopener" data-track="schedule"><?= icon('calendar-check') ?><span>Réserver un appel</span></a><?php endif ?>
       </div>
@@ -93,11 +92,11 @@ $booking = setting('booking_url');
     <div class="foot-grid">
       <div class="foot-about">
         <a class="brand brand-light" href="<?= e(url()) ?>"><span class="brand-name">dehini</span><span class="brand-dot" aria-hidden="true"></span><span class="sr-only"> — Mohammed Dehini, accueil</span></a>
-        <p>Consultant en stratégie marketing, développement digital et solutions innovantes</p>
+        <p>J'aide les entreprises à voir ce dont elles ont besoin pour être trouvées, comprises et choisies, puis à le construire.</p>
         <p class="foot-loc"><?= icon('map-pinned') ?><span>Oran, Algérie</span></p>
       </div>
       <div>
-        <p class="foot-h">Expertises</p>
+        <p class="foot-h">Solutions</p>
         <ul><?php foreach (services() as $k => $s): ?><li><a href="<?= e(url('services/' . $k)) ?>"><?= e($s['name']) ?></a></li><?php endforeach ?></ul>
       </div>
       <div>

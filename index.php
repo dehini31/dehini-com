@@ -340,6 +340,13 @@ function page_contact(string $method): void
     }
     $need = (string) ($_GET['besoin'] ?? '');
     if (!$vars['values'] && isset(lead_needs()[$need])) $vars['values'] = ['needs' => [$need]];
+    // Situation choisie sur l'accueil (« Par où commencer ? ») : rappel en tête de page et besoins présélectionnés.
+    $sit = (string) ($_GET['situation'] ?? '');
+    $vars['situation'] = isset(situations()[$sit]) ? $sit : '';
+    if (!$vars['values'] && $vars['situation'] !== '') {
+        $s = situations()[$sit];
+        $vars['values'] = ['needs' => [$s['need']], 'goals' => $s['goal'] !== '' ? [$s['goal']] : []];
+    }
     page([
         'title' => 'Demande de collaboration — parlons de votre projet',
         'desc' => 'Présentez votre entreprise, vos besoins et vos objectifs : je vous réponds avec une première analyse et une proposition personnalisée. WhatsApp et rendez-vous disponibles.',

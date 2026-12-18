@@ -1,9 +1,33 @@
-/* Accueil et page Approche : schéma interactif « le digital comme levier » et méthode révélée étape par
+/* Accueil et page Approche : situations « Par où commencer ? », schéma interactif « le digital comme levier » et méthode révélée étape par
    étape (le schéma de la méthode s'enrichit d'une couche à chaque étape lue). Sans JavaScript, tout est
    affiché d'emblée. */
 (() => {
   "use strict";
   const d = document;
+
+  /* ---------- « Par où commencer ? » : une situation affichée à la fois (sans JavaScript : toutes, à la suite) */
+  const finder = d.querySelector("[data-finder]");
+  if (finder) {
+    const panels = [...finder.querySelectorAll(".sit[data-sit]")];
+    const chips = [...d.querySelectorAll(".sp-chip[data-sit]")];
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const show = (key, go) => {
+      const p = panels.find(x => x.dataset.sit === key) || panels[0];
+      panels.forEach(x => { x.hidden = x !== p; });
+      chips.forEach(c => c.setAttribute("aria-current", String(c.dataset.sit === p.dataset.sit)));
+      if (go) {
+        history.replaceState(null, "", "#s-" + p.dataset.sit);
+        p.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+        p.focus({ preventScroll: true });
+      }
+    };
+    const pick = (e, key) => { e.preventDefault(); show(key, true); };
+    chips.forEach(c => c.addEventListener("click", e => pick(e, c.dataset.sit)));
+    finder.querySelectorAll("[data-sit-go]").forEach(a => a.addEventListener("click", e => pick(e, a.dataset.sitGo)));
+    finder.dataset.ready = "";
+    const h = location.hash.replace(/^#s-/, "");
+    show(panels.some(p => p.dataset.sit === h) ? h : panels[0].dataset.sit, false);
+  }
 
   /* ---------- levier : marché physique / espace digital */
   const lev = d.querySelector(".lev");

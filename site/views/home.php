@@ -1,75 +1,90 @@
 <?php
 /** @var array $posts */
-$steps = approche();
+// Accueil « découverte » : le visiteur part de sa situation, voit ce qu'elle révèle et ce qui peut aider,
+// puis prend contact avec ses besoins présélectionnés (/contact?situation=…).
 $cases = cases();
+$svc = services();
+$sits = situations();
+$keys = array_keys($sits);
 $pi = portrait_img();
 $pf = profile();
-// Réalisations mises en avant (grille de l'accueil) : vraies captures ou photos d'abord.
+// Réalisations mises en avant (grille) : vraies captures ou photos d'abord.
 $work = array_values(array_filter(['yinvesti', 'maillage', 'studioma', 'elbahi-ferti', 'rotinia', 'build-prom'], fn($k) => isset($cases[$k])));
-$online = array_filter(platforms(), fn($x) => isset($cases[$x['case']]));
+$q = current_lang() === 'en' ? ['“', '”'] : ['« ', ' »'];
 ?>
-<section class="hero" aria-labelledby="hero-title">
-  <div class="wrap hero-head">
-    <p class="hero-badge"><span class="pulse" aria-hidden="true"></span><span>Consultant en stratégie marketing, développement digital et solutions innovantes</span></p>
-    <h1 id="hero-title" class="hero-title"><span class="ln">Révéler votre <em>valeur.</em></span> <span class="ln">Construire votre <em>place</em></span> <span class="ln">sur le marché.</span></h1>
-  </div>
-  <div class="wrap hero-grid">
-    <div class="hero-copy">
-      <p class="hero-lead">J'accompagne les entreprises dans la construction de leur positionnement, le développement de leur présence digitale et la création de nouvelles opportunités commerciales.</p>
-      <div class="cta-row">
-        <?= btn(url('diagnostic'), 'Demander un diagnostic', 'btn btn-accent btn-lg', ['data-track' => 'diagnostic_cta']) ?>
-        <a class="btn btn-outline btn-lg" href="#approche"><span>Découvrir mon approche</span><?= icon('arrow-down', 'btn-arrow') ?></a>
-      </div>
-      <ul class="hero-proof" aria-label="En bref">
-        <li><b><?= years_xp() ?>+ ans</b> entre marque, marketing et produits digitaux</li>
-        <li><b>B2B &amp; B2C</b> industrie, immobilier, commerce, santé, fintech</li>
-        <li><b>Oran</b> accompagnement partout en Algérie</li>
-      </ul>
-    </div>
-    <div class="hero-visual">
-      <div class="hero-field" aria-hidden="true"><?= art_field('art-field', false) ?></div>
-      <figure class="hero-photo">
-        <img src="<?= e($pi['src']) ?>"<?= $pi['srcset'] ? ' srcset="' . e($pi['srcset']) . '" sizes="(min-width: 1000px) 420px, 80vw"' : '' ?> width="<?= $pi['w'] ?>" height="<?= $pi['h'] ?>" alt="Mohammed Dehini présentant un projet à des visiteurs, sur un stand" fetchpriority="high">
-        <?php if ($pf['job'] !== ''): ?><figcaption class="hero-tag"><span class="pulse" aria-hidden="true"></span><?= e($pf['job']) ?><?= $pf['employer'] !== '' ? ' · ' . e($pf['employer']) : '' ?></figcaption><?php endif ?>
-      </figure>
-      <?php if ($online): ?>
-      <a class="hero-card" href="<?= e(url('realisations')) ?>">
-        <span class="hc-k"><?= icon('globe') ?>Plateformes en ligne</span>
-        <span class="hc-n"><?= count($online) ?></span>
-        <span class="hc-list"><?php foreach ($online as $x): ?><span style="--c:<?= e($x['c']) ?>"><?= e($cases[$x['case']]['name']) ?></span><?php endforeach ?></span>
-      </a>
-      <?php endif ?>
-    </div>
-  </div>
-</section>
-
-<section class="logos" aria-labelledby="logos-t">
-  <div class="wrap logos-row">
-    <p id="logos-t" class="logos-t">Entreprises, marques et plateformes sur lesquelles j'ai travaillé</p>
-    <div class="marquee">
-      <?php for ($k = 0; $k < 2; $k++): ?>
-      <ul class="marquee-track"<?= $k ? ' aria-hidden="true"' : '' ?>>
-        <?php foreach ($cases as $c): ?><li><span class="mq-dot" style="--c:<?= e($c['color']) ?>"></span><?= e($c['name']) ?></li><?php endforeach ?>
-      </ul>
-      <?php endfor ?>
-    </div>
-  </div>
-</section>
-
-<section class="sec constat" id="constat" aria-labelledby="constat-t">
+<section class="hero hero-find" id="situations" aria-labelledby="hero-title">
   <div class="wrap">
-    <div class="sec-head-row">
-      <?= section_head('Le constat', 'Beaucoup d\'entreprises ont de la valeur. *Peu la rendent visible.*', 'Ce n\'est presque jamais un problème de savoir-faire. C\'est un problème de lisibilité : sur un marché où tout commence par une recherche, ce qui n\'est pas expliqué n\'existe pas.', 'h2', 'constat-t') ?>
-    </div>
-    <ol class="problem-grid">
-      <?php foreach (constats() as $i => [$ic, $t, $txt]): ?>
-        <li class="problem reveal">
-          <span class="pb-top"><span class="pb-icon"><?= icon($ic) ?></span><span class="pb-n" aria-hidden="true"><?= sprintf('%02d', $i + 1) ?></span></span>
-          <h3><?= e($t) ?></h3>
-          <p><?= e($txt) ?></p>
-        </li>
-      <?php endforeach ?>
-    </ol>
+    <p class="hero-badge"><span class="pulse" aria-hidden="true"></span><span>Choisissez, découvrez, puis parlons-en si vous le souhaitez</span></p>
+    <h1 id="hero-title" class="hero-title"><span class="ln">Qu'est-ce qui empêche</span> <span class="ln">vos clients <em>de vous choisir ?</em></span></h1>
+    <p class="hero-lead">Votre entreprise a de la valeur. Choisissez ce qui ressemble à votre situation : vous verrez ce que cela révèle souvent, ce qui peut aider et un exemple réel. Ensuite, si vous le souhaitez, on en parle.</p>
+    <nav class="sit-picker" aria-label="Choisir votre situation">
+      <ul>
+        <?php foreach ($sits as $k => $s): ?>
+          <li><a class="sp-chip" href="#s-<?= e($k) ?>" data-sit="<?= e($k) ?>"><span class="sp-icon"><?= icon($s['icon']) ?></span><span class="sp-t says"><?= e($s['label']) ?></span><?= icon('arrow-down', 'sp-go') ?></a></li>
+        <?php endforeach ?>
+      </ul>
+    </nav>
+  </div>
+</section>
+
+<section class="sec finder" id="trouver" aria-labelledby="trouver-t" data-finder>
+  <div class="wrap">
+    <h2 id="trouver-t" class="sr-only">Ce que votre situation révèle</h2>
+    <?php foreach ($keys as $i => $k): $s = $sits[$k]; $next = $keys[($i + 1) % count($keys)]; $help = situation_help($s); ?>
+    <article class="sit" id="s-<?= e($k) ?>" data-sit="<?= e($k) ?>" tabindex="-1" aria-labelledby="s-<?= e($k) ?>-t">
+      <header class="sit-head">
+        <span class="sit-icon"><?= icon($s['icon']) ?></span>
+        <div><p class="sit-k">Votre situation</p><h3 id="s-<?= e($k) ?>-t" class="sit-title says"><?= e($s['label']) ?></h3></div>
+      </header>
+      <div class="sit-grid">
+        <div class="sit-main">
+          <h4 class="sit-h">Ce que cela révèle souvent</h4>
+          <p class="sit-reveal"><?= e($s['reveal']) ?></p>
+          <?php if ($help): ?>
+          <h4 class="sit-h">Ce qui peut aider</h4>
+          <ul class="sit-help">
+            <?php foreach ($help as [$t, $d]): ?><li><?= icon('check') ?><span><b><?= e($t) ?></b><span><?= e($d) ?></span></span></li><?php endforeach ?>
+          </ul>
+          <p class="sit-more"><span>Solution liée :</span> <a class="link-arrow" href="<?= e(url('services/' . $s['need'])) ?>"><?= e($svc[$s['need']]['name']) ?> <?= icon('arrow-right') ?></a></p>
+          <?php endif ?>
+        </div>
+        <?php if ($s['case'] !== '' && isset($cases[$s['case']])): $c = $cases[$s['case']]; $im = $c['image']; ?>
+        <aside class="sit-ex" style="--cc:<?= e($c['color']) ?>" aria-label="Un exemple réel">
+          <p class="sit-h">Un exemple réel</p>
+          <a class="sit-ex-link" href="<?= e(url('realisations/' . $s['case'])) ?>">
+            <?php if ($im): ?><span class="sit-ex-media"><?= picture($im['base'], $im['widths'], $im['alt'], $im['w'], $im['h'], '(min-width: 1000px) 360px, 90vw') ?></span>
+            <?php else: ?><span class="sit-ex-media is-type" aria-hidden="true"><span><?= e($c['name']) ?></span></span><?php endif ?>
+            <span class="sit-ex-name"><?= e($c['name']) ?></span>
+            <span class="sit-ex-t"><?= e($c['title']) ?></span>
+            <span class="sit-ex-go">Lire l'étude de cas <?= icon('arrow-right') ?></span>
+          </a>
+        </aside>
+        <?php else: ?>
+        <aside class="sit-ex sit-diag" aria-label="Diagnostic">
+          <p class="sit-h">Pour y voir plus clair</p>
+          <ul class="diag-facts">
+            <li><?= icon('clock') ?>Environ 4 minutes</li>
+            <li><?= icon('lock') ?>Aucune coordonnée demandée pour le résultat</li>
+            <li><?= icon('info') ?>Auto-évaluation indicative, pas une certification</li>
+          </ul>
+        </aside>
+        <?php endif ?>
+      </div>
+      <footer class="sit-cta">
+        <p class="sit-q">Vous vous reconnaissez ?</p>
+        <div class="cta-row">
+          <?php if ($s['need'] === 'diagnostic'): ?>
+            <?= btn(url('diagnostic'), 'Faire le diagnostic', 'btn btn-accent', ['data-track' => 'diagnostic_cta']) ?>
+            <?= btn(url('contact') . '?situation=' . $k, 'Décrire ma situation', 'btn btn-outline', ['data-track' => 'situation_contact']) ?>
+          <?php else: ?>
+            <?= btn(url('contact') . '?situation=' . $k, 'Parlons de cette situation', 'btn btn-accent', ['data-track' => 'situation_contact']) ?>
+          <?php endif ?>
+          <a class="btn btn-outline" href="<?= e(wa_url(tr('Bonjour Mohammed, je me reconnais dans cette situation :') . ' ' . $q[0] . tr($s['label']) . $q[1] . '. ' . tr('Pouvons-nous en parler ?'))) ?>" target="_blank" rel="noopener"><?= icon('message-circle') ?><span>En parler sur WhatsApp</span></a>
+        </div>
+        <p class="sit-nav"><a href="#situations"><?= icon('arrow-up-right', 'sit-up') ?><span>Choisir une autre situation</span></a><a href="#s-<?= e($next) ?>" data-sit-go="<?= e($next) ?>"><span>Situation suivante</span><?= icon('arrow-right') ?></a></p>
+      </footer>
+    </article>
+    <?php endforeach ?>
   </div>
 </section>
 
@@ -104,18 +119,18 @@ $online = array_filter(platforms(), fn($x) => isset($cases[$x['case']]));
   </div>
 </section>
 
-<section class="sec expertises" id="expertises" aria-labelledby="expertises-t">
+<section class="sec expertises" id="solutions" aria-labelledby="solutions-t">
   <div class="wrap">
     <div class="sec-head-row">
-      <?= section_head('Mes domaines d\'intervention', 'Quatre expertises, *un seul fil conducteur* : vos objectifs commerciaux.', 'Je n\'empile pas des prestations : j\'assemble ce dont votre entreprise a besoin, dans le bon ordre.', 'h2', 'expertises-t') ?>
-      <a class="link-arrow reveal" href="<?= e(url('services')) ?>">Toutes les expertises <?= icon('arrow-right') ?></a>
+      <?= section_head('Ce qui peut être construit', 'Quatre façons d\'avancer, *selon votre besoin*.', 'Parfois un seul chantier suffit ; parfois ils se suivent. L\'important est de commencer par le bon.', 'h2', 'solutions-t') ?>
+      <a class="link-arrow reveal" href="<?= e(url('services')) ?>">Toutes les solutions <?= icon('arrow-right') ?></a>
     </div>
     <div class="xp-bento">
-      <?php foreach (services() as $k => $s): ?>
+      <?php foreach ($svc as $k => $s): ?>
         <article class="xp-card reveal">
           <a class="xp-link" href="<?= e(url('services/' . $k)) ?>">
-            <span class="xp-top"><span class="xp-icon"><?= icon($s['icon']) ?></span><span class="xp-n" aria-hidden="true"><?= e($s['n']) ?></span></span>
-            <h3 class="xp-name"><?= e($s['name']) ?></h3>
+            <span class="xp-top"><span class="xp-icon"><?= icon($s['icon']) ?></span><span class="xp-label"><?= e($s['name']) ?></span></span>
+            <h3 class="xp-name"><?= e($s['need']) ?></h3>
             <span class="xp-short"><?= e($s['short']) ?></span>
             <span class="xp-items"><?php foreach ($s['items'] as [$it]): ?><span><?= e($it) ?></span><?php endforeach ?></span>
             <span class="xp-go"><span>Découvrir</span><?= icon('arrow-up-right') ?></span>
@@ -129,7 +144,7 @@ $online = array_filter(platforms(), fn($x) => isset($cases[$x['case']]));
 <section class="sec sec-paper2 cases" id="cas" aria-labelledby="cas-t">
   <div class="wrap">
     <div class="sec-head-row">
-      <?= section_head('Études de cas', 'Des marques lancées, des plateformes en ligne, *des missions menées.*', 'Expériences professionnelles, projets propres et prestations : chaque étude présente le contexte, la stratégie et les livrables — et des résultats seulement lorsqu\'ils sont vérifiables.', 'h2', 'cas-t') ?>
+      <?= section_head('Exemples réels', 'Des situations réelles, *et ce qui a été fait*.', 'Chaque étude part d\'un problème concret, explique la solution et ne montre des résultats que lorsqu\'ils sont vérifiables.', 'h2', 'cas-t') ?>
       <a class="link-arrow reveal" href="<?= e(url('realisations')) ?>">Toutes les réalisations <?= icon('arrow-right') ?></a>
     </div>
     <div class="work-grid">
@@ -144,34 +159,37 @@ $online = array_filter(platforms(), fn($x) => isset($cases[$x['case']]));
   </div>
 </section>
 
-<section class="sec approche" id="approche" aria-labelledby="approche-t">
+<section class="sec next-sec" id="ensuite" aria-labelledby="ensuite-t">
   <div class="wrap">
     <div class="sec-head-row">
-      <?= section_head('Mon approche', 'Six étapes pour passer de la valeur *cachée* à la valeur *choisie*.', 'Une méthode progressive : chaque étape s\'appuie sur la précédente. On ne construit pas de visibilité sur un positionnement flou, ni d\'acquisition sans mesure.', 'h2', 'approche-t') ?>
-      <a class="link-arrow reveal" href="<?= e(url('approche')) ?>">Voir la méthode en détail <?= icon('arrow-right') ?></a>
+      <?= section_head('Et ensuite ?', 'Me contacter ne vous engage *à rien*.', 'Pas besoin d\'arriver avec un cahier des charges : votre situation, décrite avec vos mots, suffit pour commencer.', 'h2', 'ensuite-t') ?>
+      <a class="link-arrow reveal" href="<?= e(url('approche')) ?>">Voir la méthode complète <?= icon('arrow-right') ?></a>
     </div>
-    <ol class="steps-grid">
-      <?php foreach ($steps as $i => $s): ?>
-        <li class="step reveal">
-          <p class="step-n" aria-hidden="true"><?= sprintf('%02d', $i + 1) ?></p>
-          <h3><span class="mstep-verb"><?= e($s['verb']) ?></span><span class="mstep-title"><?= e($s['title']) ?></span></h3>
-          <p><?= e($s['text']) ?></p>
-          <p class="mstep-deliv"><?= icon('file-text') ?><span>Livrable : <?= e($s['deliverable']) ?></span></p>
-        </li>
+    <ol class="next-grid">
+      <?php foreach (['Vous décrivez votre situation, avec vos mots : formulaire, WhatsApp ou email.', 'Je lis votre demande et j\'examine votre présence en ligne.', 'Je vous recontacte sous deux jours ouvrés par le moyen choisi.', 'Nous échangeons 30 minutes sur vos enjeux, sans engagement.', 'Si c\'est pertinent, je vous adresse une proposition écrite et personnalisée.'] as $i => $t): ?>
+        <li class="next-step reveal"><span class="ns-n" aria-hidden="true"><?= sprintf('%02d', $i + 1) ?></span><p><?= e($t) ?></p></li>
       <?php endforeach ?>
     </ol>
+    <div class="cta-row next-cta reveal">
+      <?= btn(url('contact'), 'Décrire ma situation', 'btn btn-accent btn-lg', ['data-track' => 'contact_cta']) ?>
+      <a class="btn btn-outline btn-lg" href="<?= e(wa_url(wa_hello())) ?>" target="_blank" rel="noopener"><?= icon('message-circle') ?><span>WhatsApp</span></a>
+    </div>
   </div>
 </section>
 
 <section class="sec sec-tight about-teaser" aria-labelledby="about-t">
   <div class="wrap about-bento">
     <div class="ab-card ab-main reveal">
-      <p class="eyebrow">À propos</p>
-      <h2 id="about-t" class="sec-title sm">Un consultant qui a <em>construit</em> avant de conseiller.</h2>
+      <p class="eyebrow">Qui vous répond</p>
+      <h2 id="about-t" class="sec-title sm">C'est moi qui lis <em>chaque demande</em>.</h2>
       <p>Je m'appelle Mohammed Dehini. Graphiste à mes débuts, puis chargé de communication, responsable de marque et responsable marketing, j'ai aussi lancé mes propres marques e-commerce et conçu plusieurs plateformes digitales.</p>
-      <p>Ce parcours me permet de relier ce qui est souvent séparé : la stratégie, la marque, la vente et la technologie. Je ne recommande que ce que je sais mettre en œuvre.</p>
+      <p>Mon rôle n'est pas de vous vendre une prestation : c'est de vous aider à voir ce dont votre entreprise a besoin, puis de le construire avec vous si c'est pertinent. Je ne recommande que ce que je sais mettre en œuvre.</p>
       <?= btn(url('a-propos'), 'Mon parcours', 'btn btn-outline') ?>
     </div>
+    <figure class="ab-card ab-photo reveal">
+      <img src="<?= e($pi['src']) ?>"<?= $pi['srcset'] ? ' srcset="' . e($pi['srcset']) . '" sizes="(min-width: 1000px) 40vw, (min-width: 700px) 46vw, 92vw"' : '' ?> width="<?= $pi['w'] ?>" height="<?= $pi['h'] ?>" alt="Mohammed Dehini présentant un projet à des visiteurs, sur un stand" loading="lazy" decoding="async">
+      <?php if ($pf['job'] !== ''): ?><figcaption class="ab-tag"><span class="pulse" aria-hidden="true"></span><?= e($pf['job']) ?><?= $pf['employer'] !== '' ? ' · ' . e($pf['employer']) : '' ?></figcaption><?php endif ?>
+    </figure>
     <?php if ($pf['experiences']): ?>
     <div class="ab-card ab-path reveal">
       <p class="eyebrow">Parcours</p>
@@ -204,4 +222,4 @@ $online = array_filter(platforms(), fn($x) => isset($cases[$x['case']]));
 </section>
 <?php endif ?>
 
-<?= diag_band() ?>
+<?= contact_band() ?>

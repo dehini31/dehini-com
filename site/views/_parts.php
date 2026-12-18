@@ -56,6 +56,18 @@ function diag_band(string $title = 'Où en est votre *présence digitale* ?', st
         . '</div><div class="band-art" aria-hidden="true">' . art_field('art-band', false) . '</div></div></section>';
 }
 
+/** Bandeau final de l'accueil : passer de la découverte au contact (sombre, champ de points). */
+function contact_band(): string
+{
+    return '<section class="band band-contact" aria-labelledby="band-contact-t"><div class="wrap band-grid"><div class="band-copy reveal">'
+        . '<p class="eyebrow">Prochaine étape</p><h2 id="band-contact-t" class="band-title">' . accent('Vous vous êtes reconnu ? *Parlons-en.*') . '</h2>'
+        . '<p>Décrivez votre situation avec vos mots : je vous réponds sous deux jours ouvrés, sans engagement. Pas encore sûr ? Le diagnostic vous aide à y voir plus clair.</p>'
+        . '<div class="cta-row">' . btn(url('contact'), 'Décrire ma situation', 'btn btn-accent', ['data-track' => 'contact_cta'])
+        . '<a class="btn btn-ghost-light" href="' . e(wa_url(wa_hello())) . '" target="_blank" rel="noopener">' . icon('message-circle') . '<span>WhatsApp</span></a>'
+        . '<a class="btn btn-ghost-light" href="' . e(url('diagnostic')) . '" data-track="diagnostic_cta"><span>Faire le diagnostic</span></a></div>'
+        . '</div><div class="band-art" aria-hidden="true">' . art_field('art-band', false) . '</div></div></section>';
+}
+
 /** Liste de liens vers les expertises liées. */
 function service_links(array $keys): string
 {
