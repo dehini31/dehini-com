@@ -1,13 +1,21 @@
 <?php
-/** @var array $errors @var array $values @var string $notice */
+/** @var array $errors @var array $values @var string $notice @var string $situation */
 $booking = setting('booking_url');
+$sit = ($situation ?? '') !== '' ? situations()[$situation] : null;
 ?>
 <section class="page-hero contact-hero">
   <div class="wrap">
     <?= breadcrumbs_html([['Contact', 'contact']]) ?>
-    <p class="eyebrow">Demande de collaboration</p>
-    <h1 class="page-title">Parlons de votre <em>place</em> sur le marché.</h1>
-    <p class="page-lead">Présentez votre entreprise, vos besoins et vos objectifs. Je vous réponds sous deux jours ouvrés avec une première lecture de votre situation et, si nous pouvons travailler ensemble, une proposition d'échange.</p>
+    <p class="eyebrow">Me contacter</p>
+    <h1 class="page-title">Dites-moi <em>où vous en êtes</em>.</h1>
+    <p class="page-lead">Pas besoin de savoir exactement ce qu'il vous faut : décrivez votre situation avec vos mots. Je vous réponds sous deux jours ouvrés avec une première lecture et, si nous pouvons travailler ensemble, une proposition d'échange.</p>
+    <?php if ($sit): ?>
+    <div class="sit-recap">
+      <span class="sit-icon"><?= icon($sit['icon']) ?></span>
+      <p><span class="sit-k">Vous vous êtes reconnu dans</span><b class="says"><?= e($sit['label']) ?></b><span class="sit-recap-note">J'ai présélectionné ce qui correspond dans le formulaire ; vous pouvez tout modifier.</span></p>
+      <a class="link-arrow" href="<?= e(url()) ?>#situations">Choisir une autre situation <?= icon('arrow-right') ?></a>
+    </div>
+    <?php endif ?>
   </div>
 </section>
 

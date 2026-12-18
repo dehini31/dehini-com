@@ -1,21 +1,25 @@
 <section class="page-hero">
   <div class="wrap">
-    <?= breadcrumbs_html([['Expertises', 'services']]) ?>
-    <p class="eyebrow">Expertises</p>
-    <h1 class="page-title">Quatre expertises, <em>un seul fil conducteur</em> : vos objectifs commerciaux.</h1>
-    <p class="page-lead">Stratégie, outils, acquisition et automatisation se renforcent quand ils sont pensés ensemble. Selon votre situation, j'interviens sur un domaine précis ou sur l'ensemble du parcours.</p>
+    <?= breadcrumbs_html([['Solutions', 'services']]) ?>
+    <p class="eyebrow">Solutions</p>
+    <h1 class="page-title">De quoi votre entreprise <em>a-t-elle besoin</em> ?</h1>
+    <p class="page-lead">Chaque solution part d'un besoin concret. Lisez celle qui vous ressemble, ou partez de votre situation : je vous aiderai à choisir par où commencer.</p>
+    <div class="cta-row"><?= btn(url() . '#situations', 'Partir de ma situation', 'btn btn-accent') ?><?= btn(url('contact'), 'Me contacter', 'btn btn-outline') ?></div>
   </div>
 </section>
 
-<section class="sec services-list" aria-label="Les expertises">
+<section class="sec services-list" aria-label="Les solutions">
   <div class="wrap">
     <?php foreach (services() as $k => $s): ?>
       <article class="svc reveal" id="<?= e($k) ?>">
         <div class="svc-head">
           <span class="svc-n" aria-hidden="true"><?= e($s['n']) ?></span>
           <span class="svc-icon"><?= icon($s['icon']) ?></span>
-          <h2 class="svc-name"><a href="<?= e(url('services/' . $k)) ?>"><?= e($s['name']) ?></a></h2>
+          <p class="svc-label"><?= e($s['name']) ?></p>
+          <h2 class="svc-name"><a href="<?= e(url('services/' . $k)) ?>"><?= e($s['need']) ?></a></h2>
           <p class="svc-short"><?= e($s['short']) ?></p>
+          <p class="svc-for-t">Pour vous si…</p>
+          <ul class="svc-for"><?php foreach ($s['for'] as $f): ?><li><?= icon('check') ?><span><?= e($f) ?></span></li><?php endforeach ?></ul>
         </div>
         <ul class="svc-items">
           <?php foreach ($s['items'] as [$t, $d]): ?><li><h3><?= e($t) ?></h3><p><?= e($d) ?></p></li><?php endforeach ?>

@@ -1,3 +1,24 @@
+## 2026-12-18 | Claude Code | claude/confident-hamilton-t99rbn (parcours de découverte)
+
+Demande du propriétaire : ne plus présenter un expert, laisser le visiteur découvrir ce dont il a besoin puis le
+contacter. Décision D9, README « Mise en page › Parcours de découverte ». Accueil : 9 situations
+(`situations()` dans `site/lib/content.php`), un panneau à la fois (`home.js`), contact pré-rempli
+`/contact?situation=<clé>` (`index.php` `page_contact`, `contact.php`), WhatsApp avec la situation ; « Expertises »
+→ « Solutions » titrées par le besoin (adresses inchangées) ; en-tête et pied : « Me contacter ». Textes en/ar
+ajoutés. Aucun schéma, aucune donnée, aucune adresse supprimés. Tests : `tests/site/run.sh` OK (55 unitaires,
+114 e2e dont 8 nouveaux), aucun débordement 360–1024 px en fr/en/ar. Commit poussé ; **PR dehini31/dehini-com#117 ouverte
+(non fusionnée, pas de déploiement)** : le propriétaire fusionne. Le titre SEO et le JSON-LD (« Consultant… ») sont inchangés.
+
+## 2026-12-18 | Claude Code | claude/confident-hamilton-t99rbn
+
+Refonte de la mise en page de dehini.com (demande « redesign », réponses : refonte complète, mêmes couleurs).
+Base origin/main 5a90de2. Fichiers : `site/assets/site.css`, `site/views/layout.php`, `home.php`, `_parts.php`,
+`site/lib/view.php` (ordre du menu), `site/assets/home.js` (libellés du curseur traduits), `site/lib/i18n/*.json`.
+Aucun changement de données, d'adresse, de formulaire ni de schéma. Décision D8 (docs/DECISIONS.md), README
+« Mise en page ». Tests : `tests/site/run.sh` OK (unitaires + 107 e2e), aucun débordement 360–1440 px en fr/en/ar.
+Commit poussé sur la branche, **pas de PR ni de déploiement** : le propriétaire valide d'abord.
+Suite : PR seulement si le propriétaire la demande ; vérifier /, /en, /ar et l'admin après sa fusion.
+
 ## 2026-12-18 | Codex | codex/baynana-groups-1218
 
 Groupes privés entre 2 et 100 comptes sociaux. Schéma additif v20, pas de changement des duos. Tests locaux comparaison et devinettes à 100 comptes, devinettes à 3, migration v19 et restauration v18, API duo et navigateur OK. Vérifier la disponibilité publique après intégration. Pas de test de charge en production.

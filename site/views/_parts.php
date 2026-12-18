@@ -21,7 +21,7 @@ function case_psr(array $c, string $class = 'cc-psr'): string
         . '<div><dt>Résultat</dt><dd>' . e($first($res)) . '</dd></div></dl>';
 }
 
-function case_card(string $slug, array $c, string $sizes = '(min-width: 900px) 40vw, 90vw', string $h = 'h3', bool $psr = false): string
+function case_card(string $slug, array $c, string $sizes = '(min-width: 900px) 40vw, 90vw', string $h = 'h3', bool $psr = false, string $extra = ''): string
 {
     $type = case_types()[$c['type']][0];
     $img = '';
@@ -31,7 +31,7 @@ function case_card(string $slug, array $c, string $sizes = '(min-width: 900px) 4
     } else {
         $img = '<div class="cc-media is-type" style="--cc:' . e($c['color']) . '" aria-hidden="true"><span>' . e($c['name']) . '</span></div>';
     }
-    return '<article class="case-card reveal" style="--cc:' . e($c['color']) . '">' . $img
+    return '<article class="case-card reveal' . ($extra !== '' ? ' ' . e($extra) : '') . '" style="--cc:' . e($c['color']) . '">' . $img
         . '<div class="cc-body"><p class="cc-meta"><span class="tag tag-' . e($c['type']) . '">' . e($type) . '</span><span>' . e($c['sector']) . '</span></p>'
         . '<' . $h . ' class="cc-title"><a href="' . e(url('realisations/' . $slug)) . '"><span class="cc-name">' . e($c['name']) . '</span> ' . e($c['title']) . '</a></' . $h . '>'
         . '<p class="cc-sum">' . e($c['summary']) . '</p>' . ($psr ? case_psr($c) : '') . '<span class="cc-more" aria-hidden="true">Lire l\'étude de cas ' . icon('arrow-right') . '</span></div></article>';
@@ -53,6 +53,18 @@ function diag_band(string $title = 'Où en est votre *présence digitale* ?', st
     return '<section class="band band-diag" aria-labelledby="band-diag-t"><div class="wrap band-grid"><div class="band-copy reveal">'
         . '<p class="eyebrow">Diagnostic de maturité digitale</p><h2 id="band-diag-t" class="band-title">' . accent($title) . '</h2><p>' . e($text) . '</p>'
         . '<div class="cta-row">' . btn(url('diagnostic'), 'Commencer le diagnostic', 'btn btn-accent', ['data-track' => 'diagnostic_cta']) . '<a class="btn btn-ghost-light" href="' . e(url('contact')) . '"><span>Ou écrivez-moi directement</span></a></div>'
+        . '</div><div class="band-art" aria-hidden="true">' . art_field('art-band', false) . '</div></div></section>';
+}
+
+/** Bandeau final de l'accueil : passer de la découverte au contact (sombre, champ de points). */
+function contact_band(): string
+{
+    return '<section class="band band-contact" aria-labelledby="band-contact-t"><div class="wrap band-grid"><div class="band-copy reveal">'
+        . '<p class="eyebrow">Prochaine étape</p><h2 id="band-contact-t" class="band-title">' . accent('Vous vous êtes reconnu ? *Parlons-en.*') . '</h2>'
+        . '<p>Décrivez votre situation avec vos mots : je vous réponds sous deux jours ouvrés, sans engagement. Pas encore sûr ? Le diagnostic vous aide à y voir plus clair.</p>'
+        . '<div class="cta-row">' . btn(url('contact'), 'Décrire ma situation', 'btn btn-accent', ['data-track' => 'contact_cta'])
+        . '<a class="btn btn-ghost-light" href="' . e(wa_url(wa_hello())) . '" target="_blank" rel="noopener">' . icon('message-circle') . '<span>WhatsApp</span></a>'
+        . '<a class="btn btn-ghost-light" href="' . e(url('diagnostic')) . '" data-track="diagnostic_cta"><span>Faire le diagnostic</span></a></div>'
         . '</div><div class="band-art" aria-hidden="true">' . art_field('art-band', false) . '</div></div></section>';
 }
 
