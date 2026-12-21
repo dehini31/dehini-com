@@ -1,39 +1,33 @@
-<section class="page-hero">
-  <div class="wrap">
-    <?= breadcrumbs_html([['Solutions', 'services']]) ?>
+<?php
+/**
+ * Solutions (modèle « Dehini — 6 pages ») : un bloc par besoin (services()), avec le contact pré-rempli
+ * (/contact?besoin=<clé>) et l'étude de cas qui l'illustre. Les pages /services/<clé> restent le détail.
+ */
+$cases = cases();
+?>
+<div class="wrap">
+  <section class="m-head" aria-labelledby="solutions-h">
     <p class="eyebrow">Solutions</p>
-    <h1 class="page-title">De quoi votre entreprise <em>a-t-elle besoin</em> ?</h1>
-    <p class="page-lead">Chaque solution part d'un besoin concret. Lisez celle qui vous ressemble, ou partez de votre situation : je vous aiderai à choisir par où commencer.</p>
-    <div class="cta-row"><?= btn(url() . '#situations', 'Partir de ma situation', 'btn btn-accent') ?><?= btn(url('contact'), 'Me contacter', 'btn btn-outline') ?></div>
-  </div>
-</section>
+    <h1 id="solutions-h">Quel est votre <em>objectif ?</em></h1>
+    <p class="lead">Choisissez le besoin le plus proche du vôtre. Chaque domaine présente les interventions possibles et un projet qui les illustre.</p>
+  </section>
 
-<section class="sec services-list" aria-label="Les solutions">
-  <div class="wrap">
-    <?php foreach (services() as $k => $s): ?>
-      <article class="svc reveal" id="<?= e($k) ?>">
-        <div class="svc-head">
-          <span class="svc-n" aria-hidden="true"><?= e($s['n']) ?></span>
-          <span class="svc-icon"><?= icon($s['icon']) ?></span>
-          <p class="svc-label"><?= e($s['name']) ?></p>
-          <h2 class="svc-name"><a href="<?= e(url('services/' . $k)) ?>"><?= e($s['need']) ?></a></h2>
-          <p class="svc-short"><?= e($s['short']) ?></p>
-          <p class="svc-for-t">Pour vous si…</p>
-          <ul class="svc-for"><?php foreach ($s['for'] as $f): ?><li><?= icon('check') ?><span><?= e($f) ?></span></li><?php endforeach ?></ul>
+  <?php foreach (services() as $k => $s): $ex = $cases[$s['example']] ?? null; ?>
+    <article class="m-svc" id="<?= e($k) ?>" aria-labelledby="svc-<?= e($k) ?>">
+      <div>
+        <span class="num"><?= e($s['n']) ?> / <?= e($s['name']) ?></span>
+        <h2 id="svc-<?= e($k) ?>"><a href="<?= e(url('services/' . $k)) ?>"><?= e($s['need']) ?></a></h2>
+        <p class="intro"><?= e($s['pitch']) ?></p>
+        <div class="actions">
+          <a class="pill" href="<?= e(url('contact') . '?besoin=' . $k) ?>" data-track="contact_cta">En discuter <span aria-hidden="true">→</span></a>
+          <?php if ($ex): ?><a class="under" href="<?= e(url('realisations/' . $s['example'])) ?>"><span>Voir</span> <?= e(projets()[$s['example']][0] ?? $ex['name']) ?> <span aria-hidden="true">↗</span></a><?php endif ?>
         </div>
-        <ul class="svc-items">
-          <?php foreach ($s['items'] as [$t, $d]): ?><li><h3><?= e($t) ?></h3><p><?= e($d) ?></p></li><?php endforeach ?>
-        </ul>
-        <p class="svc-go"><?= btn(url('services/' . $k), 'Découvrir « ' . $s['name'] . ' »', 'btn btn-outline') ?></p>
-      </article>
-    <?php endforeach ?>
-  </div>
-</section>
+      </div>
+      <ul aria-label="Interventions possibles"><?php foreach ($s['items'] as [$t]): ?><li><?= e($t) ?></li><?php endforeach ?></ul>
+    </article>
+  <?php endforeach ?>
 
-<section class="sec sec-paper2" aria-labelledby="no-grid-t">
-  <div class="wrap narrow reveal">
-    <h2 id="no-grid-t" class="sec-title sm">Pourquoi pas de <em>grille tarifaire</em> ?</h2>
-    <p>Parce qu'un même besoin — « être plus visible » — ne demande pas la même réponse pour un industriel, un laboratoire ou une boutique en ligne. Je préfère comprendre votre situation, puis vous proposer un périmètre et un budget adaptés, par écrit.</p>
-    <div class="cta-row"><?= btn(url('diagnostic'), 'Commencer par le diagnostic', 'btn btn-accent', ['data-track' => 'diagnostic_cta']) ?><?= btn(url('contact'), 'Décrire mon besoin', 'btn btn-outline') ?></div>
-  </div>
-</section>
+  <p class="intro m-budget">Le budget dépend du périmètre, des outils existants et du niveau d'accompagnement. Après un premier échange, je vous adresse une proposition adaptée si le projet s'y prête.</p>
+
+  <?= strip('Vous avez un projet en tête ?', 'Choisir la suite', url('prochaine-etape'), 'Prochaine étape') ?>
+</div>

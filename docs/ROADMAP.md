@@ -46,7 +46,12 @@ status changes; keep the history of finished items short.
   green (54 unit + 96 e2e), Lighthouse 99–100 locally. **Merged (PR #98, `06668a4`) and live** since 2026-12-12 (owner
   ran `deploy.sh`). Follow-up on `claude/confident-hamilton-t99rbn`, **not merged**: admin cookie `path=/` + `Lax`, and
   stale duplicate `dehini_admin` cookies ignored then erased (cause of « Impossible de charger le contenu » in the
-  owner's usual browser); 54 unit + 98 e2e.
+  owner's usual browser); 54 unit + 98 e2e. Layout redesign (D8) and discovery journey (D9) merged with PR #117 and
+  live since 2026-12-18.
+- **dehini.com — owner's 6-page mock (D10, 2026-12-21)**, on `claude/confident-hamilton-t99rbn`, **pushed, not
+  merged**: new header, home, « Mes projets » with filters, Approche demo, Solutions, Contact, `/prochaine-etape`,
+  public email contact@dehini.com; fr / en / ar; `tests/site/run.sh` green (58 unit + 122 e2e). Owner: create the
+  contact@dehini.com mailbox or forwarder in cPanel and change the mailto in Admin → Contact → Liens de contact.
 
 - **ELBAHI FERTI multi-page site** (2026-12-03, decisions E1–E6): pages, appointments by form or WhatsApp, doctors /
   clinics space, admin, blog; `tests/elbahiferti/run.sh` green. Merged into `main` (PR #97, `740cb15`, seen 2026-12-08);

@@ -31,7 +31,7 @@ define('DH_SITE', dirname(__DIR__));            // dossier site/
 define('DH_DB_PATH', DH_DATA_DIR . '/site.sqlite');
 const DH_VERSION = '2027.1';
 const DH_LANGS = ['fr', 'en', 'ar'];             // langues publiées (en et ar : pages de DH_I18N_ROUTES, voir site/lib/i18n.php)
-const DH_I18N_ROUTES = ['', 'realisations', 'contact', 'merci']; // pages traduites ; les autres restent en français
+const DH_I18N_ROUTES = ['', 'realisations', 'approche', 'services', 'contact', 'prochaine-etape', 'merci']; // pages traduites ; les autres restent en français
 date_default_timezone_set(DH_TIMEZONE);
 mb_internal_encoding('UTF-8');
 

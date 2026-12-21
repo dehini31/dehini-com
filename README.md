@@ -2670,35 +2670,46 @@ Lighthouse avant / après, SEO, tests, points ouverts) : **`docs/refonte-2027/RA
   articles, réglages, limites d'envoi. Réglages facultatifs du serveur : `site/config.php` (modèle
   `site/config.example.php`, jamais dans Git).
 
-### Mise en page (refonte de décembre 2026)
+### Mise en page (maquette « Dehini — 6 pages », décision D10)
 
-Mêmes couleurs, mêmes polices et mêmes contenus ; la mise en page a été modernisée (`site/assets/site.css`,
-`site/views/layout.php`, `site/views/home.php`) :
+Depuis le 21 décembre 2026, le site suit la maquette fournie par le propriétaire (`Dehini-6-pages.html`) : fond
+crème, encre presque noire, accent orange (mêmes couleurs qu'avant), polices système (Arial pour le texte,
+Georgia italique pour les mots en `<em>` des titres, Courier New pour les petites étiquettes) : aucune police
+n'est téléchargée. Fichiers : `site/assets/site.css`, `site/views/layout.php`, les vues des six pages,
+`site/views/_parts.php` (`strip()`, le bandeau sombre « Prochaine étape »).
 
-- titres en Manrope gras, l'accent en Fraunces italique (`<em>` dans les titres) ; étiquettes en pastille ;
-  sections sombres, bandeau et pied de page en panneaux arrondis ;
-- en-tête flottant (pilule), menu mobile plein écran avec l'email et la ville ; navigation : Solutions,
-  Réalisations, Approche, À propos, Insights, et le bouton « Me contacter » ;
-- pied de page : appel à l'action, colonnes, plateformes, « Haut de page » et le mot « dehini » en filigrane.
+- En-tête en pilule : logo `dehini.`, Accueil, Mes projets, Approche, Solutions, Contact, bouton « Prochaine
+  étape ↗ », langues. Sous 960 px : bouton « Menu » / « Fermer » et menu déroulant (un clic ailleurs le ferme).
+- Accueil : présentation (« Graphiste à mes débuts. Marketeur par expérience. Entrepreneur par conviction. »,
+  vraie photo), trois expériences reliées à leur étude de cas, parcours en six étapes (`parcours()` dans
+  `site/lib/content.php`, balises `<details>` lisibles sans JavaScript), bandeau « Prochaine étape ».
+- Mes projets (`/realisations`) : toutes les études de cas (`projets()` : un texte court par étude de cas),
+  filtres Tous / En entreprise / Pour un client / Projets personnels (`site/assets/realisations.js`, masqués sans
+  JavaScript), aperçu en direct et lecteur PDF conservés, puis « Autres travaux » (projets de `data.json`).
+- Approche : démonstration « Qui voit-on en premier ? » (`site/assets/approche.js` ; textes dans la page, donc
+  traduits ; barres illustratives, sans données mesurées) et méthode en six étapes.
+- Solutions (`/services`) : quatre objectifs, chacun avec « En discuter » (`/contact?besoin=<clé>`), un projet
+  réel en exemple et la liste des interventions ; budget expliqué sans grille de prix. Les pages
+  `/services/<clé>` ne changent pas.
+- Contact : même formulaire serveur, colonne « Plus rapide ? » (WhatsApp, email, diagnostic) et « Ce qui se
+  passe ensuite ». `?situation=<clé>` et `?besoin=<clé>` pré-remplissent toujours le formulaire.
+- Nouvelle page **Prochaine étape** (`/prochaine-etape`, `site/views/next.php`) : projet défini → contact,
+  priorités à définir → diagnostic gratuit, ou WhatsApp.
+- Pied de page : email, WhatsApp, colonnes Solutions / Secteurs / Ressources (À propos, Insights, Diagnostic,
+  liens de `data.json`), plateformes, confidentialité et cookies.
+- Anciens liens : `/#s-<situation>` → `/contact?situation=<situation>`, `/#situations` → `/prochaine-etape`,
+  `/#projets` → `/realisations` (`site/assets/site.js`). `situations()` reste utilisé par le formulaire de
+  contact ; l'ancien script de l'accueil (`home.js`) est retiré.
 
-**Parcours de découverte (accueil, décision D9).** Le site ne présente plus un expert qui explique : il laisse le
-visiteur reconnaître sa situation, voir ce dont il a besoin, puis le contacter s'il le souhaite.
+**Email public : contact@dehini.com.** Le site affiche le premier lien `mailto:` de `data.json` (`contact_email()`
+dans `site/lib/profile.php`, valeur de secours `contact@dehini.com`) ; le `data.json` du dépôt l'utilise. Sur le
+serveur, `data.json` n'est pas écrasé par le déploiement : changer l'adresse dans **Admin → Contact → Liens de
+contact**. La boîte `contact@dehini.com` doit exister (cPanel → Comptes de messagerie, ou un transfert vers la
+boîte habituelle), car les alertes des nouvelles demandes y partent quand « email des alertes » est vide dans
+les Réglages du site.
 
-- Accueil : « Qu'est-ce qui empêche vos clients de vous choisir ? » puis neuf situations à choisir
-  (`situations()` dans `site/lib/content.php` : libellé, ce que cela révèle, trois pistes reprises des
-  `services()`, besoin et objectif du formulaire, étude de cas réelle). Un seul panneau est affiché à la fois
-  (`site/assets/home.js`, adresse partageable `/#s-<situation>`) ; sans JavaScript, tous sont lisibles. Chaque
-  panneau mène à `/contact?situation=<clé>` ou à WhatsApp avec la situation dans le message. « Je ne sais pas
-  encore » mène au diagnostic. Suivent le levier digital, les quatre solutions (titrées par le besoin), des
-  exemples réels, « Et ensuite ? » (ce qui se passe après un message), « Qui vous répond » (photo réelle,
-  parcours, secteurs), les articles et le bandeau de contact (`contact_band()` dans `site/views/_parts.php`).
-- Contact : `?situation=<clé>` rappelle la situation et coche le besoin et l'objectif correspondants (une clé
-  inconnue est ignorée) ; le visiteur peut tout modifier.
-- Solutions (`/services`) : chaque solution est titrée par le besoin (« Attirer de nouveaux clients »…), avec
-  « Pour vous si… ». Les adresses `/services/...` ne changent pas.
-
-Les nouveaux textes sont traduits dans `site/lib/i18n/en.json` et `ar.json` (corrigeables dans l'admin, onglet
-Traductions).
+Les textes sont traduits dans `site/lib/i18n/en.json` et `ar.json` (corrigeables dans l'admin, onglet
+Traductions) ; `/approche`, `/services` et `/prochaine-etape` existent maintenant aussi en `/en/…` et `/ar/…`.
 
 ### Activer le site 2027 (après validation)
 
@@ -2715,7 +2726,7 @@ Traductions).
    de rendez-vous (facultatif, sinon le bouton reste masqué).
 5. API Conversions de Meta (facultatif) : déposer le jeton dans `~/dehini-data/meta-token.txt` puis
    `chmod 600 ~/dehini-data/meta-token.txt`. Il n'est jamais saisi dans l'admin ni envoyé au navigateur.
-6. Search Console : soumettre `https://dehini.com/sitemap.xml` (33 adresses + articles publiés).
+6. Search Console : soumettre `https://dehini.com/sitemap.xml` (pages en fr, en et ar + articles publiés).
 
 **Retour arrière** (aucune donnée perdue) : `cp ~/public_html/.htaccess.avant-dehini ~/public_html/.htaccess`
 (ou supprimer le bloc `# BEGIN dehini.com … # END dehini.com`) : l'ancienne `index.html`, que `deploy.sh` ne

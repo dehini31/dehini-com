@@ -96,8 +96,17 @@ const answersAll = v => { const a = {}; ["p1", "p2", "n1", "n2", "s1", "s2", "r1
   const ldHome = JSON.stringify([...home.text.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1])));
   ok(/"Person"/.test(ldHome) && /"ProfessionalService"/.test(ldHome), "accueil : données structurées Person et ProfessionalService");
   const h1Text = ((home.text.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
-  const sits = (home.text.match(/<article class="sit" id="s-[a-z-]+"/g) || []).length;
-  ok(h1Text === "Qu'est-ce qui empêche vos clients de vous choisir ?" && sits === 9 && home.text.includes('href="/contact?situation=invisible"') && home.text.includes("Me contacter"), "accueil : parcours de découverte (9 situations, chacune menant au contact), présent dans le HTML (sans JavaScript)", { h1Text, sits });
+  const roles = (home.text.match(/<details[ >]/g) || []).length;
+  const caseLinks = ["build-prom", "rotinia", "elbahi-ferti"].filter(s => home.text.includes('href="/realisations/' + s + '"'));
+  ok(h1Text === "Graphiste à mes débuts. Marketeur par expérience. Entrepreneur par conviction." && roles === 6 && caseLinks.length === 3 && home.text.includes('href="/prochaine-etape"') && /<img[^>]+portrait/.test(home.text), "accueil (maquette) : titre, trois expériences reliées à leur étude de cas, parcours en 6 étapes, photo réelle, lien « Prochaine étape », sans JavaScript", { h1Text, roles, caseLinks });
+  const nx = await anon.get("/prochaine-etape");
+  ok(nx.status === 200 && nx.text.includes('href="/contact"') && nx.text.includes('href="/diagnostic"') && nx.text.includes('href="/contact?besoin=diagnostic"') && /wa\.me\//.test(nx.text) && /<ol class="steps/.test(nx.text), "prochaine étape : projet défini → contact, priorités → diagnostic, WhatsApp, étapes après le message");
+  const apr = await anon.get("/approche");
+  ok((apr.text.match(/data-level="\d"/g) || []).length === 4 && (apr.text.match(/data-text="(physical|\d)"/g) || []).length === 5 && /id="effort"[^>]*value="2"/.test(apr.text) && (apr.text.match(/<article id="[a-z-]+"/g) || []).length === 6, "approche : démonstration (textes et niveaux dans le HTML) et six étapes", apr.status);
+  const sv = await anon.get("/services");
+  ok((sv.text.match(/<article class="m-svc" id="[a-z-]+"/g) || []).length === 4 && (sv.text.match(/href="\/contact\?besoin=[a-z-]+"/g) || []).length >= 4, "solutions : quatre objectifs, chacun avec « En discuter » vers le contact pré-rempli");
+  const ctc = await anon.get("/contact");
+  ok(ctc.text.includes('href="mailto:contact@dehini.com"') && !/dehinimohammed/.test(ctc.text + home.text), "email public : contact@dehini.com (aucune autre adresse affichée)");
   const pre = await anon.get("/contact?situation=temps");
   ok(pre.status === 200 && /class="sit-recap"/.test(pre.text) && /value="ia-automatisation"[^>]*checked/.test(pre.text) && /value="automatiser"[^>]*checked/.test(pre.text), "contact depuis une situation : rappel de la situation et besoin + objectif présélectionnés");
   const badSit = await anon.get("/contact?situation=%3Cscript%3E");
@@ -185,22 +194,24 @@ const answersAll = v => { const a = {}; ["p1", "p2", "n1", "n2", "s1", "s2", "r1
   /* ---------------------------------------------------------------- langues et réalisations */
   section("Langues (fr, en, ar) et réalisations");
   const en = await anon.get("/en");
-  ok(en.status === 200 && /<html lang="en" dir="ltr">/.test(en.text) && /What is stopping/.test(en.text) && /hreflang="ar" href="[^"]*\/ar"/.test(en.text) && /rel="canonical" href="[^"]*\/en"/.test(en.text), "anglais : accueil traduit, canonical et hreflang fr / en / ar");
+  ok(en.status === 200 && /<html lang="en" dir="ltr">/.test(en.text) && /Marketer by experience/.test(en.text) && /hreflang="ar" href="[^"]*\/ar"/.test(en.text) && /rel="canonical" href="[^"]*\/en"/.test(en.text), "anglais : accueil traduit, canonical et hreflang fr / en / ar");
   const arR = await anon.get("/ar/realisations");
-  ok(arR.status === 200 && /<html lang="ar" dir="rtl">/.test(arR.text) && /المسار المهني/.test(arR.text), "arabe : réalisations traduites, de droite à gauche");
-  const untr = await anon.get("/en/approche");
-  ok(untr.status === 302 && untr.headers.location === "/approche", "page pas encore traduite : version française (302)", untr.status);
+  ok(arR.status === 200 && /<html lang="ar" dir="rtl">/.test(arR.text) && /أفكار تحوّلت/.test(arR.text) && /مشاريعي/.test(arR.text), "arabe : « Mes projets » traduit, de droite à gauche");
+  const trPages = await Promise.all(["/en/approche", "/en/services", "/en/prochaine-etape", "/ar/approche", "/ar/services", "/ar/prochaine-etape"].map(p => anon.get(p)));
+  ok(trPages.every(r => r.status === 200) && /Who gets seen first\?/.test(trPages[0].text) && /What is your/.test(trPages[1].text) && /Take the free diagnostic/.test(trPages[2].text) && /من يُرى أولاً؟/.test(trPages[3].text) && /هدفك؟/.test(trPages[4].text) && /صف مشروعي/.test(trPages[5].text), "approche, solutions et prochaine étape traduites en anglais et en arabe", trPages.map(r => r.status));
+  const untr = await anon.get("/en/a-propos");
+  ok(untr.status === 302 && untr.headers.location === "/a-propos", "page pas encore traduite : version française (302)", untr.status);
   const real = await anon.get("/realisations");
-  const order = ["type-experience", "type-client", "type-product"].map(id => real.text.indexOf('id="' + id + '"'));
-  ok(order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])) && /Projets — Cas réels/.test(real.text) && /<dt>Problème<\/dt>/.test(real.text), "réalisations : Carrière, Projets — Cas réels, Projets personnels, avec problème / solution / résultat", order);
+  const kinds = [...real.text.matchAll(/<article class="project" id="pf-[a-z-]+" data-kind="([a-z]+)"/g)].map(m => m[1]);
+  ok(kinds.length >= 9 && ["experience", "client", "product"].every(k => kinds.includes(k) && real.text.includes('data-filter="' + k + '"')) && /<div class="filters"[^>]*data-filters[^>]*hidden/.test(real.text) && /Autres travaux/.test(real.text), "mes projets : toutes les études de cas, filtres (en entreprise, client, personnels) prêts pour JavaScript, autres travaux conservés", kinds);
   const smL = await anon.get("/sitemap.xml");
   ok(/\/en\/realisations</.test(smL.text) && /\/ar\/contact</.test(smL.text), "plan du site : pages en et ar");
   const tr0 = await adm.admin("i18n");
   ok(tr0.status === 200 && tr0.json.rows.length > 300, "admin traductions : liste des textes", tr0.status);
-  const trs = await adm.admin("i18n_save", { en: { "Me contacter": "Get in touch" }, ar: { "Phrase inconnue": "x" } });
-  ok(trs.status === 200 && /Get in touch/.test((await anon.get("/en")).text), "admin traductions : correction visible sur /en (phrases inconnues ignorées)", trs.status);
-  await adm.admin("i18n_save", { en: { "Me contacter": "" } });
-  ok(/Contact me/.test((await anon.get("/en")).text), "admin traductions : case vidée = traduction d'origine");
+  const trs = await adm.admin("i18n_save", { en: { "Mes projets": "Selected work" }, ar: { "Phrase inconnue": "x" } });
+  ok(trs.status === 200 && /Selected work/.test((await anon.get("/en")).text), "admin traductions : correction visible sur /en (phrases inconnues ignorées)", trs.status);
+  await adm.admin("i18n_save", { en: { "Mes projets": "" } });
+  ok(/My projects/.test((await anon.get("/en")).text), "admin traductions : case vidée = traduction d'origine");
 
   /* ---------------------------------------------------------------- navigateur */
   const browser = await chromium.launch();
@@ -233,19 +244,27 @@ const answersAll = v => { const a = {}; ["p1", "p2", "n1", "n2", "s1", "s2", "r1
   ok(thirdParty.some(u => /fbevents/.test(u)) && thirdParty.some(u => /gtag\/js/.test(u)), "accord : Pixel et GA4 chargés", thirdParty);
   const attr = await page.evaluate(() => localStorage.getItem("dh_attr"));
   ok(/linkedin/.test(attr || "") && /essai-2027/.test(attr || ""), "provenance (UTM) mémorisée dans le navigateur", attr);
-  ok(await page.isVisible("#s-invisible") && await page.isHidden("#s-temps"), "accueil : une seule situation affichée à la fois");
-  await page.click('.sp-chip[data-sit="temps"]');
-  ok(await page.isVisible("#s-temps") && await page.isHidden("#s-invisible") && new URL(page.url()).hash === "#s-temps" && await page.getAttribute('.sp-chip[data-sit="temps"]', "aria-current") === "true", "accueil : choisir une situation affiche ce qu'elle révèle (lien partageable)");
-  await page.click("#s-temps [data-sit-go]");
-  ok(await page.isVisible("#s-lancement"), "accueil : « Situation suivante »");
-  await page.click('#s-lancement a[data-track="situation_contact"]');
-  await page.waitForURL(/\/contact\?situation=lancement/);
-  ok(await page.isChecked('input[name="needs[]"][value="ecosysteme-digital"]') && await page.isChecked('input[name="goals[]"][value="lancement"]'), "situation → contact : formulaire présélectionné");
-  // une adresse avec paramètre : « /#projets » juste après « / » ne rechargerait pas la page
-  await page.goto(BASE + "/?retour=situation", { waitUntil: "networkidle" });
-  await page.click('.lev-tab[data-set="digital"]');
-  ok(await page.$eval(".lev", e => e.dataset.mode) === "digital", "accueil : schéma interactif « levier digital »");
-  await page.goto(BASE + "/#projets", { waitUntil: "networkidle" });
+  const toProjects = await Promise.all([page.waitForURL(/\/realisations$/, { timeout: 8000 }), page.click('a[data-track="projects_cta"]')]).then(() => true, () => false);
+  ok(toProjects, "accueil : « Explorer mes projets » → Mes projets", page.url());
+  await page.click('[data-filter="client"]');
+  const shown = await page.$$eval(".project", a => a.filter(e => !e.hidden).map(e => e.dataset.kind));
+  ok(shown.length > 0 && shown.every(k => k === "client") && await page.getAttribute('[data-filter="client"]', "aria-pressed") === "true", "mes projets : filtre « Pour un client »", shown);
+  await page.click('[data-filter=""]');
+  ok(await page.$$eval(".project", a => a.every(e => !e.hidden)), "mes projets : « Tous les projets » réaffiche tout");
+  await page.goto(BASE + "/approche", { waitUntil: "networkidle" });
+  await page.click('[data-mode="digital"]');
+  await page.fill("#effort", "0");
+  await page.dispatchEvent("#effort", "input");
+  const demo = await page.evaluate(() => ({ mode: document.querySelector("[data-demo]").dataset.mode, lvl: document.querySelector("[data-level-out]").textContent.trim(), me: document.querySelector(".bar.is-me i").style.width, txt: document.querySelector("[data-explain]").textContent }));
+  ok(demo.mode === "digital" && demo.lvl === "absente" && demo.me === "4%" && /Sans présence en ligne/.test(demo.txt), "approche : démonstration interactive (en ligne, curseur au minimum)", demo);
+  // anciens liens de l'accueil (situations, schéma) : une adresse avec paramètre force un vrai chargement
+  await page.goto(BASE + "/?ancien=1#s-temps", { waitUntil: "networkidle" });
+  const toSit = await page.waitForURL(/\/contact\?situation=temps/, { timeout: 8000 }).then(() => true, () => false);
+  ok(toSit && await page.isChecked('input[name="needs[]"][value="ia-automatisation"]') && await page.isChecked('input[name="goals[]"][value="automatiser"]'), "ancien lien d'une situation (/#s-temps) → contact pré-rempli", page.url());
+  await page.goto(BASE + "/?ancien=2#situations", { waitUntil: "networkidle" });
+  const toNext = await page.waitForURL(/\/prochaine-etape$/, { timeout: 8000 }).then(() => true, () => false);
+  ok(toNext, "ancien lien #situations → Prochaine étape", page.url());
+  await page.goto(BASE + "/?ancien=3#projets", { waitUntil: "networkidle" });
   ok(new URL(page.url()).pathname === "/realisations", "ancien lien #projets → /realisations", page.url());
 
   section("Navigateur : demande de collaboration");
@@ -404,21 +423,25 @@ const answersAll = v => { const a = {}; ["p1", "p2", "n1", "n2", "s1", "s2", "r1
   await pj.goto(BASE + "/diagnostic");
   ok(await pj.locator(".dq-step").count() === 9 && await pj.isVisible('.dq-step[data-step="8"]'), "sans JavaScript : tout le questionnaire est visible");
   await pj.goto(BASE + "/");
-  ok(await pj.isVisible("#s-invisible") && await pj.isVisible("#s-pas-encore"), "sans JavaScript : toutes les situations lisibles");
+  ok(await pj.isVisible(".roles details[open] p") && await pj.locator(".roles summary").count() === 6, "sans JavaScript : parcours lisible (première étape ouverte, six étapes)");
   await pj.goto(BASE + "/realisations");
-  ok(await pj.isHidden("[data-live]") && await pj.isVisible(".sc-item"), "sans JavaScript : vitrine lisible, boutons interactifs masqués");
+  ok(await pj.isHidden("[data-live]") && await pj.isHidden("[data-filters]") && await pj.$$eval(".project", a => a.length >= 9 && a.every(e => !e.hidden)), "sans JavaScript : tous les projets lisibles, filtres et boutons interactifs masqués");
+  await pj.goto(BASE + "/approche");
+  ok(await pj.isVisible("[data-explain]") && /réseau commercial étendu/.test(await pj.textContent("[data-explain]")), "sans JavaScript : démonstration de l'approche expliquée en texte");
   await noJsCtx.close();
   const mob = await browser.newContext({ ...devices["iPhone 13"] });
   const pm = await mob.newPage();
   const over = [];
-  for (const p of ["/", "/approche", "/services/ecosysteme-digital", "/realisations", "/realisations/yinvesti", "/a-propos", "/diagnostic", "/contact", "/insights"]) {
+  for (const p of ["/", "/approche", "/services", "/services/ecosysteme-digital", "/realisations", "/realisations/yinvesti", "/a-propos", "/diagnostic", "/contact", "/prochaine-etape", "/insights", "/ar/", "/ar/services"]) {
     await pm.goto(BASE + p, { waitUntil: "domcontentloaded" });
     if (await pm.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) over.push(p);
   }
   ok(!over.length, "mobile : aucun débordement horizontal", over);
   await pm.goto(BASE + "/");
   await pm.click(".menu-btn");
-  ok(await pm.isVisible("#main-nav a[href='/realisations']") && await pm.getAttribute(".menu-btn", "aria-expanded") === "true", "mobile : menu ouvert, accessible");
+  ok(await pm.isVisible("#main-nav a[href='/realisations']") && await pm.getAttribute(".menu-btn", "aria-expanded") === "true" && await pm.isVisible(".menu-btn .ml-close") && await pm.isHidden(".menu-btn .ml-open"), "mobile : menu ouvert, accessible, libellé « Fermer »");
+  await pm.click("main");
+  ok(await pm.getAttribute(".menu-btn", "aria-expanded") === "false", "mobile : un clic hors de l'en-tête referme le menu");
   await mob.close();
 
   section("Limites d'envoi");

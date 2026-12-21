@@ -1,3 +1,19 @@
+## 2026-12-21 | Claude Code | claude/confident-hamilton-t99rbn (maquette 6 pages, contact@dehini.com)
+
+Demande du propriétaire : « utiliser cette design, et utiliser contact@dehini.com dans mes emails » (fichier
+`Dehini-6-pages.html`). Base origin/main da1f37b. Décision D10, README « Mise en page (maquette…) ». Six pages
+selon la maquette : accueil (présentation, 3 expériences, parcours `parcours()`), Mes projets (`projets()`,
+filtres), Approche (démo `approche.js`), Solutions, Contact, nouvelle `/prochaine-etape` (`next.php`) ; en-tête,
+bandeau `strip()` et pied de page refaits ; polices système. `home.js` retiré ; anciens liens `/#s-…`,
+`/#situations`, `/#projets` redirigés (`site.js`) ; `situations()` et `/contact?situation=` conservés. Email public
+contact@dehini.com : `data.json` du dépôt + valeur de secours de `contact_email()`. Textes en/ar ajoutés ;
+`/approche`, `/services`, `/prochaine-etape` traduits. Aucun schéma, aucune donnée, aucune adresse supprimés.
+Tests : `tests/site/run.sh` OK (58 unitaires, 122 e2e), aucun débordement 360–1024 px en fr/en/ar.
+**Commit poussé, PR dehini31/dehini-com#121 ouverte à la demande du propriétaire (non fusionnée, pas de
+déploiement)** : le propriétaire fusionne. À faire par le propriétaire après
+fusion : créer la boîte ou le transfert contact@dehini.com (cPanel) et changer le lien mailto dans Admin → Contact.
+Non modifiés (autre projet) : les adresses de `impact/*.html` et l'ancienne `index.html` (plus servie).
+
 ## 2026-12-18 | Claude Code | claude/confident-hamilton-t99rbn (parcours de découverte)
 
 Demande du propriétaire : ne plus présenter un expert, laisser le visiteur découvrir ce dont il a besoin puis le
@@ -6,8 +22,8 @@ contacter. Décision D9, README « Mise en page › Parcours de découverte ». 
 `/contact?situation=<clé>` (`index.php` `page_contact`, `contact.php`), WhatsApp avec la situation ; « Expertises »
 → « Solutions » titrées par le besoin (adresses inchangées) ; en-tête et pied : « Me contacter ». Textes en/ar
 ajoutés. Aucun schéma, aucune donnée, aucune adresse supprimés. Tests : `tests/site/run.sh` OK (55 unitaires,
-114 e2e dont 8 nouveaux), aucun débordement 360–1024 px en fr/en/ar. Commit poussé ; **PR dehini31/dehini-com#117 ouverte
-(non fusionnée, pas de déploiement)** : le propriétaire fusionne. Le titre SEO et le JSON-LD (« Consultant… ») sont inchangés.
+114 e2e dont 8 nouveaux), aucun débordement 360–1024 px en fr/en/ar. Commit poussé ; **PR dehini31/dehini-com#117 fusionnée par le
+propriétaire (puis #119), en ligne depuis le 2026-12-18**. Le titre SEO et le JSON-LD (« Consultant… ») sont inchangés.
 
 ## 2026-12-18 | Claude Code | claude/confident-hamilton-t99rbn
 

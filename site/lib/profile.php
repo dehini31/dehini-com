@@ -64,7 +64,7 @@ function contact_email(): string
     foreach (profile()['links'] as $l) {
         if (preg_match('/^mailto:(.+)$/i', (string) ($l['href'] ?? ''), $m) && valid_email(trim($m[1]))) return trim($m[1]);
     }
-    return 'dehinimohammed@gmail.com';
+    return 'contact@dehini.com';
 }
 
 /** Profils publics (LinkedIn, GitHub…) : liens https de data.json, hors WhatsApp. */
