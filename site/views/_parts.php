@@ -68,6 +68,17 @@ function contact_band(): string
         . '</div><div class="band-art" aria-hidden="true">' . art_field('art-band', false) . '</div></div></section>';
 }
 
+/**
+ * Bandeau sombre de fin de page (« strip » du modèle) : sur-titre facultatif, titre et un bouton.
+ * Un lien externe (https://) s'ouvre dans un nouvel onglet.
+ */
+function strip(string $title, string $label, string $href, string $kicker = '', string $track = 'next_step'): string
+{
+    $ext = str_starts_with($href, 'https://');
+    return '<div class="strip"><div>' . ($kicker !== '' ? '<span class="num">' . e($kicker) . '</span>' : '') . '<h2>' . e($title) . '</h2></div>'
+        . '<a class="pill" href="' . e($href) . '"' . ($ext ? ' target="_blank" rel="noopener"' : '') . ' data-track="' . e($track) . '">' . e($label) . ' <span aria-hidden="true">' . ($ext ? '↗' : '→') . '</span></a></div>';
+}
+
 /** Liste de liens vers les expertises liées. */
 function service_links(array $keys): string
 {

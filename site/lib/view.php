@@ -55,11 +55,11 @@ function view(string $tpl, array $vars = []): string
 function nav_items(): array
 {
     return [
-        ['services', 'Solutions'],
-        ['realisations', 'Réalisations'],
+        ['', 'Accueil'],
+        ['realisations', 'Mes projets'],
         ['approche', 'Approche'],
-        ['a-propos', 'À propos'],
-        ['insights', 'Insights'],
+        ['services', 'Solutions'],
+        ['contact', 'Contact'],
     ];
 }
 

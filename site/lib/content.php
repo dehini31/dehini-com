@@ -31,16 +31,16 @@ function situations(): array
     $c = constats();
     return [
         'invisible' => ['icon' => 'eye-off', 'label' => 'On ne nous trouve pas en ligne', 'reveal' => $c[0][2],
-            'help' => [['ecosysteme-digital', 'Sites web et plateformes'], ['ecosysteme-digital', 'Réseaux sociaux'], ['strategie-branding', 'Brand Awareness']],
+            'help' => [['ecosysteme-digital', 'Sites web et plateformes'], ['ecosysteme-digital', 'Réseaux sociaux'], ['strategie-branding', 'Notoriété']],
             'need' => 'ecosysteme-digital', 'goal' => 'visibilite', 'case' => 'elbahi-ferti'],
         'ressemble' => ['icon' => 'compass', 'label' => 'Notre offre ressemble à celle des concurrents', 'reveal' => $c[1][2],
-            'help' => [['strategie-branding', 'Benchmark concurrentiel'], ['strategie-branding', 'Brand Positioning'], ['strategie-branding', 'Identité digitale']],
+            'help' => [['strategie-branding', 'Benchmark concurrentiel'], ['strategie-branding', 'Positionnement de marque'], ['strategie-branding', 'Identité digitale']],
             'need' => 'strategie-branding', 'goal' => 'positionnement', 'case' => 'build-prom'],
         'bouche-a-oreille' => ['icon' => 'handshake', 'label' => 'Nos clients viennent surtout du bouche-à-oreille', 'reveal' => $c[2][2],
             'help' => [['marketing-acquisition', 'Génération de prospects'], ['marketing-acquisition', 'Campagnes publicitaires'], ['ecosysteme-digital', 'Outils de suivi commercial']],
             'need' => 'marketing-acquisition', 'goal' => 'prospects', 'case' => 'rotinia'],
         'concurrents' => ['icon' => 'users', 'label' => 'Nos concurrents sont plus visibles que nous', 'reveal' => $c[3][2],
-            'help' => [['strategie-branding', 'Benchmark concurrentiel'], ['marketing-acquisition', 'Stratégie de contenu'], ['marketing-acquisition', 'Community Management']],
+            'help' => [['strategie-branding', 'Benchmark concurrentiel'], ['marketing-acquisition', 'Stratégie de contenu'], ['marketing-acquisition', 'Community management']],
             'need' => 'marketing-acquisition', 'goal' => 'visibilite', 'case' => 'two-b-textile'],
         'incompris' => ['icon' => 'puzzle', 'label' => 'Nos clients ne comprennent pas ce que nous valons', 'reveal' => $c[4][2],
             'help' => [['marketing-acquisition', 'Marketing éducatif'], ['strategie-branding', 'Stratégies B2B et B2C'], ['marketing-acquisition', 'Stratégie de contenu']],
@@ -54,7 +54,7 @@ function situations(): array
             'need' => 'ia-automatisation', 'goal' => 'automatiser', 'case' => 'dowaya-manager'],
         'lancement' => ['icon' => 'rocket', 'label' => 'Nous avons une marque ou une plateforme à lancer',
             'reveal' => 'Un lancement se prépare avant la mise en ligne : à qui il s\'adresse, ce qui le distingue, comment il sera trouvé et comment les demandes seront suivies.',
-            'help' => [['strategie-branding', 'Brand Positioning'], ['ecosysteme-digital', 'Sites web et plateformes'], ['ecosysteme-digital', 'Applications métiers']],
+            'help' => [['strategie-branding', 'Positionnement de marque'], ['ecosysteme-digital', 'Sites web et plateformes'], ['ecosysteme-digital', 'Applications métiers']],
             'need' => 'ecosysteme-digital', 'goal' => 'lancement', 'case' => 'maillage'],
         'pas-encore' => ['icon' => 'lightbulb', 'label' => 'Je ne sais pas encore par où commencer',
             'reveal' => 'C\'est normal : visibilité, offre, outils et suivi se mélangent souvent. Le diagnostic en ligne pose 16 questions sur huit dimensions et vous donne vos trois priorités, sans demander vos coordonnées.',
@@ -77,30 +77,70 @@ function situation_help(array $sit): array
 function approche(): array
 {
     return [
-        ['slug' => 'comprendre', 'verb' => 'Comprendre', 'title' => 'Analyse de l\'entreprise, du marché et des concurrents',
+        ['slug' => 'comprendre', 'short' => 'J\'examine les demandes reçues, les recherches des acheteurs et les offres concurrentes.',
+         'verb' => 'Comprendre', 'title' => 'Analyse de l\'entreprise, du marché et des concurrents',
          'text' => 'Tout commence par l\'écoute : votre offre, vos clients, vos équipes commerciales, votre marché et la façon dont vos concurrents se présentent.',
          'points' => ['Entretiens avec la direction et les équipes commerciales', 'Étude de marché et benchmark concurrentiel (messages, canaux, présence en ligne)', 'Audit de votre présence digitale actuelle', 'Identification des clients et des segments les plus rentables'],
          'deliverable' => 'Diagnostic stratégique et cartographie concurrentielle'],
-        ['slug' => 'positionner', 'verb' => 'Positionner', 'title' => 'Brand positioning et proposition de valeur',
+        ['slug' => 'positionner', 'short' => 'Je précise pour qui l\'offre est pertinente et ce qui peut faire pencher la décision.',
+         'verb' => 'Positionner', 'title' => 'Brand positioning et proposition de valeur',
          'text' => 'Nous définissons la place que vous voulez occuper : pour qui, contre quoi, avec quelle promesse et quelles preuves.',
          'points' => ['Cibles prioritaires, B2B et/ou B2C', 'Proposition de valeur et éléments de différenciation', 'Architecture des messages et ton de la marque', 'Preuves à mettre en avant : savoir-faire, références, garanties'],
          'deliverable' => 'Plateforme de marque et proposition de valeur'],
-        ['slug' => 'sensibiliser', 'verb' => 'Sensibiliser', 'title' => 'Brand awareness et éducation du client',
+        ['slug' => 'sensibiliser', 'short' => 'Je transforme les questions fréquentes en explications, démonstrations ou comparatifs.',
+         'verb' => 'Sensibiliser', 'title' => 'Brand awareness et éducation du client',
          'text' => 'Avant de vendre, il faut faire comprendre. Le marketing éducatif rend votre valeur lisible pour ceux qui ne la connaissent pas encore.',
          'points' => ['Ligne éditoriale et sujets qui répondent aux questions des clients', 'Contenus pédagogiques : guides, démonstrations, cas d\'usage', 'Présence là où vos décideurs s\'informent', 'Plan de notoriété progressif'],
          'deliverable' => 'Plan de notoriété et ligne éditoriale'],
-        ['slug' => 'construire', 'verb' => 'Construire', 'title' => 'Création de l\'écosystème digital',
+        ['slug' => 'construire', 'short' => 'Je relie les pages, formulaires et outils nécessaires pour traiter une demande.',
+         'verb' => 'Construire', 'title' => 'Création de l\'écosystème digital',
          'text' => 'Nous mettons en place les outils qui portent votre stratégie, reliés entre eux et pensés pour générer des demandes.',
          'points' => ['Site web ou plateforme, pages de services', 'Messagerie professionnelle et réseaux sociaux', 'Mesure d\'audience et suivi des conversions', 'Outils de suivi commercial (demandes, relances, tableau de bord)'],
          'deliverable' => 'Écosystème digital opérationnel'],
-        ['slug' => 'developper', 'verb' => 'Développer', 'title' => 'Marketing, communication et acquisition B2B/B2C',
+        ['slug' => 'developper', 'short' => 'Je choisis les canaux où les prospects cherchent déjà des réponses et je lance les campagnes.',
+         'verb' => 'Développer', 'title' => 'Marketing, communication et acquisition B2B/B2C',
          'text' => 'Une fois les bases posées, nous allons chercher les clients : contenus, campagnes et prospection, avec un objectif mesurable.',
          'points' => ['Campagnes publicitaires (Meta, TikTok, Google)', 'Stratégie de contenu et community management', 'Génération et qualification de prospects', 'Coordination avec vos équipes commerciales'],
          'deliverable' => 'Plan d\'acquisition et campagnes'],
-        ['slug' => 'optimiser', 'verb' => 'Optimiser', 'title' => 'Analyse des performances et amélioration continue',
+        ['slug' => 'optimiser', 'short' => 'Je compare les demandes qualifiées et les ventes obtenues par canal pour ajuster les actions.',
+         'verb' => 'Optimiser', 'title' => 'Analyse des performances et amélioration continue',
          'text' => 'Ce qui se mesure s\'améliore. Nous suivons les bons indicateurs et ajustons ce qui ne fonctionne pas.',
          'points' => ['Indicateurs utiles : demandes, coût par contact, conversions', 'Rapports réguliers et lisibles', 'Tests et ajustements des messages, des pages et des campagnes', 'Automatisation des tâches répétitives'],
          'deliverable' => 'Tableau de bord et feuille de route d\'amélioration'],
+    ];
+}
+
+/** Parcours affiché sur l'accueil (« Mon parcours ») : [année, poste, entreprise, ce que j'y ai fait]. */
+function parcours(): array
+{
+    return [
+        [2026, 'Responsable marketing', 'SPA Yinvesti', 'Je travaille sur la stratégie de contenu, les campagnes d\'acquisition et les événements autour du financement participatif en Algérie.'],
+        [2024, 'Responsable des ventes en ligne', 'Rotinia', 'J\'ai géré la boutique Shopify, les campagnes Meta et TikTok et le suivi des commandes jusqu\'à la livraison.'],
+        [2023, 'Responsable de marque', 'Build Prom', 'Dans la promotion immobilière, j\'ai travaillé sur l\'identité visuelle et les campagnes de notoriété, en coordination avec les équipes créatives.'],
+        [2022, 'Cofondateur et gérant', 'SARL Dowaya', 'J\'ai cofondé une entreprise de santé numérique autour d\'une plateforme qui relie patients, médecins et pharmacies pour faciliter la recherche de médicaments disponibles.'],
+        [2019, 'Chargé de communication', 'TWO-B Textile', 'J\'ai travaillé sur la présentation d\'un fabricant de linge de bain auprès de ses clients professionnels.'],
+        [2017, 'Graphiste', 'Futur Print · NewCom', 'J\'ai commencé ma carrière en concevant des supports de communication visuelle pour l\'impression.'],
+    ];
+}
+
+/**
+ * Cartes de la page « Mes projets », dans l'ordre affiché : étude de cas => [nom affiché, rubrique, texte,
+ * lien supplémentaire [adresse, libellé] ou null]. Le filtre (en entreprise, pour un client, projets
+ * personnels) suit le type de l'étude de cas.
+ */
+function projets(): array
+{
+    return [
+        'elbahi-ferti' => ['ELBAHI FERTI', 'Santé · Site bilingue', 'J\'ai conçu les parcours des patients, des médecins et du laboratoire. Les demandes de rendez-vous passent par un formulaire ou WhatsApp.', ['https://el-bahi.com/', 'Visiter el-bahi.com']],
+        'yinvesti' => ['Yinvesti', 'Financement participatif', 'J\'ai adapté les contenus et les campagnes aux questions distinctes des investisseurs et des entrepreneurs à la recherche de financement.', null],
+        'maillage' => ['Maillage', 'Distribution', 'J\'ai réuni points de vente, catalogue et disponibilité des produits pour que les acheteurs puissent trouver un article près de chez eux.', null],
+        'studioma' => ['Studioma', 'Plateforme collaborative', 'J\'ai conçu un espace où les équipes de contenu organisent la production et recueillent les validations des clients.', null],
+        'build-prom' => ['Build Prom', 'Immobilier', 'J\'ai travaillé sur l\'identité visuelle et coordonné les équipes créatives autour des campagnes de notoriété.', null],
+        'two-b-textile' => ['TWO-B Textile', 'Industrie · B2B', 'J\'ai travaillé sur la communication d\'un fabricant de linge de bain auprès des acheteurs professionnels.', null],
+        'rotinia' => ['Rotinia', 'Commerce en ligne', 'J\'ai piloté la boutique Shopify, les campagnes publicitaires et le suivi des commandes avec paiement à la livraison.', null],
+        'swanbida' => ['Swanbida', 'Commerce mobile', 'J\'ai conçu une boutique bilingue adaptée aux visiteurs qui découvrent le produit sur les réseaux sociaux depuis leur téléphone.', null],
+        'defi-impact' => ['Défi Impact', 'Application interactive', 'J\'ai imaginé un parcours de mille expériences à explorer seul ou à plusieurs, pour découvrir ce qui nous a marqués.', ['/impact/', 'Ouvrir le projet']],
+        'dowaya-manager' => ['Dowaya Manager', 'Logiciel de gestion', 'J\'ai transformé les besoins rencontrés dans la vente en ligne en outils de suivi des commandes et de l\'activité commerciale.', null],
     ];
 }
 
@@ -110,7 +150,9 @@ function services(): array
     return [
         'strategie-branding' => [
             'n' => '01', 'icon' => 'compass', 'name' => 'Stratégie & Branding',
-            'need' => 'Savoir quoi dire, et à qui',
+            'need' => 'Clarifier ce qui vous distingue',
+            'pitch' => 'Quand les clients comparent uniquement les prix, je cherche avec vous ce qui mérite d\'être mieux expliqué.',
+            'example' => 'build-prom',
             'h1' => 'Stratégie marketing et *branding* pour entreprises',
             'seo_title' => 'Stratégie marketing et branding pour entreprises en Algérie',
             'desc' => 'Études de marché, benchmark concurrentiel, brand positioning et brand awareness : clarifier votre place sur le marché avant d\'investir dans la visibilité.',
@@ -119,8 +161,8 @@ function services(): array
             'items' => [
                 ['Études de marché', 'Comprendre la demande, les attentes et les comportements d\'achat de vos clients.'],
                 ['Benchmark concurrentiel', 'Analyser comment vos concurrents se présentent, où ils sont visibles et ce qu\'ils laissent de côté.'],
-                ['Brand Positioning', 'Définir la place que vous voulez occuper et la promesse qui la porte.'],
-                ['Brand Awareness', 'Planifier la façon de vous faire connaître, étape par étape, auprès des bonnes cibles.'],
+                ['Positionnement de marque', 'Définir la place que vous voulez occuper et la promesse qui la porte.'],
+                ['Notoriété', 'Planifier la façon de vous faire connaître, étape par étape, auprès des bonnes cibles.'],
                 ['Identité digitale', 'Traduire votre marque en ligne : ton, visuels, cohérence entre les canaux.'],
                 ['Stratégies B2B et B2C', 'Adapter les messages et les parcours à chaque type de client et de décideur.'],
             ],
@@ -131,6 +173,8 @@ function services(): array
         'ecosysteme-digital' => [
             'n' => '02', 'icon' => 'network', 'name' => 'Écosystème digital',
             'need' => 'Être trouvé et recevoir des demandes',
+            'pitch' => 'Je construis le parcours entre la découverte de votre offre et la première réponse de votre équipe.',
+            'example' => 'elbahi-ferti',
             'h1' => 'Sites, plateformes et *outils digitaux* professionnels',
             'seo_title' => 'Création de sites web, plateformes et outils digitaux professionnels',
             'desc' => 'Sites web, plateformes, applications métiers, messagerie professionnelle, réseaux sociaux et outils de suivi commercial : un écosystème digital relié à vos objectifs.',
@@ -151,6 +195,8 @@ function services(): array
         'marketing-acquisition' => [
             'n' => '03', 'icon' => 'megaphone', 'name' => 'Marketing & Acquisition',
             'need' => 'Attirer de nouveaux clients',
+            'pitch' => 'Je relie les contenus et les campagnes aux demandes reçues pour identifier les canaux qui amènent des prospects qualifiés.',
+            'example' => 'rotinia',
             'h1' => 'Marketing digital et *acquisition* de clients B2B et B2C',
             'seo_title' => 'Marketing digital et acquisition de clients B2B et B2C',
             'desc' => 'Marketing éducatif, stratégie de contenu, community management, campagnes publicitaires et génération de prospects, pilotés par des indicateurs utiles.',
@@ -159,7 +205,7 @@ function services(): array
             'items' => [
                 ['Marketing éducatif', 'Faire comprendre votre offre avant de la vendre : guides, démonstrations, réponses aux objections.'],
                 ['Stratégie de contenu', 'Sujets, formats et calendrier alignés sur les questions de vos clients.'],
-                ['Community Management', 'Une présence régulière, professionnelle et cohérente sur les réseaux utiles.'],
+                ['Community management', 'Une présence régulière, professionnelle et cohérente sur les réseaux utiles.'],
                 ['Campagnes publicitaires', 'Meta Ads, TikTok Ads et Google Ads, ciblées et suivies jusqu\'à la demande.'],
                 ['Génération de prospects', 'Pages dédiées, formulaires qualifiants et suivi des contacts B2B et B2C.'],
                 ['Analyse des performances', 'Coût par contact, taux de conversion, canaux qui rapportent : décider sur des faits.'],
@@ -170,7 +216,9 @@ function services(): array
         ],
         'ia-automatisation' => [
             'n' => '04', 'icon' => 'bot', 'name' => 'IA & Automatisation',
-            'need' => 'Gagner du temps au quotidien',
+            'need' => 'Réduire les tâches répétitives',
+            'pitch' => 'Je repère les ressaisies et les relances manuelles, puis je relie les outils utilisés par vos équipes.',
+            'example' => 'dowaya-manager',
             'h1' => 'Intelligence artificielle et *automatisation* pour les entreprises',
             'seo_title' => 'Intelligence artificielle et automatisation des entreprises',
             'desc' => 'Automatisation des processus, assistants intelligents, tableaux de bord et solutions métiers sur mesure : gagner du temps et décider plus vite.',

@@ -17,16 +17,25 @@
   };
 
   /* ---------- anciennes adresses de la page unique (ancres) */
-  const OLD = { "#parcours": "/a-propos", "#competences": "/a-propos", "#projets": "/realisations", "#lancer": "/realisations#lancer", "#contact": "/contact" };
-  if (location.pathname === "/" && OLD[location.hash]) { location.replace(OLD[location.hash]); return; }
+  // (#parcours existe de nouveau sur l'accueil.) Les situations de l'ancien accueil (/#s-<clé>) mènent au
+  // contact pré-rempli, le choix de situation (#situations) à la page « Prochaine étape ».
+  const OLD = { "#competences": "/a-propos", "#projets": "/realisations", "#lancer": "/realisations#lancer", "#contact": "/contact", "#situations": "/prochaine-etape" };
+  const home = location.pathname.match(/^\/(?:(en|ar)\/?)?$/);
+  if (home) {
+    const pre = home[1] ? "/" + home[1] + "/" : "/", sit = location.hash.match(/^#s-([a-z0-9-]{1,40})$/);
+    if (sit) { location.replace(pre + "contact?situation=" + sit[1]); return; }
+    if (OLD[location.hash]) { location.replace((pre + OLD[location.hash].slice(1)).replace(/^\/(en|ar)\/a-propos$/, "/a-propos")); return; }
+  }
 
   /* ---------- menu mobile */
   const menuBtn = d.querySelector(".menu-btn");
-  const setMenu = open => { menuBtn?.setAttribute("aria-expanded", String(open)); root.classList.toggle("nav-open", open); if (menuBtn) menuBtn.querySelector(".menu-label").textContent = open ? "Fermer" : "Menu"; };
+  // Les libellés « Menu » / « Fermer » sont tous deux dans la page (traduits) : le CSS affiche le bon selon aria-expanded.
+  const setMenu = open => { menuBtn?.setAttribute("aria-expanded", String(open)); root.classList.toggle("nav-open", open); };
   menuBtn?.addEventListener("click", () => setMenu(menuBtn.getAttribute("aria-expanded") !== "true"));
   d.getElementById("main-nav")?.addEventListener("click", e => { if (e.target.closest("a")) setMenu(false); });
   d.addEventListener("keydown", e => { if (e.key === "Escape" && root.classList.contains("nav-open")) { setMenu(false); menuBtn.focus(); } });
-  matchMedia("(min-width:1080px)").addEventListener("change", e => { if (e.matches) setMenu(false); });
+  d.addEventListener("click", e => { if (root.classList.contains("nav-open") && !e.target.closest(".site-head")) setMenu(false); });
+  matchMedia("(min-width:961px)").addEventListener("change", e => { if (e.matches) setMenu(false); });
 
   /* ---------- en-tête : filet au défilement */
   const head = d.querySelector(".site-head");

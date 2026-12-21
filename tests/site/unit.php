@@ -89,10 +89,18 @@ ok(strpos($h, '<a href="https://exemple.com" rel="noopener" target="_blank">ok</
 ok(strpos($h, '<h2') !== false && strpos($h, '<ul>') !== false && strpos($h, '<strong>gras</strong>') !== false, 'intertitres, listes et gras');
 
 echo "\nContenus : règles éditoriales\n";
-$txt = json_encode([cases(), services(), secteurs(), approche(), constats(), situations()], JSON_UNESCAPED_UNICODE);
+$txt = json_encode([cases(), services(), secteurs(), approche(), constats(), situations(), projets(), parcours()], JSON_UNESCAPED_UNICODE);
 ok(!preg_match('/témoignage|« [^»]{0,80} » —/u', $txt), 'aucun témoignage inventé');
 $sitBad = array_filter(situations(), fn($s) => !isset(lead_needs()[$s['need']]) || ($s['goal'] !== '' && !isset(lead_goals()[$s['goal']])) || ($s['case'] !== '' && !isset(cases()[$s['case']])) || count(situation_help($s)) !== count($s['help']));
 ok(!$sitBad, 'situations : besoin, objectif, étude de cas et pistes d\'aide existent tous', array_keys($sitBad));
+$projBad = array_diff_key(projets(), cases()) + array_diff_key(cases(), projets());
+ok(!$projBad, 'mes projets : un texte par étude de cas, et aucun projet sans étude de cas', array_keys($projBad));
+$exBad = array_filter(services(), fn($s) => !isset(projets()[$s['example'] ?? '']) || ($s['need'] ?? '') === '' || ($s['pitch'] ?? '') === '');
+ok(!$exBad, 'solutions : besoin, présentation et projet d\'exemple existant pour chaque domaine', array_keys($exBad));
+$years = array_column(parcours(), 0);
+$desc = $years;
+rsort($desc);
+ok(count($years) === 6 && $years === array_values(array_unique($years)) && $years === $desc, 'parcours : six étapes, de la plus récente à la plus ancienne', $years);
 $noResults = array_filter(cases(), fn($c) => !$c['results'] && $c['results_note'] === '');
 ok(!$noResults, 'chaque étude de cas a des résultats vérifiables ou une note qui explique leur absence', array_keys($noResults));
 ok(count(array_unique(array_column(cases(), 'type'))) === 3, 'trois natures de travaux distinguées (expérience, projet propre, prestation)');

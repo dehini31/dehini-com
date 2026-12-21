@@ -12,6 +12,18 @@
   const I_ALERT = SVG('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>');
 
   d.querySelectorAll("[data-live],[data-read]").forEach(b => { b.hidden = false; });
+
+  /* ---------- filtre des projets (en entreprise, pour un client, projets personnels) */
+  const filters = d.querySelector("[data-filters]");
+  if (filters) {
+    filters.hidden = false;
+    filters.addEventListener("click", e => {
+      const b = e.target.closest("[data-filter]");
+      if (!b) return;
+      filters.querySelectorAll("[data-filter]").forEach(t => t.setAttribute("aria-pressed", String(t === b)));
+      d.querySelectorAll(".project[data-kind]").forEach(p => { p.hidden = b.dataset.filter !== "" && p.dataset.kind !== b.dataset.filter; });
+    });
+  }
   d.querySelectorAll("dialog [data-close]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
   d.querySelectorAll("dialog").forEach(dlg => dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); }));
 

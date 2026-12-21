@@ -1,56 +1,55 @@
-<?php $steps = approche(); ?>
-<section class="page-hero">
-  <div class="wrap">
-    <?= breadcrumbs_html([['Approche', 'approche']]) ?>
+<?php
+/**
+ * Approche (modèle « Dehini — 6 pages ») : la démonstration « Qui voit-on en premier ? » (approche.js ; sans
+ * JavaScript, le scénario « sur le terrain » reste lisible), puis la méthode en six étapes (approche()).
+ */
+$steps = approche();
+?>
+<div class="wrap">
+  <section class="m-head" aria-labelledby="approche-h">
     <p class="eyebrow">Mon approche</p>
-    <h1 class="page-title">De la valeur <em>cachée</em> à la valeur <em>choisie</em>, en six étapes.</h1>
-    <p class="page-lead">Le digital n'est pas un point de départ : c'est un amplificateur. Il rend visible ce qui est clair, et il amplifie aussi la confusion. Ma méthode commence donc par comprendre et positionner, avant de construire et d'acquérir — puis elle mesure, pour améliorer.</p>
-    <ol class="step-index" aria-label="Les six étapes">
-      <?php foreach ($steps as $i => $s): ?><li><a href="#<?= e($s['slug']) ?>"><span><?= sprintf('%02d', $i + 1) ?></span><?= e($s['verb']) ?></a></li><?php endforeach ?>
-    </ol>
-  </div>
-</section>
-
-<section class="sec approche-detail" aria-label="Détail de la méthode">
-  <div class="wrap">
-    <div class="method" data-step="all">
-      <div class="method-art"><div class="sticky"><?= art_method() ?><p class="method-cap" aria-hidden="true"><span class="mc-n">01</span> <span class="mc-t"><?= e($steps[0]['verb']) ?></span></p></div></div>
-      <ol class="method-steps is-detail">
-        <?php foreach ($steps as $i => $s): ?>
-          <li class="mstep" data-n="<?= $i + 1 ?>" id="<?= e($s['slug']) ?>">
-            <p class="mstep-n" aria-hidden="true"><?= sprintf('%02d', $i + 1) ?></p>
-            <h2><span class="mstep-verb"><?= e($s['verb']) ?></span><span class="mstep-title"><?= e($s['title']) ?></span></h2>
-            <p><?= e($s['text']) ?></p>
-            <ul class="check-list"><?php foreach ($s['points'] as $pt): ?><li><?= icon('check') ?><span><?= e($pt) ?></span></li><?php endforeach ?></ul>
-            <p class="mstep-deliv"><?= icon('file-text') ?><span>Livrable : <?= e($s['deliverable']) ?></span></p>
-          </li>
+    <h1 id="approche-h">Le digital ne gomme pas les différences de taille. Il <em>redistribue</em> la visibilité.</h1>
+    <p class="intro">Un atelier peut fabriquer une pièce sur mesure que ses concurrents ne proposent pas. Encore faut-il qu'un acheteur puisse trouver l'atelier, voir la pièce et demander un devis.</p>
+    <div class="demo" data-demo>
+      <div>
+        <h2 class="h3">Qui voit-on en premier ?</h2>
+        <div class="choices" role="group" aria-label="Terrain de comparaison">
+          <button type="button" class="m-btn" data-mode="physical" aria-pressed="true">Sur le terrain</button>
+          <button type="button" class="m-btn" data-mode="digital" aria-pressed="false">En ligne</button>
+        </div>
+        <p class="demo-explain" aria-live="polite" data-explain>Dans cet exemple, le groupe dispose d'un réseau commercial étendu. L'atelier, lui, se fait surtout connaître par recommandation.</p>
+        <ul class="demo-texts" hidden>
+          <li data-text="physical">Dans cet exemple, le groupe dispose d'un réseau commercial étendu. L'atelier, lui, se fait surtout connaître par recommandation.</li>
+          <li data-text="0">Sans présence en ligne, l'atelier reste difficile à découvrir pour un acheteur qui ne connaît pas son nom.</li>
+          <li data-text="1">Une fiche avec ses coordonnées permet de le joindre, mais ses spécialités restent difficiles à identifier.</li>
+          <li data-text="2">Un catalogue détaillé peut faire apparaître l'atelier dans la recherche d'une pièce précise.</li>
+          <li data-text="3">Des cas clients et des fiches techniques détaillées peuvent placer l'atelier en tête des choix pour cette pièce. Sa capacité de production reste identique.</li>
+          <li data-level="0">absente</li><li data-level="1">minimale</li><li data-level="2">structurée</li><li data-level="3">avancée</li>
+        </ul>
+      </div>
+      <div>
+        <?php foreach ([['Groupe industriel', 91], ['PME régionale', 57], ['Atelier spécialisé', 21]] as $i => [$name, $w]): ?>
+          <p class="bar-name"><?= e($name) ?></p>
+          <div class="bar<?= $i === 2 ? ' is-me' : '' ?>" aria-hidden="true"><i style="width:<?= $w ?>%"></i></div>
         <?php endforeach ?>
-      </ol>
+        <div class="demo-range">
+          <label for="effort">Présence en ligne de l'atelier · <b class="demo-level" data-level-out>structurée</b></label>
+          <input type="range" min="0" max="3" step="1" id="effort" value="2" aria-valuetext="structurée">
+        </div>
+        <small>Déplacez le curseur pour explorer le scénario en ligne. Les barres illustrent la visibilité, sans données mesurées.</small>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section class="sec sec-paper2 principles" aria-labelledby="principles-t">
-  <div class="wrap">
-    <?= section_head('Mes principes', 'Ce que vous pouvez *attendre* de cet accompagnement.', '', 'h2', 'principles-t') ?>
-    <div class="principle-grid">
-      <div class="principle reveal"><?= icon('target') ?><h3>Des objectifs commerciaux, pas des livrables pour eux-mêmes</h3><p>Chaque action est reliée à un objectif : être trouvé, être compris, être contacté, être choisi.</p></div>
-      <div class="principle reveal"><?= icon('scale') ?><h3>Le bon ordre et la bonne taille</h3><p>Je recommande ce qui est utile à votre stade et à vos moyens. Une PME n'a pas besoin de la même chose qu'un grand groupe.</p></div>
-      <div class="principle reveal"><?= icon('eye') ?><h3>De la transparence</h3><p>Des indicateurs simples, partagés, et des résultats présentés tels qu'ils sont : aucun chiffre embelli.</p></div>
-      <div class="principle reveal"><?= icon('wrench') ?><h3>Du conseil qui se met en œuvre</h3><p>J'ai construit des marques, des boutiques et des plateformes : je conseille ce que je sais réaliser, et je peux le réaliser.</p></div>
+  <section class="m-sec" aria-labelledby="methode-t">
+    <h2 id="methode-t">Ma méthode en <em>six étapes.</em></h2>
+    <div class="m-grid m-method">
+      <?php foreach ($steps as $i => $s): ?>
+        <article id="<?= e($s['slug']) ?>"><span class="num"><?= sprintf('%02d', $i + 1) ?></span><h3><?= e($s['verb']) ?></h3><p><?= e($s['short']) ?></p></article>
+      <?php endforeach ?>
     </div>
-  </div>
-</section>
+    <a class="under" href="<?= e(url('services')) ?>">Découvrir les domaines d'intervention <span aria-hidden="true">→</span></a>
+  </section>
 
-<section class="sec formats" aria-labelledby="formats-t">
-  <div class="wrap">
-    <?= section_head('Formats d\'accompagnement', 'Trois façons de *travailler ensemble*.', 'Le périmètre et le budget sont définis après un premier échange : chaque proposition est personnalisée.', 'h2', 'formats-t') ?>
-    <div class="format-grid">
-      <article class="format reveal"><p class="format-k">Pour commencer</p><h3>Diagnostic stratégique</h3><p>Un état des lieux de votre positionnement et de votre présence digitale, avec les priorités à traiter et une feuille de route.</p><?= btn(url('diagnostic'), 'Faire le diagnostic en ligne', 'link-arrow') ?></article>
-      <article class="format reveal"><p class="format-k">Pour construire</p><h3>Mission de conseil et de mise en œuvre</h3><p>Positionnement, écosystème digital, campagnes ou automatisation : une mission au périmètre défini, avec des livrables clairs.</p><?= btn(url('contact'), 'Présenter votre projet', 'link-arrow') ?></article>
-      <article class="format reveal"><p class="format-k">Pour durer</p><h3>Accompagnement dans la durée</h3><p>Un regard externe régulier sur votre marketing : pilotage des actions, analyse des résultats et ajustements.</p><?= btn(url('contact') . '?besoin=marketing-acquisition', 'En parler', 'link-arrow') ?></article>
-    </div>
-  </div>
-</section>
-
-<?= diag_band() ?>
+  <?= strip('Vous avez un projet en tête ?', 'Choisir la suite', url('prochaine-etape'), 'Prochaine étape') ?>
+</div>

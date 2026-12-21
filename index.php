@@ -100,6 +100,9 @@ function route(array $seg, string $method): void
         case 'contact':
             if ($b === null) { page_contact($method); return; }
             break;
+        case 'prochaine-etape':
+            if ($b === null) { page_next(); return; }
+            break;
         case 'merci':
             if ($b === null) { page_thanks(); return; }
             break;
@@ -125,13 +128,11 @@ function route(array $seg, string $method): void
 
 function page_home(): void
 {
-    $posts = posts_safe(3);
     page([
-        'title' => 'Mohammed Dehini — Consultant en stratégie marketing et développement digital',
-        'desc' => 'Consultant en stratégie marketing, développement digital et solutions innovantes en Algérie : positionnement, présence digitale et acquisition de clients pour les entreprises.',
-        'route' => '', 'body_class' => 'home', 'track' => 'home',
-        'content' => view('home', ['posts' => $posts]),
-        'scripts' => ['home.js'],
+        'title' => 'Mohammed Dehini — Marketing, projets et approche',
+        'desc' => 'Graphiste à mes débuts, marketeur par expérience, entrepreneur par conviction : depuis 2017, identité de marques, campagnes et plateformes digitales, depuis Oran.',
+        'route' => '', 'body_class' => 'home', 'track' => 'home', 'no_foot_cta' => true,
+        'content' => view('home'),
     ]);
 }
 
@@ -142,7 +143,8 @@ function page_static(string $tpl): void
         'approche' => ['Mon approche en six étapes — de l\'analyse à l\'optimisation', 'Comprendre, positionner, sensibiliser, construire, développer, optimiser : une méthode de conseil en stratégie marketing et transformation digitale pour les entreprises.', 'approche', [['Approche', 'approche']]],
         'privacy' => ['Politique de confidentialité — dehini.com', 'Données collectées par les formulaires et le diagnostic de dehini.com, finalités, durées de conservation, mesure d\'audience et vos droits.', 'confidentialite', [['Confidentialité', 'confidentialite']]],
     ][$tpl];
-    page(['title' => $meta[0], 'desc' => $meta[1], 'route' => $meta[2], 'crumbs' => $meta[3], 'content' => view($tpl), 'scripts' => $tpl === 'approche' ? ['home.js'] : []]);
+    $mock = $tpl === 'approche';   // la page Approche a sa propre « prochaine étape » et sa démonstration
+    page(['title' => $meta[0], 'desc' => $meta[1], 'route' => $meta[2], 'crumbs' => $meta[3], 'content' => view($tpl), 'scripts' => $mock ? ['approche.js'] : [], 'no_foot_cta' => $mock]);
 }
 
 function page_services(): void
@@ -150,9 +152,9 @@ function page_services(): void
     $nodes = [];
     foreach (services() as $slug => $s) $nodes[] = service_jsonld($slug, $s);
     page([
-        'title' => 'Expertises — stratégie, écosystème digital, acquisition, IA',
-        'desc' => 'Quatre expertises complémentaires pour les entreprises : stratégie & branding, écosystème digital, marketing & acquisition, IA & automatisation.',
-        'route' => 'services', 'crumbs' => [['Expertises', 'services']], 'jsonld' => $nodes,
+        'title' => 'Solutions — stratégie, écosystème digital, acquisition, IA',
+        'desc' => 'Quatre domaines d\'intervention selon votre objectif : clarifier ce qui vous distingue, être trouvé, attirer de nouveaux clients, réduire les tâches répétitives.',
+        'route' => 'services', 'crumbs' => [['Solutions', 'services']], 'jsonld' => $nodes, 'no_foot_cta' => true,
         'content' => view('services'),
     ]);
 }
@@ -173,7 +175,7 @@ function page_service(string $slug): void
     page([
         'title' => $s['seo_title'] . ' | Mohammed Dehini',
         'desc' => $s['desc'], 'route' => 'services/' . $slug, 'track' => 'service:' . $slug,
-        'crumbs' => [['Expertises', 'services'], [$s['name'], 'services/' . $slug]],
+        'crumbs' => [['Solutions', 'services'], [$s['name'], 'services/' . $slug]],
         'jsonld' => [service_jsonld($slug, $s)],
         'content' => view('service', ['slug' => $slug, 's' => $s]),
     ]);
@@ -204,9 +206,9 @@ function page_realisations(): void
 {
     $p = profile();
     page([
-        'title' => 'Réalisations et études de cas — marques, plateformes, missions',
+        'title' => 'Mes projets et études de cas — marques, plateformes, missions',
         'desc' => 'Études de cas : YINVESTI, Rotinia, Swanbida, BUILD PROM, TWO-B Textile, Dowaya Manager et plateformes en ligne (Studioma, Maillage, Défi Impact, ELBAHI FERTI).',
-        'route' => 'realisations', 'crumbs' => [['Réalisations', 'realisations']],
+        'route' => 'realisations', 'crumbs' => [['Mes projets', 'realisations']], 'no_foot_cta' => true,
         'content' => view('realisations', ['projects' => $p['projects'], 'lancer' => $p['lancer']]),
         'scripts' => ['realisations.js'],
         'csp' => ['script' => ['https://cdn.jsdelivr.net'], 'connect' => ['https://cdn.jsdelivr.net'], 'worker' => ['https://cdn.jsdelivr.net'], 'font' => ['data:', 'blob:', 'https://cdn.jsdelivr.net']],
@@ -220,7 +222,7 @@ function page_case(string $slug): void
     page([
         'title' => $c['name'] . ' — ' . $c['title'],
         'desc' => $c['summary'], 'route' => 'realisations/' . $slug, 'track' => 'case:' . $slug,
-        'crumbs' => [['Réalisations', 'realisations'], [$c['name'], 'realisations/' . $slug]],
+        'crumbs' => [['Mes projets', 'realisations'], [$c['name'], 'realisations/' . $slug]],
         'og_image' => $c['image'] && empty($c['image']['portrait']) ? asset('img/' . $c['image']['base'] . '-1200.webp') : '',
         'jsonld' => [[
             '@type' => 'CreativeWork', '@id' => abs_url('/realisations/' . $slug . '#case'), 'name' => $c['name'] . ' — ' . $c['title'],
@@ -351,9 +353,20 @@ function page_contact(string $method): void
         'title' => 'Demande de collaboration — parlons de votre projet',
         'desc' => 'Présentez votre entreprise, vos besoins et vos objectifs : je vous réponds avec une première analyse et une proposition personnalisée. WhatsApp et rendez-vous disponibles.',
         'route' => 'contact', 'crumbs' => [['Contact', 'contact']], 'track' => 'contact', 'noindex' => $method === 'POST',
-        'page_type' => 'ContactPage',
+        'page_type' => 'ContactPage', 'no_foot_cta' => true,
         'content' => view('contact', $vars),
         'scripts' => ['forms.js'],
+    ]);
+}
+
+/** Prochaine étape : projet défini (contact) ou priorités à définir (diagnostic). */
+function page_next(): void
+{
+    page([
+        'title' => 'Prochaine étape — décrire votre projet ou faire le diagnostic',
+        'desc' => 'Vous savez ce dont vous avez besoin, ou pas encore : décrivez votre projet, faites le diagnostic gratuit ou écrivez sur WhatsApp. Réponse sous deux jours ouvrés.',
+        'route' => 'prochaine-etape', 'crumbs' => [['Prochaine étape', 'prochaine-etape']], 'track' => 'next_step', 'no_foot_cta' => true,
+        'content' => view('next'),
     ]);
 }
 

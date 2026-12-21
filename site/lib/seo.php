@@ -21,6 +21,7 @@ function sitemap_routes(): array
     foreach ($posts as $p) $r[] = ['insights/' . $p['slug'], (int) $p['updated'], 'yearly'];
     $r[] = ['diagnostic', $code, 'monthly'];
     $r[] = ['contact', $code, 'yearly'];
+    $r[] = ['prochaine-etape', $code, 'yearly'];
     $r[] = ['confidentialite', (int) @filemtime(DH_SITE . '/views/privacy.php'), 'yearly'];
     return $r;
 }

@@ -9,7 +9,7 @@ $i = $c['image'];
 <article class="case" style="--cc:<?= e($c['color']) ?>">
   <header class="page-hero case-hero">
     <div class="wrap">
-      <?= breadcrumbs_html([['Réalisations', 'realisations'], [$c['name'], 'realisations/' . $slug]]) ?>
+      <?= breadcrumbs_html([['Mes projets', 'realisations'], [$c['name'], 'realisations/' . $slug]]) ?>
       <p class="cc-meta"><span class="tag tag-<?= e($c['type']) ?>"><?= e($type) ?></span><span><?= e($c['sector']) ?></span></p>
       <h1 class="page-title"><span class="case-name"><?= e($c['name']) ?></span> <?= e($c['title']) ?></h1>
       <p class="page-lead"><?= e($c['summary']) ?></p>

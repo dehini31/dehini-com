@@ -1,11 +1,13 @@
 <?php
 /** @var array $projects @var array $lancer */
+// « Mes projets » (modèle « Dehini — 6 pages ») : une carte par étude de cas (projets() dans content.php), un
+// filtre par type (avec JavaScript), l'aperçu en direct des plateformes et le lecteur PDF, puis les projets de
+// l'admin (data.json) et le bloc « lancer ».
 $cases = cases();
 $types = case_types();
-$byType = [];
-$inShowcase = array_column(platforms(), 'case');
-foreach ($cases as $slug => $c) $byType[$c['type']][$slug] = $c;
-// Projets de l'admin (data.json) : un PDF peut être feuilleté dans la vitrine ou dans la grille.
+$plat = [];
+foreach (platforms() as $pl) $plat[$pl['case']] = $pl;
+// Projets de l'admin (data.json) : un PDF peut être feuilleté depuis une carte ou depuis la liste.
 $docs = [];
 foreach ($projects as $i => $pr) {
     $pdf = local_pdf($pr['pdf'] ?? '');
@@ -17,67 +19,42 @@ $pdfFor = function (string $re) use ($docs): ?array {
     return null;
 };
 $bold = fn(string $s): string => preg_replace('/\*\*(.+?)\*\*/u', '<strong>$1</strong>', e($s)) ?? e($s);
+$filters = ['' => 'Tous les projets', 'experience' => 'En entreprise', 'client' => 'Pour un client', 'product' => 'Projets personnels'];
 ?>
-<section class="page-hero">
-  <div class="wrap">
-    <?= breadcrumbs_html([['Réalisations', 'realisations']]) ?>
-    <p class="eyebrow">Réalisations</p>
-    <h1 class="page-title">Des marques lancées, des plateformes en ligne, <em>des missions menées.</em></h1>
-    <p class="page-lead">Trois catégories, présentées séparément : ma carrière en entreprise, les projets réels livrés à des clients, et mes projets personnels. Aucun résultat n'est affiché s'il n'est pas vérifiable.</p>
-    <ul class="type-legend">
-      <?php foreach ($types as $k => [$label, $txt]): ?><li><a href="#type-<?= e($k) ?>"><span class="tag tag-<?= e($k) ?>"><?= e($label) ?></span><span><?= e($txt) ?></span></a></li><?php endforeach ?>
-    </ul>
-  </div>
-</section>
+<div class="wrap">
+  <section class="m-head" aria-labelledby="projets-h">
+    <p class="eyebrow">Mes projets</p>
+    <h1 id="projets-h">Des idées mises <em>en pratique.</em></h1>
+    <p class="lead">Mes missions en entreprise, les projets livrés à des clients et les produits que j'ai lancés.</p>
+  </section>
 
-<?php $n = 0; foreach ($types as $k => [$label, $txt]): if (empty($byType[$k])) continue;
-  $grid = array_diff_key($byType[$k], array_flip($inShowcase));   // les plateformes en ligne ont leur vitrine
-  $pls = array_filter(platforms(), fn($pl) => ($cases[$pl['case']]['type'] ?? '') === $k);
-  $dark = (bool) $pls; ?>
-<section class="sec cases<?= $dark ? ' sec-dark showcase' : ($k === 'client' ? ' sec-paper2' : '') ?>" id="type-<?= e($k) ?>" aria-labelledby="type-<?= e($k) ?>-t"<?= $dark ? ' data-showcase' : '' ?>>
-  <div class="wrap">
-    <div class="sec-head reveal"><p class="eyebrow"><span class="tag tag-<?= e($k) ?>"><?= e($label) ?></span></p><h2 id="type-<?= e($k) ?>-t" class="sec-title sm"><?= e($txt) ?></h2>
-      <?php if ($dark): ?><p class="sec-lead"><span class="pulse" aria-hidden="true"></span> En ligne aujourd'hui : ouvrez l'aperçu en direct pour les parcourir sans quitter la page.</p><?php endif ?></div>
-    <?php if ($pls): ?>
-    <div class="sc-list">
-      <?php foreach ($pls as $key => $pl): $c = $cases[$pl['case']]; $doc = $pdfFor($pl['pdf']); $n++; ?>
-        <article class="sc-item reveal" id="pf-<?= e($pl['case']) ?>" style="--c:<?= e($pl['c']) ?>">
-          <div class="sc-info">
-            <p class="sc-cat"><span class="sc-n" aria-hidden="true"><?= sprintf('%02d', $n) ?></span><?= e($pl['type']) ?></p>
-            <h3 class="sc-name"><?= e($c['name']) ?></h3>
-            <p class="sc-tagline"><?= e($pl['tagline']) ?></p>
-            <p><?= e($c['summary']) ?></p>
-            <?= case_psr($c, 'cc-psr is-dark') ?>
-            <dl class="sc-kpis"><?php foreach ($pl['kpis'] as [$v, $l]): ?><div><dt><?= e($v) ?></dt><dd><?= e($l) ?></dd></div><?php endforeach ?></dl>
-            <div class="sc-actions">
-              <a class="btn btn-light btn-sm" href="<?= e($pl['url']) ?>" target="_blank" rel="noopener"><span>Visiter</span><?= icon('arrow-up-right', 'btn-arrow') ?></a>
-              <button type="button" class="btn btn-ghost-light btn-sm" data-live="<?= e($pl['url']) ?>" data-title="<?= e($c['name']) ?>" hidden><?= icon('play') ?><span>Aperçu en direct</span></button>
-              <?php if ($doc): ?><button type="button" class="btn btn-ghost-light btn-sm" data-read="<?= e($doc['pdf']) ?>" data-title="<?= e($doc['title']) ?>" hidden><?= icon('book-open') ?><span>Feuilleter le PDF</span></button><?php endif ?>
-              <a class="link-arrow light" href="<?= e(url('realisations/' . $pl['case'])) ?>">Étude de cas <?= icon('arrow-right') ?></a>
-            </div>
-          </div>
-          <div class="sc-devices" aria-hidden="true">
-            <div class="sc-browser"><div class="sc-bar"><span class="sc-dots"><i></i><i></i><i></i></span><span class="sc-url">dehini.com<?= e($pl['url']) ?></span></div>
-              <div class="sc-screen"><?= picture($pl['img'], [640, 1200], '', 1200, 750, '(min-width: 900px) 560px, 92vw') ?></div></div>
-            <div class="sc-phone"><div class="sc-screen"><img src="<?= e(asset('img/' . $pl['img'] . '-mobile-300.webp')) ?>" width="300" height="600" alt="" loading="lazy" decoding="async"></div></div>
-          </div>
-        </article>
-      <?php endforeach ?>
-    </div>
-    <?php endif ?>
-    <?php if ($grid): ?>
-    <div class="case-grid<?= $pls ? ' after-sc' : '' ?>">
-      <?php foreach ($grid as $slug => $c): ?><?= case_card($slug, $c, '(min-width: 900px) 30vw, 90vw', 'h3', true) ?><?php endforeach ?>
-    </div>
-    <?php endif ?>
+  <div class="filters" role="group" aria-label="Filtrer les projets" data-filters hidden>
+    <?php foreach ($filters as $k => $label): ?><button type="button" class="m-btn" data-filter="<?= e($k) ?>" aria-pressed="<?= $k === '' ? 'true' : 'false' ?>"><?= e($label) ?></button><?php endforeach ?>
   </div>
-</section>
-<?php endforeach ?>
+
+  <div class="pair projects">
+    <?php foreach (projets() as $slug => [$name, $label, $text, $extra]): if (!isset($cases[$slug])) continue;
+      $c = $cases[$slug]; $im = $c['image']; $pl = $plat[$slug] ?? null; $doc = $pl ? $pdfFor($pl['pdf']) : null; ?>
+      <article class="project" id="pf-<?= e($slug) ?>" data-kind="<?= e($c['type']) ?>">
+        <div class="shot<?= !empty($im['portrait']) ? ' is-portrait' : '' ?>"><b aria-hidden="true"><?= e($name) ?></b><?php if ($im): ?><?= picture($im['base'], $im['widths'], $im['alt'], $im['w'], $im['h'], '(min-width: 681px) 45vw, 90vw') ?><?php endif ?></div>
+        <span class="num"><?= e($label) ?></span>
+        <h2 class="h3"><?= e($name) ?></h2>
+        <p><?= e($text) ?></p>
+        <div class="actions">
+          <a class="under" href="<?= e(url('realisations/' . $slug)) ?>">Lire l'étude de cas <span aria-hidden="true">↗</span></a>
+          <?php if ($extra): ?><a class="under" href="<?= e($extra[0]) ?>"<?= str_starts_with($extra[0], 'https://') ? ' target="_blank" rel="noopener"' : '' ?>><?= e($extra[1]) ?> <span aria-hidden="true">↗</span></a><?php endif ?>
+          <?php if ($pl): ?><button type="button" class="under linklike" data-live="<?= e($pl['url']) ?>" data-title="<?= e($c['name']) ?>" hidden>Aperçu en direct <span aria-hidden="true">▶</span></button><?php endif ?>
+          <?php if ($doc): ?><button type="button" class="under linklike" data-read="<?= e($doc['pdf']) ?>" data-title="<?= e($doc['title']) ?>" hidden>Feuilleter le PDF</button><?php endif ?>
+        </div>
+      </article>
+    <?php endforeach ?>
+  </div>
+</div>
 
 <?php if ($projects): ?>
-<section class="sec" id="projets" aria-labelledby="projets-t">
-  <div class="wrap">
-    <div class="sec-head reveal"><p class="eyebrow">Autres travaux</p><h2 id="projets-t" class="sec-title sm">Projets, outils et documents.</h2></div>
+<div class="wrap">
+<section class="m-sec" id="projets" aria-labelledby="projets-t">
+    <div class="line"><h2 id="projets-t">Autres travaux : <em>projets, outils et documents.</em></h2></div>
     <div class="proj-grid">
       <?php foreach ($projects as $pr):
         $title = one_line($pr['title'] ?? '', 120); if ($title === '') continue;
@@ -102,8 +79,8 @@ $bold = fn(string $s): string => preg_replace('/\*\*(.+?)\*\*/u', '<strong>$1</s
         </article>
       <?php endforeach ?>
     </div>
-  </div>
 </section>
+</div>
 <?php endif ?>
 
 <?php if (!empty($lancer['title'])): $cta = is_array($lancer['cta'] ?? null) ? $lancer['cta'] : []; $ctaHref = (string) ($cta['href'] ?? ''); ?>
@@ -159,4 +136,4 @@ $bold = fn(string $s): string => preg_replace('/\*\*(.+?)\*\*/u', '<strong>$1</s
   </div>
 </dialog>
 
-<?= diag_band('Et si votre entreprise était *la prochaine* étude de cas ?', 'Commencez par le diagnostic : huit dimensions, un résultat indicatif immédiat et vos priorités.') ?>
+<div class="wrap"><?= strip('Quel est votre enjeu ?', 'Explorer les solutions', url('services')) ?></div>
