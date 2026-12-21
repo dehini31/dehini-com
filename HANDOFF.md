@@ -9,7 +9,8 @@ bandeau `strip()` et pied de page refaits ; polices système. `home.js` retiré 
 contact@dehini.com : `data.json` du dépôt + valeur de secours de `contact_email()`. Textes en/ar ajoutés ;
 `/approche`, `/services`, `/prochaine-etape` traduits. Aucun schéma, aucune donnée, aucune adresse supprimés.
 Tests : `tests/site/run.sh` OK (58 unitaires, 122 e2e), aucun débordement 360–1024 px en fr/en/ar.
-**Commit poussé, pas de PR ni de déploiement** : le propriétaire valide d'abord. À faire par le propriétaire après
+**Commit poussé, PR dehini31/dehini-com#121 ouverte à la demande du propriétaire (non fusionnée, pas de
+déploiement)** : le propriétaire fusionne. À faire par le propriétaire après
 fusion : créer la boîte ou le transfert contact@dehini.com (cPanel) et changer le lien mailto dans Admin → Contact.
 Non modifiés (autre projet) : les adresses de `impact/*.html` et l'ancienne `index.html` (plus servie).
 
