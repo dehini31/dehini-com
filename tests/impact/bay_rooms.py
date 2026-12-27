@@ -8,7 +8,7 @@ cases="""
   people=[A,B]+[who('Member'+str(i)) for i in range(2,102)]
   conn.execute("INSERT INTO profiles(uid,birth_date,social_ok,updated) SELECT id,'1995-05-03',1,0 FROM users")
   conn.commit()
-  assert conn.execute('PRAGMA user_version').fetchone()[0]==20
+  assert conn.execute('PRAGMA user_version').fetchone()[0]==21
   for mode,num in [('impact_compare',100),('impact_guess',3),('impact_guess',100)]:
    # Independent scenarios, each gets a fresh quota in this disposable fixture.
    conn.execute("DELETE FROM rate WHERE k LIKE 'bay.room.%'")

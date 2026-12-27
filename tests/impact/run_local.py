@@ -23,7 +23,7 @@ def main():
     parser.add_argument("php",type=Path);parser.add_argument("--android",type=Path)
     parser.add_argument("--android-disabled",action="store_true")
     parser.add_argument("--android-filter",action="append",default=[])
-    parser.add_argument("--suite",action="append",choices=("play","library","duo","duo_sync","ourimpact","notify","group_pack","delete","google","password_change","v230","web","report","account_deletion"))
+    parser.add_argument("--suite",action="append",choices=("play","library","duo","duo_sync","ourimpact","notify","group_pack","delete","google","password_change","v230","web","report","account_deletion","blocking"))
     args=parser.parse_args()
     php=args.php.resolve()
     with tempfile.TemporaryDirectory(prefix="impact-regression-rc-") as tmp:
@@ -71,7 +71,7 @@ def main():
                     env["IMPACT_E2E_API"]=api.rsplit("/",1)[0]+"/"
                     env["IMPACT_E2E_DB"]=str(db)
                     env.pop("REVIEWER_EMAIL",None);env.pop("REVIEWER_PASSWORD",None)
-                    command=[str(args.android/"gradlew.bat"),":app:testDebugUnitTest","--rerun","--console=plain","--offline"]
+                    command=[str(args.android/"gradlew.bat"),":app:testDebugUnitTest","--rerun","--console=plain","--offline","--max-workers=2"]
                     for pattern in args.android_filter:command.extend(["--tests",pattern])
                     # Use a shell only for the known Windows .bat file.
                     subprocess.run(command,cwd=args.android,env=env,check=True,timeout=1500,shell=(os.name=="nt"))

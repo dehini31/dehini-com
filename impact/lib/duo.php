@@ -125,6 +125,11 @@ function duo_route(string $action, bool $isPost, array $b): void
         case 'duo_msgs':         duo_msgs($pdo, $uid); break;
         case 'duo_msg_send':     duo_msg_send($pdo, $uid, $b); break;
         case 'duo_msg_delete':   duo_msg_delete($pdo, $uid, $b); break;
+        case 'duo_partner_block':
+        case 'duo_partner_report':
+            if (!$isPost) fail('generic',405);
+            duo_partner_safety($pdo,$uid,$b,$action==='duo_partner_block');
+            break;
         // 2.4.0 — parcours synchronisé (flow 1)
         case 'duo_ready':        duo_ready_action($pdo, $uid, $b); break;
         case 'duo_react':        duo_react($pdo, $uid, $b); break;
@@ -988,7 +993,7 @@ function duo_msgs(PDO $pdo, int $uid): void
     $voice = $policy !== null && $policy['registered'];
     ok(['items'=>$items,'partner_seen'=>$seen[$partner] ?? 0,'now'=>$now,'voice'=>$voice,
         'voice_enabled'=>$voice && $policy['enabled'],'voice_eligible'=>$voice && $policy['eligible'],
-        'voice_can_manage'=>$voice && $policy['manage']]);
+        'voice_can_manage'=>$voice && $policy['manage'],'partner_safety'=>true]);
 }
 
 /** POST duo_msg_send {session, body, nonce} : envoi idempotent (nonce par personne) ; le partenaire reçoit au plus
@@ -1013,15 +1018,40 @@ function duo_msg_send(PDO $pdo, int $uid, array $b): void
     }
     rate('duomsg.' . $uid, 120, 3600);
     $now = duo_ms();
-    $pdo->prepare('INSERT OR IGNORE INTO duo_msgs (session_id, uid, nonce, body, at) VALUES (?, ?, ?, ?, ?)')->execute([$sessionId, $uid, $nonce, $body, $now]);
+    $pdo->prepare('INSERT OR IGNORE INTO duo_msgs (session_id,uid,nonce,body,at) SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM blocks WHERE (uid=? AND target=?) OR (uid=? AND target=?))')
+        ->execute([$sessionId,$uid,$nonce,$body,$now,$uid,$partner,$partner,$uid]);
     $s = $pdo->prepare('SELECT * FROM duo_msgs WHERE uid = ? AND nonce = ?');
     $s->execute([$uid, $nonce]);
     $msg = $s->fetch();
     $s->closeCursor();
+    if (!$msg) fail('chat_closed',403);
     $pdo->prepare('UPDATE duo_participants SET chat_seen = ? WHERE session_id = ? AND uid = ?')->execute([$now, $sessionId, $uid]);
     notify($pdo, $partner, 'duo.message_received', ['actor' => duo_user_name($pdo, $uid), 'mode' => $session['mode'], 'session_id' => $sessionId],
         'session:' . $sessionId . ':msg:' . intdiv(time(), 3600), $uid);
     ok(['msg' => duo_msg_view($msg, $uid)]);
+}
+
+/** Safety operations resolve the partner on the server; no arbitrary account ID is accepted. */
+function duo_partner_safety(PDO $pdo,int $uid,array $b,bool $block):void
+{
+    $session=duo_find($pdo,$b['session']??0);
+    duo_require_proto($session);
+    $sid=(int)$session['id'];
+    $role=duo_require_participant($pdo,$sid,$uid);
+    $partner=duo_partner_uid($pdo,$sid,$role);
+    if ($partner<=0 || $partner===$uid || $session['play_mode']==='single_phone') fail('chat_closed',403);
+    if ($block) {
+        rate('duo_partner_block.'.$uid,30,3600);
+        impact_set_block($uid,$partner,true);
+        ok(['blocked'=>true]);
+    }
+    rate('duo_partner_report.'.$uid,30,3600);
+    rate('duo_partner_report.'.$uid.'.'.$partner,1,86400);
+    $pdo->prepare('INSERT INTO social_reports(uid,kind,ref,reason,created) VALUES(?,?,?,?,?)')
+        ->execute([$uid,'user',$partner,'Between Us #'.$sid,time()]);
+    require_once __DIR__.'/play.php';
+    notify_social_report();
+    ok(['reported'=>true]);
 }
 
 /** POST duo_msg_delete {session, id} : chacun efface ses propres messages (pas ceux de l'autre). */

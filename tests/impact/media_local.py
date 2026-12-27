@@ -82,7 +82,7 @@ def main():
                 db=sqlite3.connect(dbpath)
                 db.execute("PRAGMA foreign_keys=ON")
                 db.execute("PRAGMA busy_timeout=5000")
-                check(db.execute("PRAGMA user_version").fetchone()[0]==20,"fresh migration v20")
+                check(db.execute("PRAGMA user_version").fetchone()[0]==21,"fresh migration v21")
                 a,b,c,no,guest=[account(db),account(db),account(db),account(db,False),account(db,True,True)]
                 check(req("me",who=a)[1]["user"]["profile_photo"] and req("me",who=a)[1]["user"]["voice_notes"],"media capabilities advertised")
                 digest_header = {"X-Impact-Answers-SHA256": hashlib.sha256(b"").hexdigest()}
@@ -165,7 +165,7 @@ def main():
                 db.execute("DELETE FROM circle_members WHERE circle_id=? AND uid=?",(cid,b["id"]));db.commit()
                 check(req("media_voice_get",who=b,query={"mid":mid2})[0]==403,"removed member loses audio access")
                 check(req("media_voice_delete",{"mid":mid2},who=a)[0]==200,"sender can delete own note")
-                duo=db.execute("INSERT INTO duo_sessions(code,host_uid,mode,play_mode,lang,status,created,updated,flow,cur_ord) VALUES(?,?,'mixed','direct','fr','in_progress',?,?,1,1)",(token(4).upper(),a["id"],int(time.time()),int(time.time()))).lastrowid
+                duo=db.execute("INSERT INTO duo_sessions(code,host_uid,mode,play_mode,lang,status,created,updated,flow,cur_ord) VALUES(?,?,'impact_compare','direct','fr','in_progress',?,?,1,1)",(token(4).upper(),a["id"],int(time.time()),int(time.time()))).lastrowid
                 db.executemany("INSERT INTO duo_participants(session_id,role,uid,joined) VALUES(?,?,?,?)",[(duo,"A",a["id"],int(time.time())),(duo,"B",b["id"],int(time.time()))]);db.commit()
                 duo_body={**body,"scope":"duo","id":duo,"nonce":token()}
                 duo_query={"scope":"duo","id":duo}
@@ -204,6 +204,20 @@ def main():
                 db.execute("UPDATE profiles SET birth_date='' WHERE uid=?",(b["id"],));db.commit()
                 check(req("media_voice_send",{**duo_body,"nonce":token()},who=a)[0]==403,"unknown age fails closed")
                 db.execute("UPDATE profiles SET birth_date='1992-05-12' WHERE uid=?",(b["id"],));db.commit()
+                # The web API resolves the chat partner, never accepts caller-supplied user IDs.
+                check(req("duo_msgs",who=a,query={"session":duo})[1].get("partner_safety") is True,"chat advertises safety actions")
+                check(req("duo_msg_send",{"session":duo,"body":"fixture message","nonce":token()},who=a)[0]==200,"ordinary duo text before block")
+                check(req("duo_partner_report",{"session":duo},who=c)[0]==403,"outsider cannot report partner")
+                check(req("duo_partner_block",{"session":duo},who=c)[0]==403,"outsider cannot block partner")
+                check(req("duo_partner_report",{"session":duo},who=b)[0]==200,"participant reports conversation partner")
+                check(db.execute("SELECT COUNT(*) FROM social_reports WHERE uid=? AND kind='user' AND ref=?",(b["id"],a["id"])).fetchone()[0]==1,"partner report reaches moderation queue")
+                check(req("duo_partner_report",{"session":duo},who=b)[0]==429,"repeat partner report limited")
+                check(req("duo_partner_block",{"session":duo},who=b)[0]==200,"participant blocks conversation partner")
+                check(req("duo_msg_send",{"session":duo,"body":"blocked message","nonce":token()},who=a)[0]==403,"blocked partner cannot send text")
+                check(req("duo_msgs",who=b,query={"session":duo})[0]==403,"blocked chat cannot read text")
+                check(req("media_voice_send",{**duo_body,"nonce":token()},who=a)[0]==403,"blocked partner cannot send voice")
+                check(req("media_voice_get",who=b,query={"mid":dmid})[0]==404,"block prevents partner audio playback")
+                db.execute("DELETE FROM blocks WHERE uid=? AND target=?",(b["id"],a["id"]));db.commit()
                 db.execute("UPDATE duo_sessions SET status='canceled' WHERE id=?",(duo,));db.commit()
                 check(req("media_voice_get",who=b,query={"mid":dmid})[0]==403,"canceled duo audio inaccessible")
                 db.execute("DELETE FROM duo_sessions WHERE id=?",(duo,));db.commit()

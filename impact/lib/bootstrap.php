@@ -132,6 +132,7 @@ function migrate(PDO $pdo): void
     if ($v < 18) migrate_v18($pdo);
     if ($v < 19) migrate_v19($pdo);
     if ($v < 20) migrate_v20($pdo);
+    if ($v < 21) migrate_v21($pdo);
 }
 
 function migrate_v1(PDO $pdo): void
@@ -1369,6 +1370,41 @@ function migrate_v20(PDO $pdo): void
         uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, choice TEXT, UNIQUE(room,uid));
         CREATE INDEX IF NOT EXISTS bay_by_user ON bay_members(uid);
         PRAGMA user_version = 20;");
+}
+
+/** v21: global user blocks for story conversations and device-scoped blocks for guests.
+ * Allow a guest to report the author of public content without fabricating an account. */
+function migrate_v21(PDO $pdo): void
+{
+    $pdo->exec('BEGIN IMMEDIATE');
+    try {
+        if ((int) $pdo->query('PRAGMA user_version')->fetchColumn() < 21) {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS story_guest_blocks (
+                device_hash TEXT NOT NULL, target INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                created INTEGER NOT NULL, PRIMARY KEY(device_hash,target));
+                CREATE INDEX IF NOT EXISTS story_guest_blocks_target ON story_guest_blocks(target);
+                INSERT OR IGNORE INTO blocks(uid,target,created)
+                    SELECT blocked, CASE WHEN blocked=owner THEN guest ELSE owner END, updated
+                    FROM threads WHERE blocked IN (owner,guest) AND owner != guest;
+                DELETE FROM follows WHERE EXISTS (
+                    SELECT 1 FROM blocks b WHERE (b.uid=follows.uid AND b.target=follows.target)
+                        OR (b.uid=follows.target AND b.target=follows.uid));
+                UPDATE threads SET blocked=0 WHERE blocked != 0;
+                ALTER TABLE social_reports RENAME TO social_reports_v20;
+                CREATE TABLE social_reports (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER REFERENCES users(id) ON DELETE CASCADE,
+                    kind TEXT NOT NULL, ref INTEGER NOT NULL, reason TEXT NOT NULL DEFAULT '',
+                    created INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open');
+                INSERT INTO social_reports(id,uid,kind,ref,reason,created,status)
+                    SELECT id,uid,kind,ref,reason,created,status FROM social_reports_v20;
+                DROP TABLE social_reports_v20;
+                PRAGMA user_version = 21;");
+        }
+        $pdo->exec('COMMIT');
+    } catch (Throwable $e) {
+        $pdo->exec('ROLLBACK');
+        throw $e;
+    }
 }
 
 /** v19: explicit host opt-in for duo voice; existing conversations start disabled. */

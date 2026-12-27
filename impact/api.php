@@ -363,6 +363,13 @@ function merge_device(int $uid, $device): void
     }
     $pdo->prepare('DELETE FROM reactions WHERE pid = ?')->execute(['d' . $device]);
     $pdo->prepare('UPDATE subscribers SET pid = ? WHERE pid = ?')->execute(['u' . $uid, 'd' . $device]);
+    // Preserve guest author blocks after signing in without exposing author identifiers.
+    $hash = hash('sha256', $device);
+    $pdo->prepare('INSERT OR IGNORE INTO blocks(uid,target,created) SELECT ?,target,created FROM story_guest_blocks WHERE device_hash=? AND target!=?')
+        ->execute([$uid, $hash, $uid]);
+    $pdo->prepare('DELETE FROM follows WHERE (uid=? AND target IN (SELECT target FROM blocks WHERE uid=?)) OR (target=? AND uid IN (SELECT target FROM blocks WHERE uid=?))')
+        ->execute([$uid,$uid,$uid,$uid]);
+    $pdo->prepare('DELETE FROM story_guest_blocks WHERE device_hash=?')->execute([$hash]);
 }
 
 /** Rattache au compte les récits publiés sans compte (prouvés par leur jeton d'édition). */
@@ -377,6 +384,57 @@ function claim_stories(int $uid, $list): void
 }
 
 /* ------------------------------------------------------------- récits */
+
+/** Block checks are symmetric for accounts. A guest block is private to its device. */
+function impact_user_blocked(int $a, int $b): bool
+{
+    $s = db()->prepare('SELECT 1 FROM blocks WHERE (uid=? AND target=?) OR (uid=? AND target=?) LIMIT 1');
+    $s->execute([$a,$b,$b,$a]);
+    return (bool) $s->fetchColumn();
+}
+function impact_set_block(int $uid, int $target, bool $on): void
+{
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        if ($on) {
+            $pdo->prepare('INSERT OR IGNORE INTO blocks(uid,target,created) VALUES(?,?,?)')->execute([$uid,$target,time()]);
+            $pdo->prepare('DELETE FROM follows WHERE (uid=? AND target=?) OR (uid=? AND target=?)')->execute([$uid,$target,$target,$uid]);
+        } else {
+            $pdo->prepare('DELETE FROM blocks WHERE uid=? AND target=?')->execute([$uid,$target]);
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+}
+/** Returns a predicate for queries on the stories table. Never puts an unchecked client value into SQL. */
+function story_block_filter(?array $viewer, $device = ''): string
+{
+    if ($viewer) {
+        $uid=(int)$viewer['id'];
+        return " AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.uid=$uid AND b.target=stories.uid) OR (b.target=$uid AND b.uid=stories.uid))";
+    }
+    if (!valid_device($device)) return '';
+    $hash=db()->quote(hash('sha256',$device));
+    return " AND NOT EXISTS (SELECT 1 FROM story_guest_blocks b WHERE b.device_hash=$hash AND b.target=stories.uid)";
+}
+/** Signal support without exposing any association between public stories and authors. */
+function story_blocked_metadata(?array $viewer): array
+{
+    return valid_device($_SERVER['HTTP_X_IMPACT_DEVICE'] ?? '') ? ['story_safety'=>true] : [];
+}
+/** Source story must be public; never return the author's account ID to the caller. */
+function story_author_target(PDO $pdo, int $sid, ?array $viewer): int
+{
+    $s=$pdo->prepare("SELECT uid FROM stories WHERE id=? AND status='published'");
+    $s->execute([$sid]);
+    $target=(int)$s->fetchColumn();
+    if (!$target) fail('not_found',404);
+    if ($viewer && $target===(int)$viewer['id']) fail('own');
+    return $target;
+}
 
 const STORY_PUBLIC_COLS = 'id, qid, uid, pro_id, author, exp, imp, lang, likes, dislikes, created';
 
@@ -451,6 +509,7 @@ function dm_story(int $sid, int $uid): array
     if (!$st) fail('not_found', 404);
     if (!$st['uid']) fail('no_dm');
     if ((int) $st['uid'] === $uid) fail('own');
+    if (impact_user_blocked($uid, (int)$st['uid'])) fail('blocked',403);
     return $st;
 }
 
@@ -481,7 +540,10 @@ function thread_view(array $t, int $uid): array
     $s = db()->prepare('SELECT uid, body, created FROM messages WHERE tid = ? ORDER BY id DESC LIMIT 1');
     $s->execute([$t['id']]);
     $last = $s->fetch();
-    $blocked = (int) $t['blocked'];
+    $other = $role === 'owner' ? (int)$t['guest'] : (int)$t['owner'];
+    $s = db()->prepare('SELECT uid FROM blocks WHERE (uid=? AND target=?) OR (uid=? AND target=?) ORDER BY CASE WHEN uid=? THEN 0 ELSE 1 END LIMIT 1');
+    $s->execute([$uid,$other,$other,$uid,$uid]);
+    $blocked = (int)$s->fetchColumn();
     return [
         'id' => (int) $t['id'], 'sid' => (int) $t['sid'], 'qid' => (int) $t['qid'], 'role' => $role,
         'other' => $role === 'owner' ? (string) $t['guest_name'] : (string) $t['author'],
@@ -1303,11 +1365,13 @@ switch ($action) {
     case 'feed': {
         $limit = max(1, min(12, (int) ($_GET['limit'] ?? 9)));
         $offset = max(0, (int) ($_GET['offset'] ?? 0));
-        $s = $pdo->prepare('SELECT ' . STORY_PUBLIC_COLS . " FROM stories WHERE status = 'published' ORDER BY created DESC, id DESC LIMIT ? OFFSET ?");
+        $u = current_user();
+        $filter = story_block_filter($u, $_SERVER['HTTP_X_IMPACT_DEVICE'] ?? '');
+        $s = $pdo->prepare('SELECT ' . STORY_PUBLIC_COLS . " FROM stories WHERE status = 'published'$filter ORDER BY created DESC, id DESC LIMIT ? OFFSET ?");
         $s->execute([$limit, $offset]);
         $items = array_map('story_row', $s->fetchAll());
-        $total = (int) $pdo->query("SELECT COUNT(*) FROM stories WHERE status = 'published'")->fetchColumn();
-        ok(['items' => $items, 'total' => $total]);
+        $total = (int) $pdo->query("SELECT COUNT(*) FROM stories WHERE status = 'published'$filter")->fetchColumn();
+        ok(['items' => $items, 'total' => $total] + story_blocked_metadata($u));
         break;
     }
 
@@ -1315,7 +1379,7 @@ switch ($action) {
         $ids = int_list((string) ($_GET['q'] ?? ''), 150);
         $lang = impact_lang($_GET['lang'] ?? 'fr');
         $u = current_user();
-        $notMine = $u ? ' AND (uid IS NULL OR uid != ' . (int) $u['id'] . ')' : '';
+        $notMine = ($u ? ' AND (uid IS NULL OR uid != ' . (int) $u['id'] . ')' : '') . story_block_filter($u, $_SERVER['HTTP_X_IMPACT_DEVICE'] ?? '');
         $one = $pdo->prepare('SELECT ' . STORY_PUBLIC_COLS . " FROM stories WHERE status = 'published' AND qid = ?$notMine ORDER BY (lang = ?) DESC, RANDOM() LIMIT 1");
         $cnt = $pdo->prepare("SELECT COUNT(*) FROM stories WHERE status = 'published' AND qid = ?$notMine");
         $items = [];
@@ -1327,7 +1391,7 @@ switch ($action) {
             $cnt->execute([$qid]);
             $counts[(string) $qid] = (int) $cnt->fetchColumn();
         }
-        ok(['items' => (object) $items, 'counts' => (object) $counts]);
+        ok(['items' => (object) $items, 'counts' => (object) $counts] + story_blocked_metadata($u));
         break;
     }
 
@@ -1338,13 +1402,14 @@ switch ($action) {
         $ex = int_list((string) ($_GET['exclude'] ?? ''), 200);
         $u = current_user();
         $where = "status = 'published' AND qid = ?" . ($u ? ' AND (uid IS NULL OR uid != ' . (int) $u['id'] . ')' : '')
-            . ($ex ? ' AND id NOT IN (' . implode(',', $ex) . ')' : '');
+            . ($ex ? ' AND id NOT IN (' . implode(',', $ex) . ')' : '')
+            . story_block_filter($u, $_SERVER['HTTP_X_IMPACT_DEVICE'] ?? '');
         $s = $pdo->prepare('SELECT ' . STORY_PUBLIC_COLS . " FROM stories WHERE $where ORDER BY (lang = ?) DESC, RANDOM() LIMIT ?");
         $s->execute([$qid, $lang, $limit]);
         $items = array_map('story_row', $s->fetchAll());
         $c = $pdo->prepare("SELECT COUNT(*) FROM stories WHERE $where");
         $c->execute([$qid]);
-        ok(['items' => $items, 'left' => max(0, (int) $c->fetchColumn() - count($items))]);
+        ok(['items' => $items, 'left' => max(0, (int) $c->fetchColumn() - count($items))] + story_blocked_metadata($u));
         break;
     }
 
@@ -1427,7 +1492,7 @@ switch ($action) {
         // Sans compte, rien n'empêche d'inventer des appareils : on limite par connexion et par récit.
         // (Pas pour les comptes : une seule réaction par personne, et beaucoup partagent la même IP mobile.)
         if (!$u) rate('react:' . $id, 20, 86400);
-        $s = $pdo->prepare("SELECT uid FROM stories WHERE id = ? AND status = 'published'");
+        $s = $pdo->prepare("SELECT uid FROM stories WHERE id = ? AND status = 'published'" . story_block_filter($u, $device));
         $s->execute([$id]);
         $st = $s->fetch();
         if (!$st) fail('not_found', 404);
@@ -1712,8 +1777,11 @@ switch ($action) {
             $tid = (int) $s->fetchColumn();
         }
         $t = thread_row($tid, $uid);
-        if ((int) $t['blocked']) fail('blocked', 403);
-        $pdo->prepare('INSERT INTO messages (tid, uid, body, created) VALUES (?, ?, ?, ?)')->execute([$tid, $uid, $body, $now]);
+        $other=(int)$t['owner']===$uid ? (int)$t['guest'] : (int)$t['owner'];
+        // Atomic with the block check, so a simultaneous block cannot be bypassed.
+        $ins=$pdo->prepare('INSERT INTO messages(tid,uid,body,created) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM blocks WHERE (uid=? AND target=?) OR (uid=? AND target=?))');
+        $ins->execute([$tid,$uid,$body,$now,$uid,$other,$other,$uid]);
+        if ($ins->rowCount() !== 1) fail('blocked',403);
         $mid = (int) $pdo->lastInsertId();
         $role = (int) $t['owner'] === $uid ? 'owner' : 'guest';
         $pdo->prepare("UPDATE threads SET updated = ?, {$role}_read = ? WHERE id = ?")->execute([$now, $mid, $tid]);
@@ -1727,9 +1795,9 @@ switch ($action) {
         $u = require_user();
         $uid = (int) $u['id'];
         $t = thread_row((int) ($b['tid'] ?? 0), $uid);
-        // Chacun peut bloquer la conversation ; seul celui qui l'a bloquée peut la rouvrir.
-        if (!empty($b['on'])) $pdo->prepare('UPDATE threads SET blocked = ? WHERE id = ? AND blocked = 0')->execute([$uid, $t['id']]);
-        else $pdo->prepare('UPDATE threads SET blocked = 0 WHERE id = ? AND blocked = ?')->execute([$t['id'], $uid]);
+        // The block applies to the other account, not only to this story/thread.
+        $other=(int)$t['owner']===$uid ? (int)$t['guest'] : (int)$t['owner'];
+        impact_set_block($uid,$other,!empty($b['on']));
         ok(['thread' => thread_view(thread_row((int) $t['id'], $uid), $uid)]);
         break;
     }
@@ -1788,6 +1856,54 @@ switch ($action) {
         $st = $s->fetch();
         if ($st && ((int) $st['reports'] === 1 || ($st['status'] === 'hidden' && (int) $st['reports'] === 3))) notify_moderator($st);
         ok();
+        break;
+    }
+
+    case 'story_visibility': {
+        if (!$isPost) fail('generic',405);
+        $u=user_for_write();
+        $device=$b['device']??'';
+        if (!$u && !valid_device($device)) fail('generic');
+        $raw=$b['ids']??null;
+        if (!is_array($raw) || count($raw)>250) fail('invalid');
+        $ids=[];
+        foreach ($raw as $id) {
+            if (!is_int($id) || $id<=0) fail('invalid');
+            $ids[$id]=$id;
+        }
+        if (!$ids) ok(['unavailable_ids'=>[]]);
+        rate('story_visibility:'.($u?'u'.(int)$u['id']:'d'.hash('sha256',$device)),120,60);
+        $filter=story_block_filter($u,$device);
+        $s=$pdo->query("SELECT id FROM stories WHERE status='published' AND id IN (".implode(',',$ids).")$filter");
+        $visible=array_map('intval',$s->fetchAll(PDO::FETCH_COLUMN));
+        // A private, removed, nonexistent or blocked story is indistinguishable.
+        // Respond only about IDs the caller already supplied.
+        ok(['unavailable_ids'=>array_values(array_diff($ids,$visible))]);
+        break;
+    }
+    case 'story_block':
+    case 'story_report_author': {
+        if (!$isPost) fail('generic',405);
+        $u=user_for_write();
+        $device=$b['device'] ?? '';
+        if (!$u && !valid_device($device)) fail('generic');
+        $sid=(int)($b['id'] ?? 0);
+        $target=story_author_target($pdo,$sid,$u);
+        $actor=$u ? 'u'.(int)$u['id'] : 'd'.hash('sha256',$device);
+        rate($action.':'.$actor,30,3600);
+        if ($action === 'story_block') {
+            if ($u) impact_set_block((int)$u['id'],$target,true);
+            else $pdo->prepare('INSERT OR IGNORE INTO story_guest_blocks(device_hash,target,created) VALUES(?,?,?)')
+                ->execute([hash('sha256',$device),$target,time()]);
+            // Never return other stories by this account: the author may have posted anonymously.
+            ok(['blocked'=>true]);
+        }
+        rate('story_report_author:'.$actor.':'.$sid,1,86400);
+        $pdo->prepare('INSERT INTO social_reports(uid,kind,ref,reason,created) VALUES(?,?,?,?,?)')
+            ->execute([$u ? (int)$u['id'] : null,'user',$target,'Public story #'.$sid,time()]);
+        require_once __DIR__ . '/lib/play.php';
+        notify_social_report();
+        ok(['reported'=>true]);
         break;
     }
 
