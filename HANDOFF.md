@@ -732,3 +732,12 @@ only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan 
 - Exact next step:
 ```
 Owner decides on deployment. Agents: no further 2.3.0 work planned; fix only what the owner reports.
+
+
+## 2026-12-27 — revue pré-publication Google Play
+Branche locale `codex/impact-play-compliance-20261227`, base `da1f37ba1a27afa414ad3a304a3368357c5e71a0`. Aucun merge ni déploiement. Android : `codex/play-compliance-20261227` (base `1385551`), candidat 2.5.4/14.
+- API report : 404 pour contenu absent/non publié ; mise à jour atomique conditionnée au statut publié ; notification du modérateur au premier signalement (et au seuil de masquage) ; ancien limiteur IP conservé.
+- Politique de confidentialité FR/AR/EN révisée : réponses de santé facultatives synchronisées, récits privés, identifiant invité, médias conditionnels, sauvegardes/journaux. Confirmer durée de rétention réelle et flux média authentifié avant publication.
+- PHP 8.5.12 : `php -l impact/api.php` OK ; `run_local.py --suite report` 7 vérifications OK ; `--suite account_deletion` 7 vérifications OK (compte, session, réponse, récit privé, refus mauvais mot de passe). Tests isolés, aucun utilisateur réel.
+- `--suite delete` : 47 succès, 29 échecs des parcours/chat duo, identiques sur le worktree détaché au commit de base. Cause non établie ; à investiguer. `--suite web` retourne 0 mais parcours non exécuté (Playwright introuvable) : non validé.
+- À faire avant mise en production : validation blocage des auteurs anonymes (UGC), âge dans tous parcours, modération opérationnelle, rétention des sauvegardes et journaux, nettoyage des contenus média, tests authentifiés. La collecte de données de santé/UGC ne doit pas être omise dans Play Data Safety.

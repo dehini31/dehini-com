@@ -1775,13 +1775,18 @@ switch ($action) {
         if (!$isPost) fail('generic', 405);
         $id = (int) ($b['id'] ?? 0);
         rate('report', 20, 3600);
+        if ($id <= 0) fail('not_found', 404);
+        $s = $pdo->prepare("SELECT 1 FROM stories WHERE id = ? AND status = 'published'");
+        $s->execute([$id]);
+        if (!$s->fetchColumn()) fail('not_found', 404);
         rate('report:' . $id, 1, 30 * 86400);
-        $pdo->prepare("UPDATE stories SET reports = reports + 1, status = CASE WHEN reports + 1 >= 3 AND status = 'published' THEN 'hidden' ELSE status END WHERE id = ?")
-            ->execute([$id]);
+        $s = $pdo->prepare("UPDATE stories SET reports = reports + 1, status = CASE WHEN reports + 1 >= 3 THEN 'hidden' ELSE status END WHERE id = ? AND status = 'published'");
+        $s->execute([$id]);
+        if ($s->rowCount() !== 1) fail('not_found', 404);
         $s = $pdo->prepare('SELECT * FROM stories WHERE id = ?');
         $s->execute([$id]);
         $st = $s->fetch();
-        if ($st && $st['status'] === 'hidden' && (int) $st['reports'] === 3) notify_moderator($st);
+        if ($st && ((int) $st['reports'] === 1 || ($st['status'] === 'hidden' && (int) $st['reports'] === 3))) notify_moderator($st);
         ok();
         break;
     }

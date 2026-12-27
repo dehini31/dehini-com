@@ -23,7 +23,7 @@ def main():
     parser.add_argument("php",type=Path);parser.add_argument("--android",type=Path)
     parser.add_argument("--android-disabled",action="store_true")
     parser.add_argument("--android-filter",action="append",default=[])
-    parser.add_argument("--suite",action="append",choices=("play","library","duo","duo_sync","ourimpact","notify","group_pack","delete","google","password_change","v230","web"))
+    parser.add_argument("--suite",action="append",choices=("play","library","duo","duo_sync","ourimpact","notify","group_pack","delete","google","password_change","v230","web","report","account_deletion"))
     args=parser.parse_args()
     php=args.php.resolve()
     with tempfile.TemporaryDirectory(prefix="impact-regression-rc-") as tmp:
