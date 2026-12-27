@@ -170,12 +170,14 @@ check(!empty(req($O, 'play_delete', ['id' => $gid2])['ok']) && !in_array($gid2, 
 
 require_once __DIR__ . '/server2.php';
 $API2 = server2_start($DIR, $DBP, (int) $PORT + 18, 'delete', false, "define('IMPACT_MEDIA_ENABLED', true);\n");
-$pack = n("SELECT id FROM lib_packs WHERE slug = 'do_you_remember-5'");
-check($pack > 0, 'pack do_you_remember-5 trouvé');
+// Current Between Us uses validated virtual packs, not the retired library modes.
+require_once __DIR__ . '/../../impact/lib/baynana.php';
+$pack = 810005;
+check((BAY_PACKS['impact_compare'][$pack] ?? null) === 5, 'pack impact_compare-5 available');
 function journey(array $a, array $b): int
 {
     global $API2, $pack;
-    $r = req($a, 'duo_create', ['mode' => 'do_you_remember', 'play_mode' => 'async', 'pack_id' => $pack, 'lang' => 'fr'], [], $API2);
+    $r = req($a, 'duo_create', ['mode' => 'impact_compare', 'play_mode' => 'async', 'pack_id' => $pack, 'lang' => 'fr'], [], $API2);
     $sid = (int) ($r['session']['id'] ?? 0);
     $l = req($a, 'duo_invite_external', ['session' => $sid], [], $API2);
     parse_str((string) parse_url((string) ($l['link'] ?? ''), PHP_URL_QUERY), $q);
