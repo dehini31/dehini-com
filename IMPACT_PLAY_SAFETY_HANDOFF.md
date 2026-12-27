@@ -19,3 +19,12 @@ Branch: codex/impact-play-compliance-20261227, based on b73b41d. No production d
 
 ## Deployment gate
 Back up the actual production DB and verify restore rights and compatibility before an approved staging/production upgrade. Deploy backend and Android in coordinated order; Android checks capabilities before exposing new actions. Verify moderator handling and end-to-end two-device flow on staging. Do not merge to main (auto deploy) or submit Google Play without explicit approval.
+
+## Production deployment verified — 2026-12-27
+- Approved backend fast-forward: main da1f37b -> 01015b8; server checkout and all four deployed runtime/policy files byte-identical to this source. No Android source changes, no Play upload.
+- Pre-deploy SQLite online snapshot stored privately outside document root (mode 600), integrity_check=ok, identical restore copy verified; live source files backed up. Staging migration of private restored copy 20->21 succeeded, integrity ok and zero foreign-key violations.
+- Actual production migration 20->21 succeeded, integrity_check=ok, zero foreign-key violations; aggregate account/story/message/report counts remained unchanged (18/5/0/0). PHP syntax validated for three changed scripts. Final production PHP error log 0 bytes. No production account content exposed or modified by tests.
+- HTTPS external smoke 16/16: config, guest session, feed/picks/stories safety capability, backward compatibility, visibility/cache limit, nonexistent story block/report 404, unauthorized duo block/report 401, questions + ETag 304, privacy page exact content. Sequential measured API responses 187–469 ms, not a capacity or concurrent load test.
+- Separate loopback PHP fixture on the actual hosting runtime using synthetic data only: blocking 37/37, story report 7/7, account deletion 7/7, integrity ok. Test process stopped after suite. No new production test accounts or public stories. Successful positive safety actions were in isolated fixture, not on actual users.
+- Attached Samsung phone debug 2.5.4 (14), hot launch successful 147 ms, zero fatal matches in short app-process log check. Not a full two-phone production interaction test.
+- Signed AAB already verified then retained unchanged. Next gate: Google Play console declarations/closed test review; publishing requires separate approval.
