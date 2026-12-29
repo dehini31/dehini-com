@@ -580,9 +580,10 @@ accessible. Surveiller sa taille et le faire tourner hors racine publique. Ne pa
 ### 12. Emails : automatisations et invitations
 
 Onglet **« Emails »** de `https://dehini.com/impact/admin.html`. Tous les emails du défi (rappels, alertes,
-automatisations, invitations) partagent le même design : en-tête de marque avec bandeau titre, carte
-blanche, boutons lisibles, version téléphone, mode sombre là où la messagerie le permet, arabe de droite
-à gauche, version texte et lien de désabonnement en un clic (en-tête `List-Unsubscribe` reconnu par Gmail).
+automatisations, invitations) partagent le même design, celui de l'application (voir « 19 ») : en-tête vert
+forêt avec logo et bandeau titre, collines, carte papier, bouton moutarde, version téléphone, mode sombre là où
+la messagerie le permet, arabe de droite à gauche, version texte et lien de désabonnement en un clic (en-tête
+`List-Unsubscribe` reconnu par Gmail).
 
 **Emails automatiques** — ils partent tout seuls avec la tâche cron de chaque heure, dans la langue du
 compte. Chacun s'active ou se coupe d'un clic, avec son nombre d'envois, un **aperçu** (FR / AR / EN,
@@ -879,8 +880,15 @@ crème, collines et soleil, police Readex Pro dans les trois langues.
   mêmes pour les univers et les réponses (`icon()`).
 - Les ondes animées en arrière-plan sont retirées, comme dans l'application ; seul l'éclat au moment d'une réponse
   reste (coupé si le visiteur demande moins d'animations).
-- Les noms affichés ne changent pas (Défi Impact / تحدي الأثر / Impact Challenge). Les emails (`lib/mailer.php`) et la
-  page d'administration gardent leurs couleurs d'avant.
+- **Emails** (`lib/mailer.php`) : mêmes couleurs, dans `MAIL_COLORS`, `MAIL_UI` et `MAIL_RADIUS` (les messageries ne
+  lisent pas `gouache.css` : changer une couleur demande de la changer aux deux endroits). Un seul style de bouton,
+  moutarde ; les réponses et les chiffres portent une pastille de couleur. Deux petites images,
+  `assets/mail/logo.png` et `assets/mail/collines.png` (4 Ko en tout) : l'email reste complet si la messagerie les
+  bloque. Ne pas les renommer ni les supprimer, les emails déjà envoyés les affichent. La police reste celle de
+  l'appareil, car Gmail et Outlook ignorent les polices web.
+- Les **pages de désabonnement** ouvertes depuis les emails (`mail_page()` dans `api.php`) ont le même thème.
+- Les noms affichés ne changent pas (Défi Impact / تحدي الأثر / Impact Challenge). La page d'administration garde ses
+  couleurs d'avant.
 
 ## Stats Meta KPIs (`/metakpis/`)
 

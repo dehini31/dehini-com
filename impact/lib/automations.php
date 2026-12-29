@@ -294,7 +294,7 @@ function compose_onboard(array $u, ?array $q): array
     $href = site_url() . '?lang=' . $l . '#defi/all';
     $inner = m_steps($l, $steps);
     if ($q) $inner .= m_h($l, am($l, 'onb_q')) . m_question($l, $q, answer_link($l, $q));
-    $inner .= m_btn($l, $href, am($l, 'onb_cta'), 'ink');
+    $inner .= m_btn($l, $href, am($l, 'onb_cta'));
     $text = am($l, 'onb_title', ['name' => $name]) . "\n\n" . am($l, 'onb_sub') . "\n\n";
     foreach ($steps as $i => $st) $text .= ($i + 1) . '. ' . $st[0] . ' — ' . $st[1] . "\n";
     if ($q) $text .= "\n" . am($l, 'onb_q') . ' : ' . qtext($q, $l) . "\n";
@@ -310,7 +310,7 @@ function compose_verify(array $u): array
     $l = $u['lang'];
     $href = site_url() . 'api.php?action=verify&token=' . rawurlencode((string) $u['vtoken']);
     $inner = m_p($l, ms($l, 'hello', ['name' => $u['name']])) . m_p($l, am($l, 'ver_p'))
-        . m_btn($l, $href, am($l, 'ver_cta'), 'pos') . m_small($l, am($l, 'ver_ignore'), 'margin:18px 0 0');
+        . m_btn($l, $href, am($l, 'ver_cta')) . m_small($l, am($l, 'ver_ignore'), 'margin:18px 0 0');
     $text = ms($l, 'hello', ['name' => $u['name']]) . "\n\n" . am($l, 'ver_p') . "\n\n" . am($l, 'ver_cta') . ' : ' . $href . "\n\n" . am($l, 'ver_ignore');
     $subject = am($l, 'ver_subject');
     return [$subject, mail_layout($l, $subject, am($l, 'ver_pre'), $inner, [], [
@@ -328,19 +328,19 @@ function compose_milestone(array $u, int $n, array $split, ?array $storyQ): arra
     $explored = mail_pct($l, min(100, $n / $total * 100));
     $pos = mail_pct($l, $split[0] / $tot * 100);
     $inner = m_stats($l, [
-        [$pos, am($l, 'mil_pos'), '#07854b'],
-        [mail_pct($l, $split[1] / $tot * 100), am($l, 'mil_none'), '#5f677c'],
-        [mail_pct($l, $split[2] / $tot * 100), am($l, 'mil_neg'), '#d93b3b'],
+        [$pos, am($l, 'mil_pos'), 'pos'],
+        [mail_pct($l, $split[1] / $tot * 100), am($l, 'mil_none'), 'none'],
+        [mail_pct($l, $split[2] / $tot * 100), am($l, 'mil_neg'), 'neg'],
     ]);
     $text = am($l, 'mil_title', ['n' => $n, 'name' => $name]) . "\n" . am($l, 'mil_sub', ['p' => $explored]) . "\n\n"
         . $pos . ' ' . am($l, 'mil_pos') . "\n";
     if ($storyQ) {
         $href = site_url() . '?lang=' . $l . '#resultat/' . $storyQ['id'];
-        $inner .= m_p($l, am($l, 'mil_story', ['q' => qtext($storyQ, $l)])) . m_btn($l, $href, am($l, 'mil_cta_story'), 'pos');
+        $inner .= m_p($l, am($l, 'mil_story', ['q' => qtext($storyQ, $l)])) . m_btn($l, $href, am($l, 'mil_cta_story'));
         $text .= "\n" . am($l, 'mil_story', ['q' => qtext($storyQ, $l)]) . "\n" . $href;
     } else {
         $href = site_url() . '?lang=' . $l . '#resultat';
-        $inner .= m_btn($l, $href, am($l, 'mil_cta'), 'ink');
+        $inner .= m_btn($l, $href, am($l, 'mil_cta'));
         $text .= "\n" . am($l, 'mil_cta') . ' : ' . $href;
     }
     $subject = am($l, 'mil_subject', ['n' => $n, 'name' => $name]);
@@ -354,12 +354,12 @@ function compose_comeback(array $u, int $answered, int $total, int $newStories, 
     $l = $u['lang'];
     $name = (string) $u['name'];
     $stats = [[mail_num($l, $answered), am($l, 'cb_done')]];
-    if ($newStories > 0) $stats[] = [mail_num($l, $newStories), am($l, 'cb_new'), '#07854b'];
+    if ($newStories > 0) $stats[] = [mail_num($l, $newStories), am($l, 'cb_new'), 'pos'];
     if ($people >= 20) $stats[] = [mail_num($l, $people), am($l, 'cb_people')];
     $href = site_url() . '?lang=' . $l . '#defi/all';
     $inner = m_stats($l, $stats);
     if ($q) $inner .= m_h($l, am($l, 'cb_q')) . m_question($l, $q, answer_link($l, $q));
-    $inner .= m_btn($l, $href, am($l, 'cb_cta'), 'ink');
+    $inner .= m_btn($l, $href, am($l, 'cb_cta'));
     $sub = am($l, 'cb_sub', ['n' => mail_num($l, $answered), 't' => mail_num($l, $total)]);
     $text = am($l, 'cb_title', ['name' => $name]) . "\n" . $sub . "\n\n" . ($q ? am($l, 'cb_q') . ' : ' . qtext($q, $l) . "\n\n" : '') . am($l, 'cb_cta') . ' : ' . $href;
     $subject = am($l, 'cb_subject', ['name' => $name]);
@@ -375,7 +375,7 @@ function compose_liked(array $u, array $story, ?array $q, int $likes): array
     $title = $one ? am($l, 'lk_title_1') : am($l, 'lk_title_n', ['n' => mail_num($l, $likes)]);
     $href = site_url() . '?lang=' . $l . '#resultat';
     $inner = m_p($l, ms($l, 'hello', ['name' => $u['name']])) . m_story($l, $story, $q) . m_p($l, am($l, 'lk_p'), 'margin:6px 0 0')
-        . m_btn($l, $href, am($l, 'lk_cta'), 'pos');
+        . m_btn($l, $href, am($l, 'lk_cta'));
     $text = ms($l, 'hello', ['name' => $u['name']]) . "\n\n" . $title . "\n\n« " . mb_strimwidth((string) $story['exp'], 0, 320, '…') . " »\n\n" . am($l, 'lk_p') . "\n" . $href;
     $subject = $one ? am($l, 'lk_subject_1') : am($l, 'lk_subject_n', ['n' => mail_num($l, $likes)]);
     return [$subject, mail_layout($l, $subject, am($l, 'lk_pre'), $inner, auto_unsub($u, 'tips'), [
@@ -392,8 +392,8 @@ function compose_pro_welcome(array $u, array $p, array $check): array
     $href = site_url() . '?lang=' . $l . '#pro';
     $page = pro_url($p, $l);
     $inner = m_h($l, am($l, 'pw_h')) . m_checks($l, $items) . m_p($l, am($l, 'pw_p'), 'margin-top:8px')
-        . m_btn($l, $href, am($l, 'pw_cta'), 'pro')
-        . '<p style="margin:14px 0 0;font:700 14px ' . mail_font($l) . '"><a href="' . h($page) . '" style="color:#2f5bff;text-decoration:none">' . h(am($l, 'pw_view')) . ' &rarr;</a></p>';
+        . m_btn($l, $href, am($l, 'pw_cta'))
+        . '<p style="margin:14px 0 0;font:700 14px ' . mail_font($l) . '"><a href="' . h($page) . '" class="em-t" style="color:' . MAIL_UI['title'] . ';text-decoration:underline">' . h(am($l, 'pw_view')) . ' &rarr;</a></p>';
     $text = am($l, 'pw_title', ['pro' => $p['name']]) . "\n" . am($l, 'pw_sub') . "\n\n";
     foreach ($items as [$done, $t]) $text .= ($done ? '[x] ' : '[ ] ') . $t . "\n";
     $text .= "\n" . am($l, 'pw_p') . "\n\n" . am($l, 'pw_cta') . ' : ' . $href . "\n" . am($l, 'pw_view') . ' : ' . $page;
@@ -411,7 +411,7 @@ function compose_pro_nudge(array $u, array $p, array $check): array
     foreach ($check as $k => $done) $items[] = [$done, am($l, $k)];
     $href = site_url() . '?lang=' . $l . '#pro';
     $title = $missing === 1 ? am($l, 'pn_title_1') : am($l, 'pn_title_n', ['n' => $missing]);
-    $inner = m_p($l, ms($l, 'hello', ['name' => $u['name']])) . m_p($l, am($l, 'pn_p')) . m_checks($l, $items) . m_btn($l, $href, am($l, 'pw_cta'), 'pro');
+    $inner = m_p($l, ms($l, 'hello', ['name' => $u['name']])) . m_p($l, am($l, 'pn_p')) . m_checks($l, $items) . m_btn($l, $href, am($l, 'pw_cta'));
     $text = ms($l, 'hello', ['name' => $u['name']]) . "\n\n" . $title . "\n" . am($l, 'pn_p') . "\n\n";
     foreach ($items as [$done, $t]) $text .= ($done ? '[x] ' : '[ ] ') . $t . "\n";
     $text .= "\n" . am($l, 'pw_cta') . ' : ' . $href;
@@ -427,7 +427,7 @@ function compose_pro_report(array $u, array $p, array $st, array $prev, int $mon
     $l = $u['lang'];
     $m = mail_month($l, $monthTs);
     $T = $st['totals'];
-    $inner = m_stats($l, [[mail_num($l, $T['imp']), am($l, 'pr_imp'), '#b25f00'], [mail_num($l, $T['reach']), am($l, 'pr_reach')]])
+    $inner = m_stats($l, [[mail_num($l, $T['imp']), am($l, 'pr_imp')], [mail_num($l, $T['reach']), am($l, 'pr_reach')]])
         . m_stats($l, [[mail_num($l, $T['view']), am($l, 'pr_view')], [mail_num($l, $T['clicks']), am($l, 'pr_clicks')]]);
     $text = am($l, 'pr_title') . ' — ' . $m . "\n\n" . mail_num($l, $T['imp']) . ' ' . am($l, 'pr_imp') . "\n" . mail_num($l, $T['reach']) . ' ' . am($l, 'pr_reach') . "\n"
         . mail_num($l, $T['view']) . ' ' . am($l, 'pr_view') . "\n" . mail_num($l, $T['clicks']) . ' ' . am($l, 'pr_clicks') . "\n";
@@ -440,7 +440,7 @@ function compose_pro_report(array $u, array $p, array $st, array $prev, int $mon
     if ($st['top']) {
         $items = [];
         foreach ($st['top'] as [$qid, $n, $qt]) $items[] = [$qt, am($l, 'pr_times', ['n' => mail_num($l, $n)])];
-        $inner .= m_h($l, am($l, 'pr_top')) . m_bullets($l, $items, 'pro');
+        $inner .= m_h($l, am($l, 'pr_top')) . m_bullets($l, $items);
         $text .= "\n" . am($l, 'pr_top') . "\n";
         foreach ($items as [$qt, $n]) $text .= '- ' . $qt . ' (' . $n . ")\n";
     }
@@ -449,7 +449,7 @@ function compose_pro_report(array $u, array $p, array $st, array $prev, int $mon
         $text .= "\n" . am($l, 'pr_low') . "\n";
     }
     $href = site_url() . '?lang=' . $l . '#pro';
-    $inner .= m_btn($l, $href, am($l, 'pr_cta'), 'pro');
+    $inner .= m_btn($l, $href, am($l, 'pr_cta'));
     $text .= "\n" . am($l, 'pr_cta') . ' : ' . $href;
     $vars = ['pro' => $p['name'], 'm' => $m, 'imp' => mail_num($l, $T['imp']), 'view' => mail_num($l, $T['view']), 'clicks' => mail_num($l, $T['clicks'])];
     $subject = am($l, 'pr_subject', $vars);

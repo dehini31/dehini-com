@@ -298,8 +298,8 @@ function camp_compose(array $c, array $r): array
         $b = [[cm($l, 'pro_b1'), cm($l, 'pro_b1p')], [cm($l, 'pro_b2'), cm($l, 'pro_b2p')], [cm($l, 'pro_b3'), cm($l, 'pro_b3p')], [cm($l, 'pro_b4'), cm($l, 'pro_b4p')]];
         $steps = [[cm($l, 'pro_s1'), cm($l, 'pro_s1p')], [cm($l, 'pro_s2'), cm($l, 'pro_s2p')], [cm($l, 'pro_s3'), cm($l, 'pro_s3p')]];
         $cta = $go('?lang=' . $l . '#pro');
-        $inner .= m_h($l, cm($l, 'pro_why_h')) . m_bullets($l, $b, 'pro') . m_h($l, cm($l, 'pro_how')) . m_steps($l, $steps, 'pro')
-            . m_btn($l, $cta, cm($l, 'pro_cta'), 'pro') . m_small($l, cm($l, 'pro_ps'), 'margin:16px 0 0');
+        $inner .= m_h($l, cm($l, 'pro_why_h')) . m_bullets($l, $b) . m_h($l, cm($l, 'pro_how')) . m_steps($l, $steps)
+            . m_btn($l, $cta, cm($l, 'pro_cta')) . m_small($l, cm($l, 'pro_ps'), 'margin:16px 0 0');
         $text .= "\n" . cm($l, 'pro_why_h') . "\n";
         foreach ($b as [$t, $p]) $text .= '- ' . $t . ' : ' . $p . "\n";
         $text .= "\n" . cm($l, 'pro_cta') . ' : ' . $cta . "\n\n" . cm($l, 'pro_ps');
@@ -319,7 +319,7 @@ function camp_compose(array $c, array $r): array
         }
         if ($data['people'] >= 50) {
             $stats = [[mail_num($l, $data['people']), cm($l, 'p_people')], [mail_num($l, $data['answers']), cm($l, 'p_answers')]];
-            if ($data['stories'] >= 5) $stats[] = [mail_num($l, $data['stories']), cm($l, 'p_stories'), '#07854b'];
+            if ($data['stories'] >= 5) $stats[] = [mail_num($l, $data['stories']), cm($l, 'p_stories'), 'pos'];
             $inner .= m_stats($l, $stats);
         }
         $steps = [[cm($l, 'p_s1'), cm($l, 'p_s1p')], [cm($l, 'p_s2'), cm($l, 'p_s2p')], [cm($l, 'p_s3'), cm($l, 'p_s3p')]];
@@ -330,7 +330,7 @@ function camp_compose(array $c, array $r): array
             $inner .= m_h($l, cm($l, 'p_story_h')) . m_story($l, $st, $qs[(int) $st['qid']] ?? null, $st['author'] !== '' ? '— ' . ugc((string) $st['author']) : '');
         }
         $cta = $go('?lang=' . $l . '#defi/all');
-        $inner .= m_btn($l, $cta, cm($l, 'p_cta'), 'pos') . m_small($l, cm($l, 'p_free'), 'margin:14px 0 0');
+        $inner .= m_btn($l, $cta, cm($l, 'p_cta')) . m_small($l, cm($l, 'p_free'), 'margin:14px 0 0');
         $text .= cm($l, 'p_how') . "\n";
         foreach ($steps as $i => [$t, $p]) $text .= ($i + 1) . '. ' . $t . ' — ' . $p . "\n";
         $text .= "\n" . cm($l, 'p_cta') . ' : ' . $cta . "\n" . cm($l, 'p_free');
@@ -349,9 +349,9 @@ function m_story_q(string $l, array $q, string $meta, string $href): string
     $f = mail_font($l);
     $side = $l === 'ar' ? 'right' : 'left';
     return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 10px"><tr>'
-        . '<td class="em-soft" style="background:' . MAIL_UI['soft'] . ';border-radius:14px;border-' . $side . ':4px solid #d93b3b;padding:14px 16px">'
+        . '<td class="em-soft" style="background:' . MAIL_UI['soft'] . ';border-radius:' . MAIL_RADIUS['md'] . ';border-' . $side . ':4px solid ' . MAIL_COLORS['neg'] . ';padding:14px 16px">'
         . '<a href="' . h($href) . '" class="em-t" style="font:700 15px/1.45 ' . $f . ';color:' . MAIL_UI['title'] . ';text-decoration:none">' . h(typo($l, qtext($q, $l))) . '</a>'
-        . ($meta !== '' ? '<p style="margin:4px 0 0;font:700 12px/1.4 ' . $f . ';color:#d93b3b">' . h($meta) . '</p>' : '')
+        . ($meta !== '' ? '<p style="margin:4px 0 0;font:700 12px/1.4 ' . $f . ';color:' . MAIL_UI['muted'] . '" class="em-m">' . m_dot($l, MAIL_COLORS['neg']) . h($meta) . '</p>' : '')
         . '</td></tr></table>';
 }
 
