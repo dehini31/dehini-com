@@ -70,14 +70,10 @@ export function Rich({ text, emColor = C.pos, ...props }: TxtProps & { text: str
   return <Txt {...props}>{parts}</Txt>;
 }
 
-/** Icônes qui indiquent une direction : retournées en arabe (lecture de droite à gauche). */
-const DIRECTIONAL = new Set<IconName>(['arrow-left', 'arrow-right', 'chevron-left', 'chevron-right', 'chevrons-left', 'chevrons-right', 'log-out', 'send']);
-
-/** Icône Feather ; les flèches se retournent en arabe (flip force le choix). */
+/** Icône Feather ; les flèches se retournent en arabe. */
 export function Icon({ name, size = 20, color = C.ink, flip, style }: { name: IconName; size?: number; color?: string; flip?: boolean; style?: StyleProp<TextStyle> }) {
   const { rtl } = useApp();
-  const turn = rtl && (flip ?? DIRECTIONAL.has(name));
-  return <Feather name={name} size={size} color={color} style={[turn ? { transform: [{ scaleX: -1 }] } : null, style]} />;
+  return <Feather name={name} size={size} color={color} style={[flip && rtl ? { transform: [{ scaleX: -1 }] } : null, style]} />;
 }
 
 type BtnKind = 'pos' | 'ink' | 'white' | 'line' | 'ghost' | 'danger';

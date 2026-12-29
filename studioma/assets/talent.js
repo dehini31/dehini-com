@@ -229,7 +229,7 @@
         ${SM.availChip(u.availability)}
         ${u.skills.length ? html`<div class="chips-list">${u.skills.slice(0, 4).map((s) => html`<span class="chip">${s}</span>`)}${u.skills.length > 4 ? html`<span class="chip">+${u.skills.length - 4}</span>` : ''}</div>` : ''}
         <div class="tcard-proof" title="Proof of work">${u.proof.studio ? html`<span class="vbadge v-studio">${icon('badge')}${u.proof.studio} Studio-verified</span>` : ''}${u.proof.client ? html`<span class="vbadge v-client">${icon('shield')}${u.proof.client} client-confirmed</span>` : ''}${u.proof.self ? html`<span class="vbadge v-self">${icon('user')}${u.proof.self} self-reported</span>` : ''}${u.proof.recommendations ? html`<span class="vbadge v-self">${icon('quote')}${fmt.plural(u.proof.recommendations, 'recommendation')}</span>` : ''}${!u.cases && !u.proof.recommendations ? html`<span class="muted small">No published work yet</span>` : ''}</div>
-        <footer class="row"><button class="btn-icon${u.saved ? ' is-on' : ''}" data-act="talent-save" data-id="${u.id}" aria-pressed="${u.saved}" title="${u.saved ? 'Saved' : 'Save this professional'}" aria-label="Save ${u.name}">${icon('bookmark')}</button><span class="grow"></span>
+        <footer class="row"><button class="btn-icon${u.saved ? ' is-on' : ''}" data-act="talent-save" data-id="${u.id}" aria-pressed="${u.saved ? 'true' : 'false'}" title="${u.saved ? 'Saved' : 'Save this professional'}" aria-label="Save ${u.name}">${icon('bookmark')}</button><span class="grow"></span>
           <a class="btn btn-soft btn-sm" href="#/messages/${u.handle}">${icon('message')}Contact</a><button class="btn btn-primary btn-sm" data-act="talent-invite" data-id="${u.id}">${icon('user-plus')}Invite</button></footer>
       </article>`;
     const load = async (more) => {
@@ -244,7 +244,7 @@
     SM.changes['talent-filter'] = (el) => { TF[el.dataset.name] = el.type === 'checkbox' ? el.checked : el.value; load(); };
     SM.actions['talent-more'] = () => load(true);
     SM.actions['talent-reset'] = () => { Object.assign(TF, { q: '', skill: '', platform: '', industry: '', language: '', location: '', availability: '', experience: '', portfolio: false, saved: false }); SM.navigate(); };
-    SM.actions['talent-save'] = async (el) => { const on = !el.classList.contains('is-on'); if (await SM.try(SM.post('talent_save', { uid: +el.dataset.id, on }))) { el.classList.toggle('is-on', on); SM.toast(on ? 'Saved to your talent list' : 'Removed from your list'); } };
+    SM.actions['talent-save'] = async (el) => { const on = !el.classList.contains('is-on'); if (await SM.try(SM.post('talent_save', { uid: +el.dataset.id, on }))) { el.classList.toggle('is-on', on); el.setAttribute('aria-pressed', String(on)); SM.toast(on ? 'Saved to your talent list' : 'Removed from your list'); } };
     SM.actions['talent-invite'] = (el) => SM.collabDialog(people.find((u) => u.id === +el.dataset.id));
     load();
   });

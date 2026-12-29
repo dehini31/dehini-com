@@ -1,7 +1,7 @@
 Options -Indexes
 
 # Logos des pages pro : images seulement, aucun script exécuté.
-<FilesMatch "\.(php|phtml|phar|php3|php4|php5|pl|py|cgi|sh|exe|html?|svg)$">
+<FilesMatch "^(?![a-f0-9]{20}\.(?:webp|png|jpg)$).+">
   Require all denied
 </FilesMatch>
 

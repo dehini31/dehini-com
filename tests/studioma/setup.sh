@@ -57,4 +57,7 @@ else
 fi
 # Les batteries historiques (et billing.js) créent des comptes sans l'offre de lancement : ils restent en Free.
 [ "${PROMO:-0}" = "1" ] || echo "define('STM_LAUNCH_PROMO', false);" >> "$DIR/public_html/studioma/config.php"
+# Mode Simple (studioma/lib/views.php) : les batteries historiques testent le tableau actuel (Mode Avancé) ; modes.js
+# (SIMPLE=1) garde le réglage de production, où les nouveaux comptes arrivent en Mode Simple.
+[ "${SIMPLE:-0}" = "1" ] || echo "define('STM_SIMPLE_MODE_DEFAULT', false);" >> "$DIR/public_html/studioma/config.php"
 echo "OK $DIR"

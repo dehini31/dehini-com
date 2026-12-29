@@ -1,0 +1,10 @@
+# Dossier du site dehini.com : seuls les fichiers de site/assets/ sont publics.
+# lib/ (logique), views/ (modèles) et config.php ne doivent jamais être servis.
+Options -Indexes
+<IfModule mod_authz_core.c>
+  Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+  Order allow,deny
+  Deny from all
+</IfModule>

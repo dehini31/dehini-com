@@ -34,11 +34,11 @@
       ${pubBlock(p.pub)}
       ${p.share_id ? (p.shared ? html`<div class="post-shared">${byline(p.shared)}${p.shared.body ? html`<p class="post-body clamp-4">${SM.linkify(p.shared.body)}</p>` : ''}${mediaGrid(p.shared.media)}${pubBlock(p.shared.pub)}</div>` : html`<div class="post-shared muted">This post is no longer available.</div>`) : ''}
       <footer class="post-actions">
-        <button class="post-act${p.liked ? ' is-on' : ''}" data-act="post-like" data-id="${p.id}" aria-pressed="${p.liked}" aria-label="Like${p.likes ? ' (' + p.likes + ')' : ''}">${icon('heart')}<span>${p.likes || ''}</span><em>Like</em></button>
+        <button class="post-act${p.liked ? ' is-on' : ''}" data-act="post-like" data-id="${p.id}" aria-pressed="${p.liked ? 'true' : 'false'}" aria-label="Like${p.likes ? ' (' + p.likes + ')' : ''}">${icon('heart')}<span>${p.likes || ''}</span><em>Like</em></button>
         <button class="post-act" data-act="post-comments" data-id="${p.id}" aria-label="Comments${p.comments ? ' (' + p.comments + ')' : ''}">${icon('comment')}<span>${p.comments || ''}</span><em>Comment</em></button>
         <button class="post-act" data-act="post-share" data-id="${p.share_id || p.id}" aria-label="Share">${icon('share')}<em>Share</em></button>
         <span class="grow"></span>
-        <button class="post-act${p.saved ? ' is-on' : ''}" data-act="post-save" data-id="${p.id}" aria-pressed="${p.saved}" title="Save">${icon('bookmark')}</button>
+        <button class="post-act${p.saved ? ' is-on' : ''}" data-act="post-save" data-id="${p.id}" aria-pressed="${p.saved ? 'true' : 'false'}" title="Save">${icon('bookmark')}</button>
       </footer>
       <div class="post-comments" hidden></div>
     </article>`;
@@ -47,6 +47,7 @@
     if (needLogin()) return;
     const on = !el.classList.contains('is-on');
     el.classList.toggle('is-on', on);
+    el.setAttribute('aria-pressed', String(on));   // l'état lu par les lecteurs d'écran suit le bouton
     const r = await SM.try(SM.post('post_like', { id: +el.dataset.id, on }));
     if (r) el.querySelector('span').textContent = r.likes || '';
   };
@@ -54,6 +55,7 @@
     if (needLogin()) return;
     const on = !el.classList.contains('is-on');
     el.classList.toggle('is-on', on);
+    el.setAttribute('aria-pressed', String(on));
     if (await SM.try(SM.post('post_save', { id: +el.dataset.id, on }))) SM.toast(on ? 'Saved to your collection' : 'Removed from saved');
   };
   const drawComments = (box, id, list) => SM.set(box, html`
@@ -184,6 +186,8 @@
       <div class="feed-col">
         <h1 class="sr-only">Home</h1>
         ${SM.promoBanner ? SM.promoBanner() : ''}
+        ${SM.setupBanner ? SM.setupBanner() : ''}
+        <div id="ob-tip-home" class="ob-tip-slot"></div>
         <div id="ms-feed" class="ms-mobile"></div>
         <div class="panel composer" data-act="compose" role="button" tabindex="0">${SM.avatar(SM.me, 'av-m')}<span class="composer-in">Share a result, a lesson learned, a behind-the-scenes…</span><span class="btn btn-soft btn-sm">${icon('image')}Media</span></div>
         <div class="tabs"><a class="tab${tab === 'home' ? ' is-active' : ''}" href="#/">${icon('home')}For you</a><a class="tab${tab === 'saved' ? ' is-active' : ''}" href="#/?tab=saved">${icon('bookmark')}Saved</a></div>
@@ -199,6 +203,7 @@
     </div>`);
     // Parcours du créateur : le prochain jalon (assets/journey.js), dans la colonne de droite ou, sur téléphone, dans le fil.
     if (SM.milestoneWidget) SM.milestoneWidget([SM.$('#ms-rail'), SM.$('#ms-feed')]);
+    if (SM.onboardTip) SM.onboardTip(SM.$('#ob-tip-home'), 'home', 0);
     const empty = tab === 'saved'
       ? SM.empty('bookmark', 'Nothing saved yet', 'Tap the bookmark on a post to keep it here.')
       : SM.empty('compass', 'Your feed is ready to fill', 'Follow professionals and companies, or share your first update.', html`<div class="row"><a class="btn btn-primary" href="#/discover">${icon('compass')}Discover people</a><button class="btn btn-soft" data-act="compose">Write a post</button></div>`);

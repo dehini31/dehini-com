@@ -9,8 +9,9 @@ politique de sécurité (CSP).
 tests/studioma/run.sh /tmp/stm-test
 ```
 
-`run.sh` prépare un hébergement neuf, lance le serveur PHP (port 8097) et exécute seize batteries, chacune sur une
-base vide. Les événements Meta (API Conversions) sont écrits dans `meta.jsonl` (faux ensemble de données) ; dans le
+`run.sh` prépare un hébergement neuf, lance le serveur PHP (port 8097) et exécute vingt batteries, chacune sur une
+base vide. Les batteries historiques tournent avec `STM_SIMPLE_MODE_DEFAULT` à `false` (le tableau actuel, Mode
+Avancé) ; `modes.js`, `cards.js`, `templates.js` et `onboarding.js` tournent avec `SIMPLE=1` (réglage de production). Les événements Meta (API Conversions) sont écrits dans `meta.jsonl` (faux ensemble de données) ; dans le
 navigateur, un faux script du pixel note les appels à `fbq` :
 
 **`api.js` — l'API seule** (Node, sans navigateur) :
@@ -242,9 +243,60 @@ passe de test `test-owner-pass`) :
   (404 depuis le web, exécution en ligne de commande) ; journal de l'administration ; page sans script en ligne
   ni pixel, CSP appliquée.
 
+**`modes.js` — Mode Simple et Mode Avancé** (`setup.sh` avec `SIMPLE=1`) : schéma v15 ; étapes des modèles et
+affichage par défaut des Studios ; règle d'affichage échelon par échelon (choix du Studio, défaut du compte qui remplace
+les choix par Studio, interrupteur coupé, compte existant gardé en Mode Avancé, défaut du Studio, nouveau compte) ;
+bascule sans effet sur les cartes, colonnes, niveaux, historique, validations ni « rev », ni sur l'affichage des autres ;
+non-membre, sans compte, invité d'un lien refusés ; correspondance des colonnes réservée aux responsables, validée
+(étape, Studio d'un autre, défaut inconnu), jamais déduite d'un nom ; colonnes créées, dupliquées, redevenues ordinaires,
+restaurées (colonne et niveau) ; déplacements avec les mêmes droits. Navigateur : premiers pas → Mode Simple, ajout
+rapide, mêmes cartes dans les deux modes, étape suivante (relais automatique, validation en attente confirmée ou non,
+relais manuel), panneau de la carte, réglage des étapes, Studio non correspondant et suggestions, cliente et
+collaborateur, Settings › Studio view, lien d'invité, téléphone (puces, 375 et 320 px), droite à gauche, aucune erreur
+ni violation de CSP.
+
+**`cards.js` — la carte intelligente** (`setup.sh` avec `SIMPLE=1`) : schéma v16 ; carte avec son seul titre (rien
+d'inventé) et type facultatif (Post, Reel, Story, Carousel, Video, Article, Task) ; carte d'avant le module ouverte sans
+perte (description, dates, check-list, commentaire, validation, historique) ; script nettoyé, légende et direction en
+texte brut, historique, copie à la duplication, droits ; prochaines actions (idée vide, production, publication à
+confirmer, tâche « completed », résultats, étude de cas sans doublon, Insights sans Task, validation : demandeur, manager,
+cliente, propriétaire, modifications demandées, relais manuel, Studio correspondant ou non, invité) ; actions proposées
+exécutées avec succès ; serveur MCP (lecture, écriture des nouveaux champs, compatibilité, création là où arrivent les
+idées) ; boîte à idées (privée, isolement, refus sans perte, rangement en carte). Navigateur : six parties, Mode Simple
+(replié) et Mode Avancé (tout ouvert), « Develop idea » puis Échap (enregistré quand même), action exécutée, « Mark as
+published » confirmé ou annulé, échec d'enregistrement simulé (texte gardé, synchronisation sans effacement, « Retry »),
+alerte avant de quitter, brouillon de commentaire, historique filtré, cliente, invité, capture rapide et rangement,
+ajout rapide avec type, téléphone 375 / 320 px, droite à gauche, aucune erreur ni violation de CSP.
+
+**`templates.js` — les modèles de Studio** (`setup.sh` avec `SIMPLE=1`) : schéma v17 ; bibliothèque (8 modèles
+officiels + les 3 historiques), chaque définition officielle valide et sans alerte ; modèles historiques identiques à
+`studio_create` ; aperçu sans écriture (dates relatives, fuseau, paramètres, répétitions) ; Studio créé (niveaux,
+colonnes, relais, étapes, cartes d'exemple marquées, check-lists, historique), modèle inchangé, même `request_id` rejoué
+et trois envois simultanés : un seul Studio ; une carte parcourt chaque modèle officiel jusqu'à « done » (relecture
+avant la colonne finale, relais automatique ou manuel au bon moment, étape suivante de l'attente client) ; 23 définitions
+invalides refusées sans erreur du serveur ; modèles personnels (brouillon, approbation, versions, autre compte :
+introuvable) ; droits (collaborateur, viewer, responsable sans cartes d'exemple) ; Studio enregistré comme modèle sans
+aucune donnée privée, aller-retour (relais choisi, colonne unique) ; cartes d'exemple sans XP (modifiées, dupliquées) ;
+formule appliquée (aperçu, refus, tout annulé) ; serveur MCP (7 outils, brouillons, approbation obligatoire, modèle
+approuvé jamais remplacé, `request_id`) ; compte supprimé. Navigateur : bibliothèque, filtres, aperçu, « Use template »
+→ Mode Simple puis Avancé, approbation d'un brouillon, « Save as template », téléphone, droite à gauche, nom hostile
+affiché comme du texte, aucune erreur ni violation de CSP.
+
+**`onboarding.js` — les premiers pas guidés** (`setup.sh` avec `SIMPLE=1`) : schéma v18 ; nouveau compte conduit aux
+premiers pas, compte existant jamais ; cinq objectifs, recommandations (chaque objectif × catégorie : 1 à 3 modèles
+officiels) ; avancement, reprise, passage puis reprise ; création par le système de modèles (nom sans `{{…}}`, 4 cartes
+d'exemple au plus, Mode Simple pour la personne, Mode Avancé disponible) ; demande rejouée et envois simultanés : un seul
+projet ; Studio archivé : nouvel identifiant ; premières actions (formule, validateur absent → Share, cliente invitée →
+carte) ; fin automatique à la première carte ; mesures (première carte, première action, entonnoir sans contenu) ;
+conseils un à la fois ; assistant de nouveau projet sans préférence changée ; entreprise ; formule ; conditions
+d'utilisation ; suppression du compte. Navigateur : inscription → trois étapes → idée ajoutée ; flèches du clavier ;
+réponse perdue puis nouvel essai (un seul projet, `#/welcome` et `#/setup`) ; rechargement ; bannière de reprise ;
+passage ; compte existant → assistant ; téléphone (375 px, toucher), droite à gauche, aucune erreur ni violation de CSP.
+
 **`e2e.js` — l'application dans Chromium** (Playwright), avec trois comptes dans trois navigateurs :
 
-- landing ; inscription ; premiers pas (profil, premier Studio avec le modèle par défaut) ;
+- landing ; inscription ; premiers pas (objectif) passés avec « Skip », puis profil (fenêtre du profil) et premier projet
+  avec la fenêtre « New project » et le modèle par défaut ;
 - cartes créées à la suite, réordonnées et déplacées au glisser-déposer (ordre conservé après rechargement),
   relais automatique vers Production puis manuel vers Publication ;
 - panneau d'une carte : tous les champs, script mis en forme, check-list, pièce jointe, commentaire, historique ;

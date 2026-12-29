@@ -1,43 +1,177 @@
+## 2026-12-18 | Claude Code | claude/confident-hamilton-t99rbn (parcours de découverte)
+
+Demande du propriétaire : ne plus présenter un expert, laisser le visiteur découvrir ce dont il a besoin puis le
+contacter. Décision D9, README « Mise en page › Parcours de découverte ». Accueil : 9 situations
+(`situations()` dans `site/lib/content.php`), un panneau à la fois (`home.js`), contact pré-rempli
+`/contact?situation=<clé>` (`index.php` `page_contact`, `contact.php`), WhatsApp avec la situation ; « Expertises »
+→ « Solutions » titrées par le besoin (adresses inchangées) ; en-tête et pied : « Me contacter ». Textes en/ar
+ajoutés. Aucun schéma, aucune donnée, aucune adresse supprimés. Tests : `tests/site/run.sh` OK (55 unitaires,
+114 e2e dont 8 nouveaux), aucun débordement 360–1024 px en fr/en/ar. Commit poussé ; **PR dehini31/dehini-com#117 ouverte
+(non fusionnée, pas de déploiement)** : le propriétaire fusionne. Le titre SEO et le JSON-LD (« Consultant… ») sont inchangés.
+
+## 2026-12-18 | Claude Code | claude/confident-hamilton-t99rbn
+
+Refonte de la mise en page de dehini.com (demande « redesign », réponses : refonte complète, mêmes couleurs).
+Base origin/main 5a90de2. Fichiers : `site/assets/site.css`, `site/views/layout.php`, `home.php`, `_parts.php`,
+`site/lib/view.php` (ordre du menu), `site/assets/home.js` (libellés du curseur traduits), `site/lib/i18n/*.json`.
+Aucun changement de données, d'adresse, de formulaire ni de schéma. Décision D8 (docs/DECISIONS.md), README
+« Mise en page ». Tests : `tests/site/run.sh` OK (unitaires + 107 e2e), aucun débordement 360–1440 px en fr/en/ar.
+Commit poussé sur la branche, **pas de PR ni de déploiement** : le propriétaire valide d'abord.
+Suite : PR seulement si le propriétaire la demande ; vérifier /, /en, /ar et l'admin après sa fusion.
+
+## 2026-12-18 | Codex | codex/baynana-groups-1218
+
+Groupes privés entre 2 et 100 comptes sociaux. Schéma additif v20, pas de changement des duos. Tests locaux comparaison et devinettes à 100 comptes, devinettes à 3, migration v19 et restauration v18, API duo et navigateur OK. Vérifier la disponibilité publique après intégration. Pas de test de charge en production.
+
+## 2026-12-18 | Codex | codex/baynana-two-20261217
+
+Retrait temporaire de la création impact_letters (catalogue, invitation web, validation API). Aucune migration ni suppression de messages. PHP -l OK, baynana_pair et baynana_web OK en local. Vérifier le catalogue après déploiement. Deux joueurs par session.
+
+## 2026-12-17 - Codex - codex/baynana-deploy-20261217
+Base 97d23b9. Livraison ciblee de Entre nous approuvee : trois modes, invitations entre deux
+appareils, anciens parcours retires sans purge. Aucun changement de schema ni de impact/index.html.
+Validation isolee : PHP, 11 manches, refus ancien mode, lien unique, confidentialite et invite web mobile.
+Les anciens tests de creation des cinq modes retires restent a migrer. Verifier go.php et lib_packs
+apres passage du cron, puis une partie sur deux appareils. Retour par revert de cette livraison.
+
+## 2026-12-16 - Impact hosting hardening
+
+Base 081e848, branch codex/impact-hosting-hardening-20261216. Impact only, no migration.
+HTTPS and headers, restricted uploads, private PHP log, generic DB error. No Play release.
+Check HTTPS, redirects, API and public assets after merge. Verify server permissions and 2FA in cPanel.
+
+## 2026-12-16 - Impact performance checkpoint, local only
+
+Branch codex/impact-rc-remediation-20261215 from abb80a8, Android d0573b2. No push or deployment.
+GET chat dependencies reduced, empty circle shortcut, conditional answers, public assets only.
+Mixed test 10k: 1426 -> 1564 served of 10000 scheduled, p95 worse, database OK. Not certified.
+Tests and next steps in tools/impact/RC-VALIDATION.md. Verify Linux web runtime and sustained capacity.
+
+## Current state - 2026-12-16 / Impact hosting audit (local)
+
+- Backend branch codex/impact-rc-remediation-20261215 at base checkpoint 5cc4dfe; test/docs checkpoint local only. No production mutation/deployment/push.
+- cPanel read-only verified shared CPU 100%, RAM 1 GiB, EP20, NPROC250, IOPS1024, no faults past 24h. OPcache selected but web SAPI unverified. HTTP /impact/ returns 200 without HTTPS redirect; HSTS/CSP/frame protection absent on Impact homepage. cPanel 2FA off. SSH refused, terminal inoperable; Linux permissions/backup recency remain unverified.
+- Isolated local load fixture v19, 10k accounts, 4 PHP workers, 20 client-side cap, 1 poll/user/20s. 100/500/1000 all served; 2500: 1592, 5000: 942, 10000: 1360 served, remaining dropped at cap. No error on sent requests; DB quick_check OK, FK zero. Not production capacity certification. See tools/impact/RC-VALIDATION.md and PC rc-host-load-10000.log.
+- Next: owner enables 2FA, approve compatible HTTPS/header/log remediation; Linux backup/rights/OPcache verification and staging sustained mixed load with hosting provider. No public-release recommendation pending these gates.
+
+## Current state - 2026-12-15 / Impact RC remediation (local)
+
+- Local branch `codex/impact-rc-remediation-20261215` from production `033ce21`. Additive schema v19, adult/owner voice policy, atomic rate limit/account deletion, backup safeguards, no idle receipt writes.
+- Local media 82 checks + password 17, 11 PHP suites successful after fixture retries, v19 migration/restore successful. A/B 2500 requests: 0 unnecessary receipt writes (was 2500). See `tools/impact/RC-VALIDATION.md`.
+- Production untouched. Linux permissions, OPcache web SAPI, hosting resources and real concurrency still unverified; SSH refused. Test staging and backup before owner-approved deployment. Android final regression not yet certified.
+
 # HANDOFF — read first, update last
 
-Shared memory between **Claude Code** and **OpenAI Codex** (protocol: `AGENTS.md` § 6). Keep the « Current
-state » block short and true; add a log entry at the top of « Log » after every meaningful task. Never write
-secrets here. Mark anything you could not verify as *(unverified)*.
+Short shared state for Claude Code and Codex (`AGENTS.md` § 6): current state, done, in progress, next. Keep it
+under ~80 lines; older detail goes to `docs/handoff-archive.md` (full log, incl. this file as it stood before the
+2.3.0 checkpoint). No secrets; mark anything not verified *(unverified)*.
 
-## Current state — 2026-12-01
+## Current state — 2026-12-13 (Claude Code, Impact Challenge 2.5.1)
+
+- **Server branch `claude/impact-2-5-1`** from `origin/main` `6e33a23` (2.5.0, PR #110), **draft PR #111**. Pushed;
+  **not merged, not deployed**. Rollback: `6e33a23` + SQLite backup. Map: `docs/DEVELOPMENT_HANDOVER.md`; deploy:
+  `docs/impact-2.5.1-deploiement.md`; decisions I14 (deletion), I15 (conversation).
+- **Server done**: soft deletion owner-only (`circle_delete`, `play_delete`, `duo_delete`), members hide closed items
+  (`play_hide_game`, `duo_hide`); Between Us conversation separate from the reveal (`duo_msgs`, `duo_msg_send`,
+  `duo_msg_delete`; voice gate no longer tied to the reveal); schema **v18** additive; web buttons + conversation
+  card in `go.php`.
+- **Android branch `claude/impact-2-5-1`** at `f9b74bb`, pushed, no PR (repo `impact-challenge-android`) from `d852ef5` (= `codex/impact-2-5-0-sound`,
+  2.5.0 / 10): delete / hide menus (circle, challenge live + quick, journey), Between Us system-bar overlap fixed,
+  conversation card (`DuoChat.kt`), strings `tools/i18n/strings_251.py`, **2.5.1 / versionCode 11**. Debug APK built,
+  nothing signed or published. The owner's PC branch `codex/impact-2-6-0-experience` (uncommitted 2.6.0 work) was
+  not touched.
+- **Voice**: production `IMPACT_MEDIA_ENABLED` is off (`media_voice_list` + `X-Impact-Media: 1` → 404), so the mic
+  is hidden by design. Owner enables it in the private config after the backup. No code forces it.
+- **Tests 2026-12-13 (all green)**: `tests/impact/run.sh` exit 0 (play 151, library 41, duo 88, duo_sync 114,
+  ourimpact 56, notify 60, group_pack 36, web.js 53, delete 73, google 31, password 17, v230 69, admin cookie);
+  `migration.sh`, `migration_v16.sh`, `migration_v17.py`, `migration_v18.py`, `media_local.py` OK. Android against a
+  local copy of this branch: full `testDebugUnitTest` 131 tests, 0 failures, 2 skipped by design (incl. new
+  `DeleteChatE2ETest`, screenshot `12_conversation` fr/ar/en); `lintRelease` 0 errors, no new warning; debug APKs
+  (production API, and a `-PimpactLocalApi` variant for a local server via `adb reverse`): sizes and SHA-256 in the
+  Android `docs/RELEASE_2.5.1.md` § 4. **No real-device test** (no ADB from the cloud session).
+  The Python tests ran through a Linux wrapper around `php` kept in the scratchpad only.
+- **Next (owner)**: install the debug APK (`adb install -r`), validate; review PR #111; backup, merge, enable media;
+  sign and publish 2.5.1 / 11. Not done: images in the conversation, native push (no provider; needs approval).
+
+## Current state - 2026-12-13 (ChatGPT, Impact Challenge 2.5.0)
+
+- Feature branch codex/impact-2-5-0-sound from main 7946bf1; Android companion branch same name. Owner requested server update; prepare PR for owner merge only, backup first. Production unchanged.
+- Password change with reauthentication/session revocation, reset conditional/transactional. Photos/voice notes, additive v17, media flag off by default. See docs/impact-2.5.0-deploiement.md.
+- Confirmed isolated checks: 53 media, 17 password, 12 migration and rollback, 151 legacy game/circle/profile. Google test blocked at fixture OpenSSL certificate creation; full regression and two-device acceptance pending. PHP isolated runtime.
+- Android Release 2.5.0 / 10 built unsigned, 16,804,109 bytes. Sign with original upload key; Play code availability not verified. Before owner merges, require cPanel backup, then verify migration, PHP/GD and activate media flag.
+
+## Current state — 2026-12-12
 
 | | |
 |---|---|
+| Latest work (other branch) | **dehini.com 2027 site — merged and live**: PR #98 merged into `main` (`06668a4`); the owner ran `deploy.sh` and the new site answers on https://dehini.com (checked 2026-12-12 from outside: new title, `/diagnostic`, `/site/assets/*`, new admin files). **Admin issue found**: « Impossible de charger le contenu » after login in the owner's usual browser only (a private window works) = a stale duplicate `dehini_admin` cookie sent first. Fix (cookie `path=/` + `Lax`; duplicates: signed-in one kept, others erased) pushed on `claude/confident-hamilton-t99rbn`, **not merged** (see the Log entry of 2026-12-12) |
+| Parallel work (other branch) | **ELBAHI FERTI multi-page site** (2026-12-03) on **`claude/el-bahi-com`** — since merged into `main` (PR #97, `740cb15`, seen in `git log` on 2026-12-08; see the Log entry of 2026-12-03): independent of Studioma, touches only `elbahiferti/`, `tests/elbahiferti/`, docs |
 | Last agent | Claude Code (cloud session) |
-| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`); application code identical to `origin/main` `ed3341d` (the owner merged `main` back into the branch with PR #87). No open pull request |
-| Base code | `main` @ `ed3341d` = Merge PR #86 (PayPal; DB **v14**). **`main` = production**, copied by hand by the owner. PR #86 **verified live** 2026-11-23 (`paypal-webhook.php` 405, `paddle-webhook.php` 404) |
+| Branch | **`claude/trusting-keller-rynk1j`** (tracks `origin/claude/trusting-keller-rynk1j`): fast-forwarded to `main` `4aba1c1` (M3 merged, PR #95), then the **M4 Onboarding commits** on top. **No open pull request** for M4 (not asked yet) |
+| Base code | `main` @ `4aba1c1` (Studioma M1 + M2 + M3, DB **v17**). **`main` = production, deployed automatically**: the README « Installation › 4 » cron runs every 5 minutes on the server (verified 2026-12-02 in the owner's `crontab -l`; errors in `~/deploy-dehini.log`), so **a merge into `main` is live within 5 minutes, migrations included, for every user**. Nightly SQLite backup at 03:17 to `~/backups/studioma-<day>.sqlite` (7 days). M2/M3 live state after PR #93/#95: *(unverified from this session)* |
 | Checkpoint | the commit that last changed this file: `git log -1 --format='%H %s' -- HANDOFF.md` |
 | Uncommitted work at checkpoint | none |
-| In progress | **Studioma evolution program** (owner's master instructions 2026-12-01): **audit done, documentation only**; waiting for the owner's answers (Q1–Q6) and the first module prompt |
-| Last task changed application code? | **no** — documentation only |
+| In progress | **Studioma evolution program** (decision S42): M1, M2, M6 (« Module 03 ») done and merged; **M8 Onboarding = owner's « Module 04 » done** (decision S46, DB **v18**) — committed and pushed on the branch, **not merged, not deployed**. Stopped as the program requires; waiting for the owner's review (merging deploys it within 5 minutes) and the next module prompt (recommended order: M7 Reports) |
+| Last task changed application code? | **yes** — Studioma (onboarding server + UI, migration v18, welcome replaced, admin funnel, tests, docs) |
 | Codex access | **not verified** — Codex has not been run on this repository from this session |
 
-**Start here (Codex or Claude)**
+## Current state — 2026-12-12 (Claude, Impact Challenge 2.4.0)
 
-1. `git fetch origin`, then `git switch claude/trusting-keller-rynk1j` (or `git switch -c codex/<topic> origin/claude/trusting-keller-rynk1j`).
-2. Read **`docs/studioma-evolution.md`** (vision, approved modules M1–M8, audit A–J, sequence, acceptance criteria,
-   progress table, open questions), then `docs/studioma-security.md` and `docs/studioma-mcp-tools.md`; decisions S42
-   (program), S41 (PayPal), S36–S40.
-3. Program protocol (one module per prompt, audit → plan → implement → tests → docs → **stop**): § 14 of
-   `docs/studioma-evolution.md` and `CLAUDE.md` « Studioma evolution program ».
-4. Checks: `AGENTS.md` § 5 (lint, then `tests/studioma/run.sh`, ~25 min, 16 suites + `billing-config.php`).
+- **`origin/main` = production**: `1137484` (contains Impact 2.3.0, PR #108 `10c1b1e`, schema v15; live state
+  *(unverified)*). Android `main` = `998d7ff` (2.3.0 / 8).
+- **Impact Challenge 2.4.0 « Social Experiences & Shared Journey » — code complete, waiting for the owner**: branch
+  **`claude/impact-2-4-0-journey`** here (from `1137484`) and in `dehini31/impact-challenge-android` (from
+  `998d7ff`), committed and pushed, **draft PRs** dehini31/dehini-com#109 and dehini31/impact-challenge-android#6,
+  **not merged, nothing deployed, nothing signed or published**. Decision I13.
+- Docs: contract `docs/impact-2.4.0-contrat.md`; deployment `docs/impact-2.4.0-deploiement.md` (**server before
+  app**, backup, read-only check, suspension `IMPACT_DUO_SYNC_ENABLED false`, rollback); README Impact § 17;
+  Android `docs/RELEASE_2.4.0.md` (release notes ar/fr/en ≤ 500 chars + test report).
+- Old 2.3.0 sections of this file: `docs/handoff-archive.md` (entry of 2026-12-12).
 
-**Done this session (documentation only, committed and pushed)**
-- `docs/studioma-evolution.md` (new): audit A–J, module mapping, debt/risks, DB/API impact, MCP gaps, sequence
-  (M1 → M2 → M6 → M8 → M7 → M4 → M3 → M5), acceptance criteria, owner questions Q1–Q6, progress table, baseline.
-- `docs/studioma-mcp-tools.md` (new, generated from `mcp_tools()`: 44 tools, reuse of `api_*`, gaps G1–G12).
-- `docs/studioma-security.md` (new: roles/capabilities, isolation, guests, files, MCP, entry points, checklist).
-- DECISIONS S42, ROADMAP (program + current statuses), PROJECT_CONTEXT pointers (schema v14 in `main`),
-  `CLAUDE.md` short program section, `AGENTS.md` § 7 pointers.
+## Done — 2.4.0 (verified 2026-12-12)
 
-**Owner decisions needed before modules** (details § 11 of the evolution doc): Q1 AI via MCP only or also a built-in
-LLM; Q2 Arabic RTL-safe only or full translation; Q3 one opportunity system (`pubs`) with migration of v1 `opps`;
-Q4 Simple mode default / scope; Q5 client report sharing and branding; Q6 plan gating of new features.
+- **Server** (`86f25ce`, `c38a8f8`, `83622db`, `e96988e` + docs): migration **v16** additive; Between Us synced
+  (`flow 1`, `cur_ord`, `duo_ready`, `duo_react`, `duo_ping`, 426 for old clients); `go.php` synced journey (ar/fr/en,
+  RTL); DYKM default title; **real bug fixed**: `500 database is locked` under concurrent writes (open read cursor;
+  `closeCursor()` in `rate()` and duo writes; deterministic test fails before, passes after).
+- **Tests**: `tests/impact/run.sh` exit 0 — play 151/0, library 41/0, duo 88/0, **duo_sync 114/0**, ourimpact 56/0,
+  notify 60/0, group_pack 36/0, web.js 49 ok, google 31/0, v230 69/0. `migration_v16.sh` OK (2.4.0 on v15 24/0,
+  production code on v16 12/0, restore 3/0). `migration.sh` OK (v7 data 14/0, migration 105/0, old code 11/0,
+  restore 3/0).
+- **Android** (2.4.0 / **versionCode 9**): full `testDebugUnitTest` against a local 2.4.0 server with Between Us on:
+  **115 tests, 0 failures**, 2 skipped by design (reviewer credentials; flag-off case), on `9719812`; after the
+  Arabic-neutral strings (`4e57bba`) the Duo/Social/Accessibility classes again 16 tests, 0 failures. Flag off, E2E
+  only: 21 tests, 0 failures, 7 flag-on cases skipped (run before the final polish commit). `lintRelease`: no issues. Debug APK + **unsigned** release AAB built;
+  bundletool: `com.dehini.defiimpact`, 2.4.0 / 9, fr/ar/en, `validate` OK, no signature files.
+- Screenshots (real, from the tests): Android `duo`, `dykm`, `social` in fr/ar/en; Web `go.php` 11 shots.
+
+## Not verified / known limits
+
+- No real phone or emulator: RTL, presence/typing timing, intro video fit on real screens and the full journeys are
+  covered only by Robolectric tests against a local server, browser tests and screenshots.
+- versionCode 9 free on Play Console *(unverified)*. Live 6 h automatic start: explained in the lobby, rule unchanged.
+- A 2.3.0 app opening a 2.4.0 synced session shows its generic error (426); the browser link works.
+- `impact/lib/play.php` `BEGIN IMMEDIATE` sites not audited for the open-cursor issue (no failure seen).
+
+## Waiting on the owner (only the owner can do these)
+
+1. Review draft PRs #109 (server) and app #6; backup, then merge the server PR (= deploy within 5 minutes).
+2. Read-only check of `docs/impact-2.4.0-deploiement.md` § 4; then Android: check versionCode 9, sign the AAB with
+   the upload key (never in the repo), closed test on a real phone (Arabic, two accounts, journey end to end).
+- Still open from before: Between Us activation (2.2.0 doc), provisional game rules (I5), voice service (I3),
+  Studioma next module (M7), PayPal questions — see `docs/handoff-archive.md`.
+
+## Next step
+
+**M1 — points for the owner to confirm** (decided without asking, as the module prompt required; easy to change)
+1. **Existing accounts stay in Advanced**, even in Studios they create after the upgrade, until they pick Simple
+   (button above the board, or Settings › Studio view). Alternative: Simple for every new standard Studio.
+2. **Studios created before v15 are not mapped**: their columns have no stored stage, so the Simple view shows their
+   real columns until an owner/manager confirms « Match stages » (suggestions pre-filled). A new account joining such a
+   Studio sees that real-column layout; a manager who stays in Advanced gets no prompt. Possible follow-up (not done,
+   needs the owner's go): a one-time backfill of stages for Studios whose columns are still exactly a template's.
+3. **Approvals**: Studioma has no server-side approval gate; Simple adds a confirmation before moving a card that awaits
+   approval, and otherwise behaves exactly like Advanced (crossing a level cancels the pending request, as before).
 
 **PayPal — still open (outside the program)**
 - Sandbox, 2026-11-26: with the **Algerian (DZ)** sandbox seller every approval failed on PayPal's page; with a **US
@@ -50,65 +184,249 @@ Q4 Simple mode default / scope; Q5 client report sharing and branding; Q6 plan g
 - Pending fix offered, not done: a member who pays during the 30-day trial does not see the PayPal subscription
   (nor Cancel) in « Plan & billing » until the trial ends.
 - Webhook IDs (not secrets): sandbox DZ `7D705505XL3910920`, live `74L10208VA199193E`. Never write secrets here.
-- Incidents 2026-11-23 (`config.php` without `<?php` leaked the sandbox secret; then a syntax error): fixed and
-  verified; lesson in `docs/studioma-security.md` § 1.
 
-**Défi Impact mobile app (separate branch, 2026-12-01)** — branch `claude/funny-fermi-v7vhfr` (from `main` @
-`86930d5`, **not merged**): push notifications (server DB v8 + app), Arabic RTL fixes, Node ≥ 22.13 docs. The
-owner now runs the app with Expo Go on Windows (after cloning; `--tunnel` needs `npx expo login`). Next: owner
-merges, sets up Firebase (Android) / Apple key (iOS) for push, builds the APK and tests on a phone; then store
-listing (privacy-policy page still missing on the site). Details: Log entries of 2026-12-01 (Impact).
+**Owner decisions still open** (§ 11 of the evolution doc): Q1 AI via MCP only or built-in LLM; Q2 Arabic RTL-safe
+only or full translation; Q3 one opportunity system; Q5 client reports; Q6 plan gating. Q4 answered by the M1 prompt.
 
 **Next recommended action**
 
-1. **Owner**: answer Q1–Q6 (or accept the recommendations), then send the **M1 Simple/Advanced Mode** prompt.
-2. **Agent**: implement only that module following § 14 of `docs/studioma-evolution.md`, then stop.
+1. **Owner**: review M2 on the branch (or ask for a pull request); merging deploys it to everyone within 5 minutes (the
+   database upgrades itself to v16). Then send the next module prompt (recommended order: **M6 Templates**).
+2. **Agent**: implement only the next module following § 14 of `docs/studioma-evolution.md`, then stop.
 
 **Blockers**: none for the program. Live payments: PayPal country question (owner).
 
-**Validation at this checkpoint** (2026-12-01, unmodified code = `main` @ `ed3341d`, each suite on a fresh fake
-hosting): **all 16 Studioma suites pass, 0 failures** — api 239, share 144, meta 73, mcp 155, admin 116, billing 141,
-promo 76, promo-e2e 44, journey 135, journey-e2e 57, publish 130, publish-e2e 37, quality 53, quality-e2e 36, legal 77,
-e2e 202 (1,715 checks) + billing-config 13. `php -l` 121 PHP files, `node --check` 36 JS files: 0 errors.
+**Validation at this checkpoint** (2026-12-02, branch code with M2, each suite on a fresh fake hosting):
+- New **`cards.js`: 99 checks, 0 failures** (incl. plan enforcement switched on: no approval offered on Free, an idea over
+  the monthly card limit stays in the inbox; every panel action clicked; a 4xx save shows its message without Retry). First regression run on M2 code: 14 suites at their baseline counts; 3
+  failures, all explained: `quality-e2e` (editor label renamed on purpose), `modes` (Simple board label « Start
+  production » on purpose) — both assertions updated — and `e2e` « jeton personnel supprimé » (pre-existing timing race
+  in the test, AI page untouched; passed on re-run; test now waits for the revoked row). Re-runs: e2e 206, modes 87,
+  quality-e2e 36, all green.
+- axe-core (WCAG A/AA) on the card panel (Simple, Simple done, phone, **Advanced**, Advanced done), capture dialog and idea
+  inbox, light and dark:
+  **0 new violations** (only the pre-existing `label-content-name-mismatch` on avatar / members / « Mine » buttons).
+- `php -l` on every PHP file and `node --check` on every Studioma and test JS file: 0 errors. Database v16 = 71 tables.
+- **Official full `tests/studioma/run.sh` on `9459d2d` (final M2 code): exit code 0, 1,905 checks, 0 failures** (18 suites
+  + billing-config 13/13; = 1,806 before M2 + 99 in `cards.js`). An earlier official run on `0316474` stopped at one
+  `modes.js` check (« défaut du compte : Advanced », a toast awaited while axe scans ran in parallel on the same
+  machine); that check passed in every other run, including this final one run alone.
 
 ## Log (newest first)
 
-### 2026-12-01 — Claude Code — Défi Impact: push notifications, emails check, Arabic RTL (`claude/funny-fermi-v7vhfr`)
-- Owner asked to confirm notifications, emails and Arabic direction before publishing.
-- **Notifications** (decision I3): `impact/lib/push.php` (Expo push API, texts fr/ar/en, throttles, invalid tokens
-  deleted), DB v8 (`push_tokens`, `push_seen`, `threads.*_pushed`, `stories.pushed`), API `push_register` /
-  `push_unregister`, pushes on new message and like (after the response), cron section 6 (daily question, new
-  positive story on a « negative » answer), `cron.php --push=<token>` test, admin count (Emails tab), account
-  deletion removes tokens. App: `expo-notifications` (+ `expo-device`, `expo-system-ui`), `src/lib/push.ts`,
-  « Notifications » card in Compte, one-time prompt on Home, tap opens the target screen, `app.config.js` adds
-  `google-services.json` when present, notification icon.
-- **Emails from the app** (signup welcome in the app language, verify link, resend, forgot → site reset link in the
-  right language, prefs) verified with a local SMTP sink.
-- **Arabic**: all 14 screens captured and audited (no left-aligned Arabic text); fixed switches overflowing in RTL,
-  inputs now align by their own text, directional icons flip automatically, percent labels, and the phone's own RTL
-  setting is ignored (Expo Go on an Arabic phone).
-- Tests (local fake hosting, not in the repo): push + emails 28/28, app token API 17/17, website sessions 9/9, browser
-  e2e 20/20 (French) + Arabic sweep 14 screens; `tsc`, `eslint`, `expo-doctor` 20/20, `expo export` android + ios,
-  `expo prebuild` (notification icon in the manifest, iOS `aps-environment`). **Not tested on a real phone; push not
-  sent through real Expo/Firebase.**
-- **Next step**: owner merges; Firebase project + `google-services.json` + FCM V1 key on expo.dev; APK `preview`;
-  `cron.php --push=…` test; then store listing (privacy-policy page needed).
+### 2026-12-12 — Claude Code — Impact Challenge 2.4.0 (Between Us synchronised journey)
 
-### 2026-12-01 — Claude Code — Défi Impact: native mobile app (`impact-app/`)
-- Owner asked for « une application avec code source » and chose **Expo / React Native** (decision I1). New project
-  `impact-app/`: 5 tabs (Accueil, Défi with swipe card, Résultat, Le mur, Compte) + Question, Récit, Impact mondial
-  screens; fr/ar/en with RTL; offline answers synced to `api.php`; secure token sessions (decision I2); icons,
-  splash, `eas.json` (APK `preview`, stores `production`); `npm run sync` copies the site texts and questions.
-- Server: `impact/api.php` (`X-Impact-App` / `X-Impact-Token`, bot filter bypass for the app, page view `app`),
-  `impact/lib/views.php`, `impact/admin.html` (« Application mobile »). Merged by the owner in PR #89.
-- Tests (local fake hosting, not in the repo): app token API 17/17, website cookie sessions 9/9, browser e2e of
-  the web build 20/20 (answers, likes, signup with device merge, story publish, Arabic RTL, world, logout/login);
-  `tsc`, `expo lint`, `expo-doctor` 20/20, `expo export` android + ios OK. **Not tested on a real phone.**
-- After merge the owner said « is not working » (no details). Checked: production `api.php` has the app code
-  (track with `okhttp` UA → `generic` 400 = new code); Expo Go supports SDK 58 (Android 58.0.6, iOS 58.0.7).
-  Found a documentation bug: README said Node 20, Expo SDK 58 needs **Node ≥ 22.13** — fixed (README +
-  `package.json` `engines`), with a troubleshooting table. **Next step**: get the exact error / screenshot from the
-  owner; offer to build the APK in Expo's cloud if the owner provides an Expo access token (secure form, never chat).
+- Branch `claude/impact-2-4-0-journey` (here and in the app repository); see « Current state (Impact 2.4.0) » and
+  « Done — 2.4.0 » above. Tests run and results are listed there; nothing merged, deployed, signed or published.
+- The Arabic partner statuses were made gender-neutral at the end (`e96988e` here, `4e57bba` in the app); web.js
+  and the Android Duo screenshots were re-run after it.
+
+### 2026-12-12 — Claude Code — dehini.com: targeted fixes (réalisations in 3 sections, en/ar + RTL, admin translations)
+
+- Branch `claude/confident-hamilton-t99rbn`, **not merged**. Réalisations: Carrière / Projets — Cas réels / Projets
+  personnels (keys `experience` / `client` / `product` unchanged), online platforms shown inside their section, cards
+  with Problème / Solution / Résultat (from existing case data, nothing invented). `/en` and `/ar` (RTL) for home,
+  Réalisations, Contact, Merci (decision D6 updated); other pages 302 to French; hreflang, canonical, og:locale,
+  sitemap, robots. Admin tab « Traductions (EN, AR) » (overrides in `~/dehini-data/i18n-<lang>.json`). Responsive
+  fixes: header at 320 px, honeypot causing RTL overflow, two grids overflowing at 320 px. Form errors translated.
+- Tests: `tests/site/run.sh` 54/54 + 106/106; overflow check 15 pages × 5 widths: none.
+- Next step: owner review; PR only when asked. Untranslated (fr only): approche, services, secteurs, case pages,
+  à propos, diagnostic, insights, confidentialité.
+
+### 2026-12-12 — Claude Code — dehini.com 2027: live; admin cookie fix
+
+- **Cause found (second message of the owner)**: in a private window the admin works (login, `action=data` returns
+  `data.json`); in the owner's usual browser `action=data` answers `{"error":"Session expirée, reconnecte-toi."}`
+  right after a successful login. So the browser holds a **stale `dehini_admin` cookie** with another path or domain,
+  sent before the fresh one; PHP reads only the first. Where it came from: *(unverified)*. The live host answers
+  `path=/` even though the merged code asked `/admin/` (other cookies keep their sub-path, e.g. `ef_lang` on
+  `/elbahiferti/`, so it is specific to the session cookie).
+- Reproduced locally (Playwright: cookie `dehini_admin` on `/admin/`, then login) → the exact toast « Impossible de
+  charger le contenu ». **Fix** in `admin/api.php`: when the Cookie header carries several `dehini_admin`, the
+  signed-in session among them is opened (probe with `read_and_close`); then, and at every login / logout, every
+  variant that can reach `/admin/api.php` (paths `/admin`, `/admin/`, `/admin/api.php`; `Domain=<host>` with `/` too)
+  is expired and the good cookie (host only, `/`) is set again last — from a `header_register_callback`, because
+  `session_regenerate_id()` strips earlier `Set-Cookie: dehini_admin=` headers. Two e2e tests added (HTTP: two
+  cookies → 200 + deletion; browser: stale `/admin/` cookie → login works, one cookie left on `/`). The JS-error check
+  now ignores Chromium's « Transition was aborted… ViewTransition » notice (CSS `@view-transition`, seen once when
+  the test navigates fast; not site code). `tests/site/run.sh`: 54/54 + 98/98, three runs (the first had only that
+  Chromium notice).
+- Immediate workaround given to the owner: delete the `dehini.com` cookies in that browser (logs out of the other
+  platforms too), or keep using a private window until the fix is merged.
+
+- PR #98 merged by the owner (`06668a4`); the owner ran `cd ~/dehini-com && git pull && bash deploy.sh` in the cPanel
+  terminal (a first `git pull` collided with the cron's own pull: `cannot lock ref`, harmless). Live checks from outside:
+  home title is the new one, `/diagnostic`, `/site/assets/site.css`, `/admin/crm.js` answer 200, `robots.txt` has the
+  new lines. Whether the cron line was replaced by `deploy.sh` (and the old one removed): *(unverified)* — asked the owner
+  for `crontab -l`.
+- **Owner report**: `/admin/` shows « Impossible de charger le contenu » after login (`boot()` → `action=data` not OK).
+  Login itself succeeds. Cause **not confirmed**: asked the owner to open `/admin/api.php?action=data` after logging in
+  and to retry in a private window. Live headers show the admin cookie as `path=/; secure; HttpOnly; SameSite=Strict`
+  although the code asked for `path=/admin/` (host or proxy rewrites the path *(unverified)*).
+- **Fix pushed (not merged)**: `admin/api.php` cookie back to `path=/` and `SameSite=Lax`. Reason: the `dehini_admin`
+  session is shared with Marketing, Impact, Maillage, Stats Meta KPIs and the Studioma admin; `/admin/` would hide it
+  from them on hosts that honour the path, and `Strict` drops it on returns from other sites (Marketing's Meta OAuth
+  callback), where those platforms would then start a fresh session and overwrite the admin cookie. e2e test updated;
+  `tests/site/run.sh` 54/54 + 96/96.
+- **Next step**: open the pull request of `claude/confident-hamilton-t99rbn` → `main` only when the owner asks; once
+  merged, the cron / `deploy.sh` copies it within 5 minutes; then the owner logs in once in the usual browser (the
+  login erases the stale cookie). Still to get from the owner: `crontab -l` and `~/deploy-dehini.log`.
+
+### 2026-12-08 — Claude Code — dehini.com: 2027 redesign (consulting site, diagnostic, leads, admin)
+
+- **Branch** `claude/confident-hamilton-t99rbn`, base `main` @ `31083fa`; commits `4b29818` (site) + the finishing
+  commit of this entry (fixes, report, docs). Pushed; **no pull request** (not asked); **not merged, not deployed**.
+- **Request** (owner, French, « Refonte stratégique de DEHINI.COM — 2027 »): turn the portfolio into a client-acquisition
+  site (« Révéler votre valeur. Construire votre place sur le marché. »), audit first, keep every platform and URL,
+  real photos only, no invented figures, interactive 8-dimension diagnostic, conversion + UTM, SEO, performance,
+  consent-respecting analytics, security; dedicated branch; **wait for validation before production**. The « maquette
+  jointe » was **not received** (said in the report).
+- **Done**: `index.php` + `site/` (server-rendered, 33 sitemap URLs: home, approach, 4 expertises, 4 sectors,
+  réalisations + 10 case studies labelled experience / own product / client, about, Insights, diagnostic, contact,
+  thanks, privacy, 404); SQLite `~/dehini-data/site.sqlite` (v1: leads, lead_log, diagnostics, posts, settings,
+  rate); admin `admin/site.php` + `admin/crm.js` (leads with status/notes/history/CSV, diagnostics stats, articles,
+  settings), `admin/api.php` hardened (cookie flags, login rate limit, POST logout) with fallback when `site/` is
+  absent; root `.htaccess` block merged by `deploy.sh`; `robots.txt` (+ `/api/`, `/merci`); decisions **D1–D6**.
+- **Finishing pass (this commit)**: lead drawer was white-on-white in the admin (it inherited the sidebar `aside`
+  style) → `div` + explicit colour, covered by a new e2e check; expertise lists always in 01→04 order; diagnostic
+  form posts to `#resultat`; brand link accessible name; WhatsApp button inside a landmark; method-step contrast;
+  `tools/site-captures.js` (desktop + mobile captures).
+- **Tests**: `tests/site/run.sh` → **54/54 unit, 96/96 e2e** (2026-12-08). axe-core 0 violations (34 page × viewport
+  combinations + result page). Lighthouse 12.8 local (PHP server, gzip mirrored): mobile 99–100 perf, 100 a11y / BP /
+  SEO on 7 pages, LCP 1.7–2.2 s, CLS 0; old home same conditions: mobile 70 (CLS 0.539), desktop 76. Live old site:
+  mobile 81, desktop 61 (CLS 0.644). Transition simulated: with the **old** cron line the admin still works
+  (`site:false`, placeholders), only `admin/*` and `robots.txt` change. **Not verified**: real Apache `.htaccess`
+  behaviour (apache install refused here), mod_deflate/mod_expires on the host, `mail()` deliverability, INP.
+- **Owner to decide / do** (report § 11): validate texts and look; ELBAHI FERTI as client work?; retention durations;
+  real photos for case studies; booking link; GA4/GTM/Pixel/GSC ids; CAPI token file; 2 draft articles; add
+  `~/dehini-data/` to the nightly backup.
+- **Exact next step**: wait for the owner's feedback. If approved: owner merges, then replaces the cron line with
+  `cd ~/dehini-com && bash deploy.sh 2>> ~/deploy-dehini.log` and checks the pages listed in README « Site dehini.com
+  (version 2027) › Activer ». Agents must not touch the server.
+
+### 2026-12-03 — Claude Code — ELBAHI FERTI: multi-page site, appointments + WhatsApp, doctors space, admin
+- Owner's request (screenshot): remove « L'émotion avant l'acte médical » (video) and « Notre campagne, en 9 visuels »;
+  1) admin to manage appointments and accounts; 2) professional space for doctors / clinics (register, log in);
+  3) appointment request with a phone number and sending by WhatsApp with a prepared message (analyses + request);
+  4) pages instead of one page: home / analyses / « page didier au marier » (read as **page dédiée aux mariés** →
+  `/couples`) / blog / others as needed (contact, privacy, appointment, pro space).
+- Done (decisions E1–E6): `elbahiferti/` is now PHP 8 + SQLite (`index.php`, `api.php`, `admin/`, `lib/`,
+  `templates/`, `media.php`, `.htaccess`), fr + `/ar/`; old `index.html`, `assets/campagne/`, logo video removed.
+  Data in `~/elbahiferti-data/` (setup code for the first admin there). WhatsApp number defaults to 0655 28 48 68,
+  editable in Admin → Réglages. dehini.com copy = read-only mirror.
+- Tests: `tests/elbahiferti/run.sh` (new) — **152 passed, 0 failed**; `php -l` and `node --check` clean; subfolder
+  mirror (Host dehini.com, `/elbahiferti/`) checked by hand with curl. Not tested: real e-mail delivery (`mail()` on
+  el-bahi.com) *(unverified)*, real WhatsApp app (only the `wa.me` URL is checked).
+- Git: committed on top of `main` `774ac1a` and **pushed to the new branch `claude/el-bahi-com`** (owner's choice,
+  2026-12-03). The old `origin/claude/nifty-bohr-lojw3d` (`8cc20bc`, 14 pre-rewrite commits, no common history with
+  `main`) was left untouched: a force push was refused by the session's safety check. No pull request (not asked).
+  Not merged (merging only updates the dehini.com read-only copy; el-bahi.com is updated by ZIP upload). ZIP for
+  el-bahi.com built in the session scratchpad and sent to the owner.
+- **Next step**: owner uploads the ZIP to el-bahi.com, opens `/admin/` with the setup code, checks Réglages; open a
+  pull request from `claude/el-bahi-com` if the owner asks; then answer the owner's feedback.
+
+
+### 2026-12-02 — Claude Code — Studioma M4 (program M8): goal-based onboarding (DB v18)
+- Owner's module prompt « MODULE 04 — GOAL-BASED USER ONBOARDING »: goal question with skip; first workspace with only
+  name, optional category and a recommended template with preview; creation through the existing project and template
+  services with Simple Mode and a few example cards; one useful first action; progressive tips; existing users not
+  forced and a reusable wizard; persisted progress, resume, no duplicates on retry, plan limits and permissions, empty /
+  loading / error states, RTL, first-party activation metrics without sensitive content.
+- Before branching: PR #95 (M3) merged by the owner (`4aba1c1`); branch fast-forwarded (no rewrite); PR #95 watch and
+  check-in removed.
+- Work: see « Current state › M4 ». Commits `4148e52` (module), `5b4e552` (review fixes), then docs/handoff.
+- Review pass (stronger reviewer) before the full run found and fixed: step 2 re-rendered on every change (focus and
+  keyboard lost) → in-place updates; onboarding stayed active if the person left without step 3 → completes on first
+  real work; « Request an approval » without any approver → opens Share; archived first Studio would loop → new creation
+  id; tips fetched for everyone → `tips` flag and a light GET; wizard kept a stale « ready » screen → state dropped.
+  Earlier, in design: id drawn with the row (not lazily), step 3 sticky, wizard writes nothing, nothing posted before
+  terms, e2e keeps its fixture through the Skip path and the usual screens.
+- Bugs found by the tests and fixed: `setup` was outside `me.user` (`setMe` drops it), a tip query used `ai_tokens.uid`
+  (no such column → 500), non-existent `wrap` class (phone overflow; `row-wrap`), card title read from a textarea.
+- Tests: `onboarding.js` alone 107/107; `e2e.js` 207, `modes.js` 88, `meta.js` 73, `templates.js` 179 alone; full
+  `run.sh` on `5b4e552`: stopped in `modes.js` at « défaut du compte : Advanced » (1,600 passed, 1 failed). Root cause
+  in the test (server log: `GET me` before `POST account_save`): a « Saved » toast from step 12 was still on screen, so
+  the check read the account before the save — the same intermittent failure seen in M2's run. Fixed in `785fae9`
+  (stale toasts removed, saved state awaited; no app change); `modes.js` 88/88. Full `run.sh` on `785fae9`: *running at this checkpoint; result in the next commit*.
+- Not done (owner's choice needed): translations (Q2), company profile step in onboarding, onboarding analytics export,
+  per-goal tip tuning.
+
+### 2026-12-02 — Claude Code — Studioma M3 (program M6): Smart Template System (DB v17)
+- Owner's module prompt « MODULE 03 — SMART TEMPLATE SYSTEM »: reusable templates for people and external AI
+  assistants (official, personal, AI-generated; community designed for later, never public automatically), validated
+  versioned definitions, 8 official templates, library with filters and preview, Use Template with customization and
+  optional example cards, save a Studio as a template, safe instantiation (new ids, handoffs, permissions, plan limits,
+  relative dates and timezone, no duplicates on retry, transactions, no private data), MCP tools with the same services,
+  AI flow « prepare → validate & preview → user authorizes → instantiate », no built-in LLM.
+- Owner then asked again to merge the base into the branch without rewriting history and open a PR for the newer work: `main` had nothing new (merge « Already up to date »), PR **#95** opened.
+- Before branching: PR #93 (M2) merged by the owner; branch fast-forwarded to `907f91b`; later the owner's sync merge
+  `2d09ea3` (PR #94, `main` → branch, no content change) was merged in (`cd540f1`, no rewrite).
+- Work: see « Current state › M3 ». Commits `d169cad` (module), `8cefeea` (review fixes), then docs/handoff.
+- Review pass (stronger reviewer) found and fixed before the full run: official workflows whose final column was the
+  review column (an automatic handoff would skip the review) → final column = approved gate, review before it, client
+  approval « Changes requested » before « Waiting for client » (next step from waiting = Approved), validator warnings;
+  an assistant could overwrite an approved template → new draft instead; manager could copy project card titles into a
+  personal library → project owner only; `array_is_list` (PHP 8.1) replaced; single-column level principal kept
+  (`level_fix_principal`); duplicate keeps `sample`; account deletion cleans templates; stored definitions re-validated.
+  New test: a card walks every official template to « done ».
+- Bugs found by the tests and fixed: journey prefilter parenthesis (SQL error), validator not idempotent on its own
+  output (`publish_time` ''), legacy definitions not normalized, submit buttons without `type`, axe (heading order,
+  two contrasts).
+- Tests: `templates.js` alone 179/179; full `run.sh` on `cd540f1` (alone, 19 suites): **rc 0, 2,084 checks, 0 failures** (= M2's 1,905 unchanged + 179 templates) + billing-config 13/13.
+- Not done (owner's choice needed): company-scoped templates, community sharing/moderation, editing a definition in a
+  form (personal templates are created from a Studio or by an assistant, then approved/deleted).
+
+### 2026-12-02 — Claude Code — Studioma M2: Smart Card (DB v16)
+- Owner's module prompt « MODULE 02 — SMART CARD EXPERIENCE »: quick creation with only a title and optional types,
+  progressive sections (Overview, Content, Planning, Collaboration, Results, History), a shared contextual-action
+  mechanism adapting to custom workflows (never « published » without confirmation), Simple / Advanced integration on
+  the same record, quick capture without exposing ideas, save state, no data loss, mobile, RTL, MCP compatibility.
+- Read card panel, card API, MCP card tools, Journey/Meta hooks and test selectors first; plan reviewed with the advisor
+  (fields only if read separately, resolver advisory and executed through existing endpoints, old suites as the
+  « existing cards still work » test, failed save must keep text, one rule for where ideas land).
+- Implementation, tests and docs: see « M2 — what was done ». Bugs found while testing and fixed: section state named
+  like the `open()` method (second card never opened), editor selectors (the `data-rich` attribute sits on the editor),
+  portfolio lookup compared a text id with a JSON integer, Simple « More details » used a class instead of hiding;
+  after the advisor's final review: « Address the requested changes » pointed to a section name the panel does not use
+  (`collaboration` vs `collab`), a server refusal (4xx, e.g. invalid link) left a useless « Retry » with the message
+  hidden — now the message shows and short fields revert —, and a quick-added card waited for the next poll to get its
+  next step (board reloaded).
+- Committed and pushed on the branch; not merged; not deployed.
+
+### 2026-12-02 — Claude Code — Studioma M1: Simple Mode / Advanced Mode (DB v15)
+- Owner's module prompt « MODULE 01 — SIMPLE MODE & ADVANCED MODE »: two presentations of the same Studio data,
+  reliable column → stage mapping (not from names), managers configure custom workflows, real columns when unmapped,
+  never bypass approvals/permissions/handoffs, switching changes no data, Simple default for new users and new
+  standard Studios, existing users keep their experience, preference per user and per Studio, mobile and RTL.
+- Branch fast-forwarded to `origin/main` `86930d5` (PRs #88, #89 merged by the owner) before starting.
+- Design reviewed with the advisor (precedence order, stored stages, hints only for managers, view resolved after the
+  `rev` short-circuit, restore paths keep a Studio mapped, filters kept in Simple).
+- Implementation, tests and docs: see « M1 — what was done » above. Committed and pushed; pull request #90 opened at
+  the owner's request (after merging `main` into the branch: already up to date); not merged; not deployed.
+- Then `main` moved (PR #91, boolean ARIA states, from the owner's other session) and #90 showed a conflict in
+  `HANDOFF.md`: merged `origin/main` into the branch (merge commit, no rebase), kept both sessions' notes; the
+  `board.js` changes of #91 merged cleanly with M1's (same `'true'`/`'false'` rule). Full `run.sh` on the merged code:
+  1,806 checks, 0 failures.
+- The owner merged #90 (`69e2f4b`); branch fast-forwarded to `main`; deployment commands given in chat (backup,
+  pull, copy, syntax check, migration to v15, checks, rollback). **Deployed by the owner** the same day: DB v15 and
+  API 200 on the server, `simple.js` 200 from outside. Auto-deploy cron and nightly backup commands given (the owner
+  asked for publishing without typing commands). **Verified active**: both lines in `crontab -l`, `~/deploy-dehini.log`
+  created at 11:00 server time by the first run, 0 bytes (no error). PR #92 (docs) merged by the owner (`56924e7`).
+  `AGENTS.md` § 3, PROJECT_CONTEXT and ROADMAP updated: merging into `main` deploys automatically again.
+
+### 2026-12-02 — Claude Code — Studioma: boolean ARIA states written in full
+- Owner's request: `aria-pressed="${bool}"` rendered as `aria-pressed=""` (the `html` template's `piece()` prints
+  booleans as nothing); fix the two known cases in `board.js` and any other boolean `aria-*` binding in
+  `studioma/assets/*.js`, without changing the template; add a browser assertion on the « Mine » button.
+- Searched every `aria-*="${…}"` in `studioma/`: 11 bindings received booleans (API fields `liked` / `saved` are PHP
+  `bool`). Numbers (`aria-valuenow`…) and labels were already correct. Replaced with `${x ? 'true' : 'false'}`.
+- Found on the way: the Like, Save (posts and publication pages share the handlers in `social.js`) and « Save
+  professional » handlers toggled only the `is-on` class, so `aria-pressed` would have gone stale after a click: they
+  now set it too (same pattern as the existing « Show » button of guest links in `studio.js`).
+- `e2e.js` (« Sélection multiple et filtres »): « Mine » is `"false"` before the click, `"true"` after, `"false"`
+  again once removed; card select buttons are `"true"` on the two selected cards and `"false"` on the others.
+- Note: the « Simple/Advanced mode switch » mentioned in the request does not exist in this code yet (module M1).
+- Tests: see « Validation ». Commit `07269fe` pushed; no pull request; not merged.
 
 ### 2026-12-01 — Claude Code — Studioma evolution program: audit (documentation only)
 - Owner's master instructions: evolve Studioma (future brand OManagers, not applied) through eight approved modules
@@ -120,6 +438,16 @@ e2e 202 (1,715 checks) + billing-config 13. `php -l` 121 PHP files, `node --chec
 - Baseline run on unmodified code: 16 suites green (see Validation). Wrote the three new docs and updated the shared
   docs. No application code, schema or data changed.
 
+### 2026-11-26 — Claude Code — ELBAHI FERTI: official address el-bahi.com
+- Owner: « i need it in el-bahi.com … easy solution ». el-bahi.com is a separate dzSecurity service (own cPanel),
+  currently serving the dzSecurity default page; not reached by dehini.com's deployment.
+- `elbahiferti/index.html`: canonical, Open Graph and JSON-LD URLs → `https://el-bahi.com/` (the dehini.com copy
+  stays for the projects showcase and now points search engines to el-bahi.com); `sitemap.xml`: dehini.com copy
+  removed. README: new section « Mettre en ligne ELBAHI FERTI sur el-bahi.com » (ZIP upload through cPanel).
+- Tested: ZIP extracted at a site root and served locally → no 404, no JS error. Branch `claude/nifty-bohr-lojw3d`
+  restarted from `origin/main` `ed3341d` (PR #4 already merged). The remote branch still holds pre-rewrite history,
+  so publishing it needs a force push or a new branch name: **waiting for the owner's choice; not pushed**.
+  Upload to el-bahi.com: owner, **not done / unverified**.
 
 ### 2026-11-23 — Claude Code — Studioma: PayPal replaces Paddle
 - Owner: « change Paddle to PayPal payment » (developer.paypal.com/checkout) and pasted sandbox and live API
@@ -403,3 +731,15 @@ e2e 202 (1,715 checks) + billing-config 13. `php -l` 121 PHP files, `node --chec
 - Blockers / open questions:
 - Exact next step:
 ```
+Owner decides on deployment. Agents: no further 2.3.0 work planned; fix only what the owner reports.
+
+
+## 2026-12-27 — revue pré-publication Google Play
+Branche locale `codex/impact-play-compliance-20261227`, base `da1f37ba1a27afa414ad3a304a3368357c5e71a0`. Aucun merge ni déploiement. Android : `codex/play-compliance-20261227` (base `1385551`), candidat 2.5.4/14.
+- API report : 404 pour contenu absent/non publié ; mise à jour atomique conditionnée au statut publié ; notification du modérateur au premier signalement (et au seuil de masquage) ; ancien limiteur IP conservé.
+- Politique de confidentialité FR/AR/EN révisée : réponses de santé facultatives synchronisées, récits privés, identifiant invité, médias conditionnels, sauvegardes/journaux. Confirmer durée de rétention réelle et flux média authentifié avant publication.
+- PHP 8.5.12 : `php -l impact/api.php` OK ; `run_local.py --suite report` 7 vérifications OK ; `--suite account_deletion` 7 vérifications OK (compte, session, réponse, récit privé, refus mauvais mot de passe). Tests isolés, aucun utilisateur réel.
+- `--suite delete` : 47 succès, 29 échecs des parcours/chat duo, identiques sur le worktree détaché au commit de base. Cause non établie ; à investiguer. `--suite web` retourne 0 mais parcours non exécuté (Playwright introuvable) : non validé.
+- À faire avant mise en production : validation blocage des auteurs anonymes (UGC), âge dans tous parcours, modération opérationnelle, rétention des sauvegardes et journaux, nettoyage des contenus média, tests authentifiés. La collecte de données de santé/UGC ne doit pas être omise dans Play Data Safety.
+
+**Suite delete résolue :** les 29 échecs historiques venaient de `do_you_remember`, mode retiré. La fixture utilise désormais `impact_compare` et le pack virtuel 810005 (validé par BAY_PACKS), sans réactivation de mode ni modification du produit. Relance : 76/76 vérifications, code de sortie 0.

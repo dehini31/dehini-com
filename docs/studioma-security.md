@@ -77,6 +77,69 @@ Studios sees the project name and those Studios (`limited`), nothing else.
 | `cron.php` | CLI only (404 over HTTP), single-instance lock |
 | `unsubscribe.php` | signed one-click link |
 
+## 7 bis. View preferences (module 01, Simple / Advanced Mode)
+
+- `studio_view_save` (any member with `view`, never a guest — not in `GUEST_ROUTES`) writes only the caller's row in
+  `studio_views`: no card, Studio setting, event or `rev` changes, nothing visible to other members.
+- `studio_simple_save` (`manage`, owner/manager) changes only `cols.stage` of columns **of that Studio** (a foreign
+  column id → 409, nothing written) and `studios.view_mode`; enum-validated; logged; cards never move.
+- Simple Mode moves cards only through `card_move` / `card_handoff`: same `cardedit` rule for collaborators, same
+  handoffs and approval cancellation. Hints (suggested stages) are sent to managers only. Tests: `tests/studioma/modes.js`.
+
+## 7 ter. Smart Card and idea inbox (module 02)
+
+- `card_actions` (lib/cardflow.php) only **advises**: it offers an action only when the server would accept it for this
+  person (cardedit rule, designated approver or owner, plan feature `approvals`, eligible approvers), and every action
+  runs through the existing endpoints with their checks. It adds no server gate; guests get no actions except deciding
+  an approval addressed to them. Computed from preloaded data on the board, never for guests.
+- New card fields `script` (rich_clean), `caption`, `direction` (str_clean, length-capped) follow the `cardedit` rule of
+  `card_save`; guests see them exactly like `body` (card-link guests: same scope).
+- `ideas` is private to its author: every endpoint loads `WHERE id = ? AND uid = ?` (another account → 404); nothing
+  from it reaches boards, workspace, My work, admin or MCP. `idea_file` needs `work` on the target Studio and creates the
+  card through `api_card_create` (plan limit, permissions); on refusal the idea stays. Rate limit 120 new ideas / hour,
+  500 per account. Tests: `tests/studioma/cards.js`.
+
+## 7 quater. Templates (module 03 = program M6)
+
+- **Personal templates** are private to their owner: every endpoint loads `WHERE id = ? AND owner_uid = ? AND scope =
+  'personal'` (`own_template`; another account → 404 for read, apply, approve, edit, delete, preview). No listing or
+  page exposes another account's templates; `community` is a reserved scope with no endpoint.
+- **Apply** (`template_apply`) needs `manage` on the target project (`load_project`) or creates a new project through
+  `api_project_save` (plan check); the Studio is created by `studio_create` (Studio slot) and example cards by
+  `api_card_create` / `api_card_save` / `api_check_save` (same permissions, monthly card limit) — one transaction, so a
+  refusal (402/403) leaves nothing behind. Rate limit 30 creations / hour. `request_id` (8–64 chars, required from MCP)
+  is stored per account in `template_runs`: a retry returns the same Studio; another account's id is never matched.
+- **Definitions are untrusted input** (user or AI): `template_validate` checks types before cleaning, caps size (64 KB,
+  8 levels, 12 columns, 40 example cards, 20 checklist items, 6 params, 366 days), ignores unknown fields (a definition
+  cannot select a code path such as `builtin`), and every stored definition is validated again before use. Texts are
+  stored as text and escaped on display; briefs become `<p>` of escaped text, then `rich_clean`.
+- **Approval gate for AI**: MCP writes are drafts (`save_template_draft`, `save_studio_as_template`); `apply_template`
+  accepts only official templates or a personal version approved in the app (`status = ready` and
+  `approved_version = version`); any later change creates a new version that must be approved again; an assistant
+  never changes an approved template (its version becomes a new draft).
+- **Save a Studio as template** needs `manage` on the Studio and copies structure only — never the Studio name or
+  description, card texts, scripts, captions, comments, files, links, tags, people, dates, metrics or approvals.
+  Example card titles, types and checklists only by the **project owner** (`own`), since they outlive a manager's access.
+- Example cards (`cards.sample`) earn no Journey XP until edited; duplicating one keeps the flag. Deleting an account
+  deletes its templates and `template_runs`. Tests: `tests/studioma/templates.js`.
+
+## 7 quinquies. Guided onboarding (module 04 = program M8)
+
+- One `onboarding` row per account, read and written only for the signed-in account (`WHERE uid = ?`); no endpoint
+  takes another account's id. Guests and share links cannot reach these routes (not in `GUEST_ROUTES`).
+- Creation goes through `api_template_apply` → `api_project_save` / `studio_create`: same permission checks (a
+  `company_id` needs company admin rights), same plan limits, one transaction (402/403 leave nothing). Rate limit of
+  `template_apply` (30 / hour). Only official template refs are accepted; goal and category are enum-checked.
+- Idempotency: the onboarding creation id is drawn once when the row is inserted (`INSERT OR IGNORE`, then re-read inside
+  the `BEGIN IMMEDIATE` transaction), so parallel or retried requests create one project; the wizard (`#/setup`) needs a
+  client id (8–64 chars) per run.
+- Writes need the accepted terms of use like every POST (`TERMS_FREE` unchanged); the app sends nothing before.
+- First actions are computed server-side and limited to what the server accepts (plan feature `approvals`; an approval
+  link only when someone can approve, otherwise Share). `onboarding_finish` refuses any other action key.
+- Metrics: only keys (goal, category, template, first action) and timestamps; the typed name (`draft`) exists only until
+  the workspace is created; the admin funnel returns counts. No new third-party tracker. Tests:
+  `tests/studioma/onboarding.js`.
+
 ## 8. Checklist for every new endpoint, tool or page (evolution modules)
 
 1. Load objects through `load_project` / `load_studio` / `load_card` (or a new loader built the same way) with the

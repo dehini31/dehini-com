@@ -2,17 +2,28 @@
 
 Site personnel de Mohammed Dehini.
 
-- `index.html` — la page (statique, sans build). Elle charge son contenu depuis `data.json`.
-- `data.json` — tout le contenu éditable : textes, expériences, projets, compétences, liens.
+- `index.php` + `site/` — **site 2027** (refonte, rendu côté serveur en PHP 8 + SQLite) : accueil (parcours de
+  découverte par situation), approche, solutions, secteurs, réalisations et études de cas, à propos, Insights, diagnostic de maturité digitale,
+  contact, demandes suivies dans l'admin. Activé seulement par `deploy.sh` (voir « Site dehini.com (version
+  2027) ») ; rapport de livraison : `docs/refonte-2027/RAPPORT.md`.
+- `deploy.sh` — déploiement par le cron (remplace la longue commande de « Installation › 4 » une fois le site
+  2027 validé).
+- `index.html` — l'ancienne page unique (statique, sans build), qui charge son contenu depuis `data.json`. Elle
+  reste servie tant que `deploy.sh` n'est pas activé, puis sert de retour arrière.
+- `data.json` — tout le contenu éditable : textes, expériences, projets, compétences, liens (lu aussi par le site
+  2027 pour le parcours, les compétences, la photo et les projets avec PDF).
   **Ne pas l'éditer à la main une fois le site installé** — passer par `/admin` (voir plus bas) ;
   après l'installation, le fichier `data.json` réellement affiché vit sur le serveur et n'est
   plus synchronisé avec Git (voir « Comment ça se met à jour »).
 - `admin/` — back-office protégé par mot de passe pour modifier textes, images et liens sans
   toucher au code.
 - `uploads/` — images et PDF envoyés depuis l'admin (ignoré par Git).
-- `elbahiferti/` — page vitrine du laboratoire ELBAHI FERTI — DIAG PMA, publiée sur
-  `https://dehini.com/elbahiferti/`. Page statique autonome (français / arabe), ses images et la
-  vidéo du logo sont dans `elbahiferti/assets/`. Elle ne dépend ni de `data.json` ni de l'admin.
+- `elbahiferti/` — site du laboratoire ELBAHI FERTI — DIAG PMA (français / arabe), adresse officielle
+  **`https://el-bahi.com/`** (compte d'hébergement séparé) : pages (accueil, analyses, couples, blog, rendez-vous,
+  contact), demandes de rendez-vous par formulaire ou WhatsApp, espace des médecins et cliniques, administration
+  `/admin/`. PHP 8 + SQLite, données dans `~/elbahiferti-data/`. La copie `https://dehini.com/elbahiferti/` reste
+  pour la vitrine des projets, en **lecture seule** (aucune demande, aucun compte) avec des liens vers el-bahi.com.
+  Voir « ELBAHI FERTI (el-bahi.com) ».
 - `impact/` — le **Défi Impact** (`https://dehini.com/impact/`), arabe / français / anglais :
   1000 questions sur la vie personnelle, sociale et professionnelle (modifiables depuis l'admin),
   impact mondial, comptes (dont « Continuer avec Google »), récits partagés avec « j'aime / je
@@ -107,7 +118,114 @@ les bases du défi Impact, de Stats Meta KPIs, de SWANBIDA, du Marketing Dashboa
 `maillage/media/` : seul le code (`index.html`, `admin/*.php`, `elbahiferti/`, `impact/`, `metakpis/`, `swanbida/`,
 `marketing/`, `maillage/`, `studioma/`) est mis à jour.
 
+**Site 2027 (après validation par le propriétaire)** : la commande ci-dessus ne copie ni `index.php`, ni `site/`,
+ni les nouveaux fichiers de l'admin. Pour mettre en ligne le site 2027, la remplacer par :
+
+```bash
+cd ~/dehini-com && bash deploy.sh 2>> ~/deploy-dehini.log
+```
+
+`deploy.sh` fait le `git pull`, copie le site 2027, l'admin, `robots.txt`, `img/` et **toutes les plateformes**
+comme l'ancienne commande (chaque copie est indépendante : une erreur n'empêche pas les autres), et ne touche
+jamais aux données. Détails, vérifications et retour arrière : « Site dehini.com (version 2027) ».
+
+## ELBAHI FERTI (el-bahi.com)
+
+Site du laboratoire d'exploration de la fertilité ELBAHI FERTI — DIAG PMA (Sidi Bel Abbès), en français (adresses
+sans préfixe) et en arabe (adresses sous `/ar/`, de droite à gauche). Code : `elbahiferti/` — `index.php` (pages),
+`api.php` (rendez-vous et espace pro), `admin/` (administration), `lib/` (logique, base SQLite), `templates/`
+(gabarits), `assets/` (CSS, JS, images). Aucun script externe ni inline (Content-Security-Policy stricte), icônes
+SVG intégrées (`lib/icons.php`, généré par `tools/elbahiferti-icons.py`).
+
+### Pages
+
+| Adresse | Contenu |
+|---|---|
+| `/` | accueil : présentation, les trois « H », analyses en bref, parcours, rendez-vous, couples, médecins, blog, FAQ, contact |
+| `/analyses` | analyses de l'homme, de la femme et du couple, préparation de chacune, cycle hormonal (jour de prélèvement) |
+| `/couples` | page dédiée aux mariés / couples qui souhaitent un enfant : quand consulter, parcours, conseils |
+| `/blog`, `/blog/<adresse>` | articles (écrits dans l'administration), filtre par catégorie |
+| `/rendez-vous` | demande de rendez-vous (`?a=sg` coche une analyse) |
+| `/espace-pro` | espace des médecins et cliniques |
+| `/contact`, `/confidentialite` | contact, carte ; politique de confidentialité |
+
+Les sections « L'émotion avant l'acte médical » (vidéo) et « Notre campagne, en 9 visuels » de l'ancienne page
+unique ont été retirées (2026-12-03). L'ancienne adresse `index.html` et les liens `?lang=ar` renvoient vers les
+nouvelles pages.
+
+### Rendez-vous et WhatsApp
+
+Le patient coche ses analyses (avec les hormones du bilan hormonal), indique son nom et son **numéro de
+téléphone**, puis choisit :
+- **« Envoyer ma demande »** : la demande est enregistrée (référence `EF-XXXXXX`) et le laboratoire rappelle ;
+- **« Envoyer par WhatsApp »** : la demande est enregistrée *et* WhatsApp s'ouvre vers le numéro du laboratoire avec
+  un **message déjà rédigé** (analyses, nom, téléphone, date souhaitée, référence) : il suffit d'appuyer sur
+  « Envoyer ». Si l'enregistrement échoue, WhatsApp s'ouvre quand même avec le message.
+
+Les consignes de préparation (abstinence, jeûne, jour du cycle…) s'affichent selon les analyses cochées. Le numéro
+WhatsApp (par défaut 0655 28 48 68), les téléphones, l'e-mail affiché et l'e-mail qui reçoit les notifications se
+changent dans **Administration → Réglages**. Protections : accord du patient obligatoire, champ piège contre les
+robots, 8 demandes par heure et 20 par jour par appareil, doublons ignorés (même téléphone et mêmes analyses en
+10 minutes).
+
+### Espace professionnel (`/espace-pro`)
+
+Un médecin ou une clinique **crée son compte** (type, nom, spécialité, établissement, ville, téléphone, e-mail, mot de
+passe) ; le compte est **validé par le laboratoire** (Administration → Médecins & cliniques), et un e-mail le
+prévient. Une fois connecté, il **adresse un patient** (analyses, coordonnées, urgence), obtient un lien WhatsApp
+pour envoyer au patient ses consignes de préparation, et **suit ses demandes** (statut, date fixée) — uniquement les
+siennes, sans les notes internes du laboratoire. Mot de passe oublié : lien par e-mail (valable 1 heure).
+L'administration peut aussi créer un compte directement (mot de passe provisoire à transmettre).
+
+### Administration (`/admin/`)
+
+- **Premier accès** : `https://el-bahi.com/admin/` demande un **code d'installation**. Il se trouve dans le fichier
+  `elbahiferti-data/setup-code.txt` (cPanel → Gestionnaire de fichiers, dossier à côté de `public_html`). On crée
+  alors le compte administrateur ; le fichier est supprimé.
+- **Tableau de bord** : nouvelles demandes, rendez-vous des 7 prochains jours, origine des demandes.
+- **Rendez-vous** : liste filtrable (statut, origine, jour, recherche), fiche de chaque demande (analyses, consignes,
+  boutons WhatsApp « Écrire au patient » et « Envoyer la confirmation » dans la langue du patient, appel), date et
+  heure fixées, statut (nouvelle, confirmé, réalisé, annulé, absent), note interne, historique, saisie d'une
+  demande reçue par téléphone, export CSV (Excel).
+- **Médecins & cliniques** : valider, refuser, suspendre, réactiver, modifier, nouveau mot de passe, supprimer.
+- **Équipe** : rôles « Administrateur » (tout) et « Accueil / secrétariat » (rendez-vous seulement).
+- **Blog** : articles en français ou en arabe (même adresse = versions reliées), catégorie, image de couverture,
+  brouillon ou publication (date future = programmée). Mise en forme simple (`## titre`, `**gras**`, listes).
+- **Réglages** : WhatsApp, téléphones, e-mails, horaires.
+
+### Mettre en ligne ou mettre à jour el-bahi.com
+
+el-bahi.com est un **autre service** chez dzSecurity (son propre cPanel) : le cron de dehini.com ne le met pas
+à jour. On y copie le contenu du dossier `elbahiferti/` à la racine du site.
+
+1. Préparer le ZIP (depuis la racine du dépôt) ; le contenu de `elbahiferti/` doit être à la racine du ZIP, **avec
+   le fichier caché `.htaccess`** :
+   ```bash
+   cd elbahiferti && zip -r ../el-bahi.zip . -x config.php && cd ..
+   ```
+2. **cPanel d'el-bahi.com → « Sélectionner la version de PHP »** : PHP **8.0 ou plus**, extensions **pdo_sqlite**
+   et **gd** cochées (les images du blog sont converties en WebP quand gd le permet).
+3. **Gestionnaire de fichiers** → `public_html` → *Paramètres* → cocher « Afficher les fichiers cachés ».
+   Première mise à jour depuis l'ancienne page unique : supprimer `index.html`, `assets/campagne/`,
+   `assets/logo-animation.mp4` et `assets/logo-animation-poster.jpg`.
+4. **Charger** `el-bahi.zip` dans `public_html`, clic droit → **Extraire** (remplacer les fichiers), supprimer le ZIP.
+5. Ouvrir `https://el-bahi.com/` puis `https://el-bahi.com/admin/` (premier accès : code d'installation, voir
+   plus haut), et vérifier **Réglages** (numéro WhatsApp, e-mail de notification).
+
+Les données (rendez-vous, comptes, articles, images) sont dans `~/elbahiferti-data/`, hors de `public_html` : une
+mise à jour du code ne les touche jamais. Sauvegarde : télécharger ce dossier (cPanel → Gestionnaire de fichiers →
+Compresser). Réglages serveur facultatifs : `config.example.php` → `config.php` (jamais dans Git).
+
+### Tests
+
+`tests/elbahiferti/run.sh` (port 8099, moins d'une minute) : pages fr/ar sur ordinateur et téléphone, demande par
+formulaire et par WhatsApp (message vérifié), copie en lecture seule, installation et administration, rôles,
+inscription / validation / connexion d'un médecin, blog, envoi d'image, CSV, sécurité (CSRF, origine, fichiers
+internes). Voir `tests/elbahiferti/README.md`.
+
 ## Défi Impact (`/impact/`)
+
+**Serveur 2.5.0** : changement de mot de passe authentifié, photo de profil et messages vocaux privés (30 s). Migration SQLite additive v17. Les médias restent désactivés tant que IMPACT_MEDIA_ENABLED n'est pas activé dans la configuration privée. Voir [le guide de déploiement 2.5.0](docs/impact-2.5.0-deploiement.md) avant toute fusion.
 
 Le visiteur répond question par question (impact négatif / aucun / positif), consulte son
 résultat à tout moment, raconte ses impacts positifs et découvre, sur ses réponses négatives ou
@@ -171,6 +289,9 @@ déduit du fuseau horaire du navigateur (jamais de l'adresse IP).
 - `impact/page.php`, `impact/sitemap.php`, `impact/index.php` — pages des questions et page de toutes les
   questions lisibles par Google, plan du site, et en-tête de chaque langue du défi (voir « 10. Pages des
   questions »).
+- `impact/lib/play.php` — défis « Do You Know Me? » en direct, cercles, profils sociaux (actions `play_*`,
+  `circle_*`, `social_*` de l'API) ; `impact/defi.php` — page des liens partagés (défi ou invitation à un
+  cercle), jouable dans le navigateur. Voir « 14 ».
 - La base de données (SQLite) est créée toute seule au premier passage, **hors de
   `public_html`** : `~/impact-data/impact.sqlite`. Elle n'est jamais dans Git ni écrasée par le
   déploiement, et se met à jour toute seule quand le code évolue. Pour la sauvegarder, il suffit
@@ -270,6 +391,22 @@ Le bouton « Continuer avec Google » apparaît alors dans la fenêtre de connex
 dont l'adresse existe déjà sur le défi est relié à ce compte (l'adresse est confirmée par Google).
 Un compte créé avec Google n'a pas de mot de passe : « Mot de passe oublié ? » permet d'en choisir
 un si besoin. Vider le champ dans l'admin retire le bouton.
+
+**Application Android (2.2.0).** L'application lit le même identifiant client par l'action `config` et
+envoie le jeton obtenu par Credential Manager à la même action `google` (rien d'autre à régler sur le
+serveur). Dans le **même projet** Google Cloud, il faut en plus des ID client OAuth de type « Android »
+(nom de package + empreinte SHA-1) : `com.dehini.defiimpact` avec l'empreinte de la **clé de signature
+d'application de Google Play** (Play Console › Intégrité de l'application) et celle de la clé d'importation,
+et `com.dehini.defiimpact.debug` avec la clé de débogage. Pas de nouvel identifiant à coller dans l'admin :
+seul l'ID client Web sert de destinataire du jeton.
+
+Sécurité de l'action `google` (2026-12-12, schéma v14) : signature RS256 et clés publiques de Google,
+émetteur, destinataire = ID client Web, expiration, adresse confirmée ; **chaque jeton ne sert qu'une fois**
+(empreinte gardée jusqu'à son expiration, table `google_seen`) ; l'identité est le `sub` de Google : une
+adresse déjà reliée à un **autre** compte Google est refusée (`google_link`) ; un compte existant dont
+l'adresse n'a **jamais été confirmée** n'est relié que si Google fait autorité sur l'adresse (Gmail ou
+domaine Workspace), et son mot de passe et ses sessions sont alors supprimés (protection contre la
+création préalable d'un compte avec l'adresse d'autrui). Tests : `tests/impact/google.php`.
 
 ### 7. Soutiens
 
@@ -435,6 +572,11 @@ d'une mise à jour à l'autre ; ils ne sont pas dans Git : pour une sauvegarde c
 dossier avec `~/impact-data/`. `impact/uploads/.htaccess` interdit l'exécution de scripts dans ce
 dossier.
 
+Impact sur dehini.com : redirection HTTPS 308, HSTS sans sous-domaines, CSP partielle
+(cadres, base, objets et ressources HTTP). Les logos publics doivent avoir un nom hex de 20 caracteres.
+Le bootstrap web utilise ~/impact-data/php-errors.log (creation 0600) si le dossier existe et est
+accessible. Surveiller sa taille et le faire tourner hors racine publique. Ne pas publier le journal.
+
 ### 12. Emails : automatisations et invitations
 
 Onglet **« Emails »** de `https://dehini.com/impact/admin.html`. Tous les emails du défi (rappels, alertes,
@@ -554,13 +696,169 @@ de session (`token`) qu'elle garde dans le stockage chiffré du téléphone et r
 l'application apparaissent dans **Statistiques → Pages les plus vues → « Application mobile
 (ouvertures) »**, et les personnes dans l'application dans « en ligne en ce moment ».
 
-**Notifications de l'application** (`impact/lib/push.php`, base v8 : tables `push_tokens` et
-`push_seen`) : chaque téléphone qui les accepte enregistre son jeton Expo (`push_register`, avec ou sans
-compte). Un nouveau message privé et un « j'aime » sur un récit partent tout de suite (après la réponse,
-sans faire attendre la personne) ; la question du jour et les nouvelles expériences positives partent du
-cron (section 6). Les jetons refusés par Expo sont supprimés. Test :
-`php ~/public_html/impact/cron.php --push='ExponentPushToken[…]'`. Configuration Firebase / Apple :
-[`impact-app/README.md`](impact-app/README.md) « Notifications ».
+### 14. Défis « Do You Know Me? », cercles et liens partagés
+
+Fonctions sociales de l'application **Impact Challenge** (Android), servies par ce même `api.php`
+(`impact/lib/play.php`, migration **v8**, purement additive) :
+
+- **Défi « Do You Know Me? »** : une personne prépare 5 questions sur elle (6, 5, 4, 3 puis 2 choix) et
+  d'éventuels départages, choisit l'heure et le nombre de places, puis partage un lien. Le serveur seul fait
+  avancer la partie (salle d'attente → lecture → réponses → révélation → pause, 5 manches) : pas de
+  WebSocket sur l'hébergement mutualisé, chaque client interroge `play_state` environ une fois par seconde
+  et la partie se déroule à heure fixe même si personne n'est connecté. Une erreur (ou l'absence de
+  réponse) fait passer en spectateur. **La bonne réponse n'est jamais envoyée avant la fin de la manche.**
+- **Discussion** : texte ouvert, en lecture seule ou fermé selon la phase et le rôle (règle appliquée par
+  le serveur). La voix n'est pas disponible (aucun service audio payant n'est branché) : l'interface
+  l'annonce « bientôt ».
+- **Cercles** : cercles personnels sur invitation (nombre de cercles actifs selon les abonnés vérifiés,
+  réglage `circle_tiers`, par défaut `0:1,1000:2,10000:3,100000:5`), archivage et restauration, modération
+  par la personne qui a créé le cercle ; « Cercles Impact » formés avec l'accord de chacun, uniquement entre
+  personnes de la même tranche d'âge (mineurs de 16 à 17 ans, majeurs : jamais mélangés).
+- **Âge minimal : 16 ans**, comme la déclaration Google Play. La règle n'existe qu'à un endroit, la constante
+  `SOCIAL_MIN_AGE` de `impact/lib/play.php` : le serveur calcule l'âge exact à partir de la **date de naissance
+  complète** (accès le jour des 16 ans), le refuse pour chaque action sociale (`social_user`, erreur `age`) et
+  renvoie la valeur `min_age` dans `social_me`, que le site (`defi.php`) et l'application affichent sans la
+  recopier. La date est demandée une fois, ne peut plus être changée (elle reste enregistrée même en cas de
+  refus, pour empêcher un nouvel essai avec une autre date), n'est jamais affichée et disparaît avec le compte.
+- **Profil social** : consentement explicite (avec acceptation des conditions d'utilisation, dont la section 5
+  « Défis et cercles » et la protection des mineurs), date de naissance (voir ci-dessus), prénom et initiale
+  seulement ; abonnements, blocage, signalements.
+- **Modération** : chaque message, défi, cercle ou personne peut être signalé dans l'application. Les signalements
+  apparaissent dans `/impact/admin.html`, onglet **Récits**, section « Signalements des défis et des cercles »
+  (actions `mod_social` / `mod_social_set`, réservées à l'admin) : « Masquer et clore » (masque le message,
+  annule le défi ou archive le cercle), « Clore sans suite », ou « Supprimer le compte de l'auteur » (avec toutes
+  ses données). Si `IMPACT_NOTIFY_EMAIL` est réglé, un email prévient la personne qui modère (au plus un toutes
+  les 15 minutes).
+
+**Liens partagés** : `https://dehini.com/impact/defi.php?c=CODE` (un défi) et `…/defi.php?cercle=CODE`
+(une invitation). La page, non indexée, montre la carte publique (titre, hôte « Prénom I. », horaire,
+nombre de joueurs), jamais une question ni une réponse. Sur Android, « Ouvrir dans l'application » ouvre le
+défi dans Impact Challenge s'il est installé (sinon Google Play). Sans l'application, on **joue dans le
+navigateur** avec son compte du site : connexion (la page d'accueil ramène au défi après la connexion, paramètre
+`?retour=`), accord social, inscription, partie en direct, discussion selon les mêmes règles ; une invitation à
+un cercle se rejoint de la même façon (la suite se passe dans l'application).
+
+Pour que les liens s'ouvrent directement dans l'application (« App Links » vérifiés), le dépôt contient
+`.well-known/assetlinks.json` (déployé avec le reste de `.well-known/`) : il déclare `com.dehini.defiimpact` avec
+les **deux empreintes SHA-256 de Google Play** (clé de signature de l'application gérée par Google, et l'empreinte
+supplémentaire que la Play Console met dans son propre fichier). La clé d'importation (clé « DEV » du projet
+Android) n'y figure pas : elle n'a pas sa place sur le domaine de production sans validation explicite. Le fichier
+se régénère avec `tools/store/assetlinks.py` du dépôt Android (option `--fusionner` pour garder les déclarations
+d'autres applications si le fichier en ligne en contient un jour). Tant qu'il n'est pas en ligne, Android ouvre
+cette page, qui fonctionne seule.
+
+Tests : `tests/impact/run.sh` (moteur, cercles, profils, âge minimal, page des liens, modération : 151
+vérifications, base jetable) et `tests/impact/migration.sh` (migration v7 → v8 d'une base remplie par l'ancien
+code, puis retour arrière : 100 vérifications).
+
+**Mise en production de la v8 (sauvegarde d'abord).** La base passe en v8 toute seule au premier appel après le
+déploiement (ajouts seulement : 13 tables et aucune modification des données existantes). Avant la fusion dans
+`main`, dans le terminal cPanel :
+
+```bash
+php ~/dehini-com/tools/impact/sauvegarde.php            # copie cohérente dans ~/backups/impact/, vérifiée
+```
+
+(`tools/impact/` n'arrive sur le serveur qu'avec la fusion : avant, utiliser la copie fournie avec le paquet de
+livraison, ou `cp ~/impact-data/impact.sqlite ~/backups/impact-avant-v8.sqlite` pendant une période calme.)
+Répétition sans risque sur une copie : `php tools/impact/verifier-migration.php <dossier impact> <copie>`
+(hors de `public_html`). Retour arrière : l'ancien code fonctionne sur une base v8 (testé) ; pour revenir
+exactement à l'état d'avant, remettre la sauvegarde à la place de `~/impact-data/impact.sqlite`.
+Procédure complète, commande par commande (téléchargement des outils épinglé au commit sans toucher
+`~/dehini-com`, sauvegarde, répétition sur une copie, contrôles après déploiement, retour arrière) :
+`docs/impact-2.1.0-migration-v8.md`.
+
+### 15. « Between Us » (Impact Challenge 2.2.0)
+
+Groupes privés Android (schéma 20). Dans Entre nous, sélectionner un jeu puis Jouer en groupe.
+Compte social actif, même tranche d’âge, code privé, 2 à 100 membres, 5/10/20 questions.
+Seul l’hôte peut démarrer, révéler après toutes les réponses ou 30 secondes, avancer et fermer.
+Comparaison par totaux. Devinettes avec prénom et réponse de la personne du tour, sauf si elle passe.
+Le code est valable uniquement avant démarrage. La salle expire après 24 h. Les lignes expirées
+sont purgées à la création ou à l’entrée suivante. Les réponses sont effacées au tour suivant.
+Les liens web des duos restent séparés. Tests locaux sous Windows avec PHP dans PATH
+via python tests/impact/bay_rooms.py et python tests/impact/migration_v20.py chemin/vers/php.exe.
+
+
+Jeu à deux (une personne invite l'autre par lien ou depuis son compte, questions de la bibliothèque, réponses
+révélées ensemble, réponse gardée pour soi possible) : page `/impact/go.php` sur le Web, écrans dédiés dans l'app
+Android 2.2.0. Contrat d'API : `docs/impact-2.2.0-api.md`. **Désactivé par défaut** (`IMPACT_BETWEEN_US_ENABLED`) :
+l'activation en production se fait seulement dans `impact/config.php` du serveur, sur décision du propriétaire,
+selon `docs/impact-2.2.0-activation.md` (sauvegarde, vérifications, retour arrière immédiat). « Our Impact » est
+reporté : code conservé, derrière son propre interrupteur `IMPACT_OUR_IMPACT_ENABLED` (éteint), sans entrée ni
+proposition dans les clients 2.2.0. Tests : `tests/impact/run.sh` (suites duo, bibliothèque, notifications, Our
+Impact, packs de groupe et navigateur `web.js`).
+
+### 16. Impact Challenge 2.3.0 (expérience simplifiée)
+
+- **My Impact par thèmes** : `impact/lib/data/question-groups.json` (groupes par plages d'identifiants, métadonnées
+  seules) est servi par l'action `questions` ; l'app suit les groupes dans l'ordre, au hasard à l'intérieur d'un
+  groupe, « Passer » reporte la question à la fin.
+- **Do You Know Me? simplifié** : défi « Rapide » (chacun répond quand il veut, résultat et classement immédiats,
+  jouable aussi sur `/impact/defi.php`) ou « En direct » (l'hôte lance depuis la salle d'attente) ; cinq questions
+  tirées des thèmes du cercle (choisis par son propriétaire), jamais répétées dans le même cercle.
+- **Between Us** : pack « Au hasard », aucune question rejouée par les deux mêmes personnes, messages d'invitation
+  précis (déjà utilisée, retirée, sa propre invitation…).
+- **Vidéo d'introduction** : admin → onglet « Vidéo d'introduction » (MP4 H.264, aperçu, remplacer, activer /
+  désactiver, supprimer). Fichier rangé hors de `public_html` (`~/impact-data/intro/<sha256>.mp4`), servi par
+  `api.php?action=intro_video`. L'app la télécharge en arrière-plan et la montre une fois par version, au lancement
+  suivant, avec « Passer » ; aucune mise à jour Play nécessaire pour la changer. Taille max : `IMPACT_INTRO_MAX_MB`
+  (40 par défaut) et les limites PHP de l'hébergeur (la limite réelle est affichée dans l'onglet).
+
+Migration **v15** additive. Déploiement (serveur **avant** l'application), vérifications et retour arrière :
+`docs/impact-2.3.0-deploiement.md`. Tests : `tests/impact/run.sh` (suite `v230` en plus).
+
+### 17. Impact Challenge 2.4.0 (Between Us : parcours synchronisé)
+
+- **Between Us**, strictement privé entre deux personnes (quels que soient leur genre ou leur relation), devient
+  un **parcours à deux, station par station** : la réponse de l'autre n'apparaît qu'après les deux confirmations,
+  et la station suivante ne s'ouvre qu'après le « Je suis prêt·e à continuer » des deux. Le serveur est la seule
+  autorité du rang (`duo_sessions.cur_ord`), même par l'API directe.
+- **Présence et saisie réelles** (« est en ligne », « écrit sa réponse… ») : de simples drapeaux à durée de vie
+  courte ; aucun brouillon, aucun texte ni aucune longueur ne quitte l'appareil. **Réactions** facultatives
+  (❤️ 😊 🤗 😮 👏) visibles du seul binôme. Réponses ouvertes empilées en pleine largeur, historique du plus récent
+  au plus ancien. Notifications : seulement celles de l'application (centre de notifications, e-mail selon les
+  préférences) ; aucune notification push, aucun chiffrement de bout en bout annoncé.
+- **Compatibilité** : les clients 2.4.0 (Android et `/impact/go.php`) envoient `X-Impact-Duo: 2` et créent des
+  sessions synchronisées (`flow = 1`) ; les sessions d'avant restent « chacun à son rythme » (`flow = 0`). Une
+  ancienne app reçoit `426 update_required` sur une session synchronisée (l'invitation n'est pas consommée ; le
+  lien s'ouvre aussi dans le navigateur). Suspension sans redéployer : `define('IMPACT_DUO_SYNC_ENABLED', false);`
+  dans `impact/config.php`.
+- **Do You Know Me?** : séparé de Between Us dans l'app ; titre par défaut explicite (« Connais-tu Mohammed ? »)
+  pour un défi créé sans titre. Moteurs Rapide et En direct inchangés (le démarrage automatique d'une partie en
+  direct 6 h après sa création est seulement expliqué dans la salle d'attente).
+- Correctif : plus de `500 database is locked` quand deux requêtes écrivent en même temps (`closeCursor()` avant
+  d'écrire, dans `rate()` et les actions Between Us).
+
+Contrat d'API commun : `docs/impact-2.4.0-contrat.md`. Migration **v16** additive. Déploiement (serveur **avant**
+l'application), vérifications, suspension et retour arrière : `docs/impact-2.4.0-deploiement.md`. Tests :
+`tests/impact/run.sh` (suite `duo_sync` en plus) et `tests/impact/migration_v16.sh`.
+
+### 18. Impact Challenge 2.5.1 (suppression, masquage et conversation Between Us)
+
+- **Supprimer pour tous**, réservé au propriétaire : cercle personnel (`circle_delete`), défi (`play_delete`), parcours
+  Between Us (`duo_delete`, hôte). Ce qui est encore ouvert est d'abord annulé comme avant (joueurs et partenaire
+  prévenus, invitations révoquées).
+- **Retirer de mon historique**, pour un membre : défi terminé (`play_hide_game`), parcours clos (`duo_hide`). Un élément
+  en cours se quitte d'abord (`circle_leave`, `play_leave`, `duo_cancel`).
+- **Suppression douce** (migration **v18** additive : colonnes `deleted` et table `user_hidden`) : rien n'est effacé,
+  mais plus rien n'est servi, ni les listes, ni les liens directs, ni les messages, ni les notes vocales (404). Les
+  droits sont vérifiés sur le serveur ; les cartes portent `can_delete` et `can_hide`. Sur le web, `go.php` propose
+  « Supprimer » ou « Retirer » avec confirmation.
+- **Conversation Between Us** (décision I15) : messages texte (`duo_msgs`, `duo_msg_send`, `duo_msg_delete`) et notes
+  vocales, ouverts avant la réponse, pendant l'attente et après la fin, dès que deux personnes sont dans le parcours
+  (pas de blocage, pas « un seul téléphone »). La conversation est séparée de la révélation : elle ne montre aucune
+  réponse cachée et ne change ni la progression ni le score. Envoi idempotent (`nonce`), lu / non lu
+  (`chat_seen`, `unread`), notification dans l'application au plus une fois par heure, pas de push natif. Web : carte
+  « Conversation » dans `go.php` ; application 2.5.1 : `DuoChat.kt`.
+- Pas de micro en 2.5.0 : les médias sont désactivés en production (`IMPACT_MEDIA_ENABLED`), donc `voice_notes: false`.
+  Le propriétaire les active dans `config.php` (voir le guide).
+- Application Android 2.5.1 (versionCode 11, branche `claude/impact-2-5-1` du dépôt Android) : menus « Supprimer pour
+  tout le monde » / « Retirer de mon historique », correction du chevauchement avec la barre système dans Between Us,
+  carte « Conversation ». Sans le serveur 2.5.1, ces menus et la conversation restent masqués (compatibilité).
+
+Déploiement, vérifications et retour arrière : `docs/impact-2.5.1-deploiement.md`. Reprise du développement :
+`docs/DEVELOPMENT_HANDOVER.md`. Tests : suite `delete.php` dans `tests/impact/run.sh`, `tests/impact/migration_v18.py`.
 
 ## Stats Meta KPIs (`/metakpis/`)
 
@@ -1459,7 +1757,8 @@ Grow professionally. Get discovered.* L'interface est en anglais.
 1. **Comptes** — particulier (community manager, créateur, freelance…) ou entreprise (marque, agence), avec un
    email et un mot de passe ou **« Continue with Google »** (voir « 3. Connexion avec Google »). Un compte
    est une personne : elle peut créer plusieurs pages d'entreprise, rejoindre plusieurs équipes, projets et
-   Studios sans jamais changer d'identifiants. Premiers pas guidés : profil, puis premier Studio.
+   Studios sans jamais changer d'identifiants. Premiers pas guidés en trois étapes : objectif, premier espace, première
+   action (voir « 19 »).
 2. **Espace de travail privé** — `Projet → Studios → Niveaux → Colonnes → Cartes`. Un projet est une marque, un
    client ou une campagne ; un Studio est un tableau privé. Niveaux et colonnes se créent, se renomment (clic sur
    le nom), se réordonnent au glisser-déposer, se dupliquent, s'archivent et se suppriment ; une colonne se
@@ -1468,17 +1767,20 @@ Grow professionally. Get discovered.* L'interface est en anglais.
 3. **Modèle par défaut** — le premier Studio propose *Creation* (💡 Ideas, ✍️ Script in Progress, ✅ Script
    Approved), *Production* (✅ Script Approved, 🎬 Video in Progress, 🎨 Design in Progress, 🚀 Ready to Publish)
    et *Publication* (🚀 Ready to Publish, 📅 Scheduled, ✔️ Published, 🚫 Cancelled). Deux autres modèles : un
-   tableau simple et un Studio vide.
+   tableau simple et un Studio vide. Chaque Studio s'affiche en **Mode Simple** (quelques étapes claires) ou en
+   **Mode Avancé** (le tableau complet), au choix de chacun (voir « 16. Mode Simple et Mode Avancé »).
 4. **Passage de relais** — une carte qui arrive dans la colonne finale d'un niveau est transmise à la colonne
    principale du niveau suivant : automatiquement, à la demande (bouton « Send to… ») ou jamais, au choix pour
    chaque niveau (menu du niveau › *Icon, color and handoff*). **C'est la même carte qui change de colonne**
    (même identifiant) : commentaires, pièces jointes, check-list, responsables, dates et historique la suivent ;
    aucune copie n'est créée. La colonne finale garde le compte des cartes transmises.
-5. **Cartes** — titre, script mis en forme, responsable et collaborateurs, échéance, priorité, étape, tags,
-   plateformes, type de contenu, pièces jointes (images, vidéos, documents), check-list, commentaires avec
-   mentions `@`, demande de validation, historique, date et lien de publication, indicateurs facultatifs.
-   Création d'un geste (on enchaîne les idées avec Entrée), déplacement, duplication, sélection multiple
-   (Ctrl + clic), archivage et suppression.
+5. **Cartes** — titre, description & brief, script mis en forme, légende, direction créative, responsable et
+   collaborateurs, échéance, priorité, étape, tags, plateformes, type de contenu (Post, Reel, Story, Carousel,
+   Video, Article, Task…), pièces jointes (images, vidéos, documents), check-list, commentaires avec mentions `@`,
+   demande de validation, historique, date et lien de publication, indicateurs facultatifs. Création d'un geste avec
+   le seul titre (type facultatif ; on enchaîne les idées avec Entrée), déplacement, duplication, sélection multiple
+   (Ctrl + clic), archivage et suppression. Le panneau d'une carte est organisé en six parties avec une **prochaine
+   action** (voir « 17. Carte intelligente »), et une **boîte à idées privée** permet de noter une idée en vitesse.
 6. **Trois vues** — *Board* (le tableau, vue de tous les niveaux ou d'un seul), *Calendar* (échéances et dates
    de publication, à déplacer d'un jour à l'autre) et *My work* (les cartes confiées au compte dans tous ses
    projets, filtrées par échéance, projet, priorité et statut). *Insights* ajoute un tableau de bord privé du
@@ -1557,7 +1859,10 @@ du compte Google.
 - `studioma/assets/` — `core.js` (appels à l'API, gabarits HTML échappés, routeur, fenêtres, menus,
   glisser-déposer souris et tactile, texte mis en forme), `app.js` (cadre, connexion, premiers pas,
   notifications, réglages), `studio.js` (projets, Studios, partage), `board.js` (tableau, calendrier, My work,
-  Insights), `card.js` (panneau d'une carte), `social.js` (fil, profils, portfolio, réseau), `talent.js`
+  Insights), `simple.js` (le **Mode Simple** d'un Studio, voir « 16 »), `card.js` (panneau d'une carte : six
+  parties, prochaine action, enregistrement sans perte, voir « 17 »), `templates.js` (**modèles de Studio** :
+  bibliothèque, aperçu, création, brouillons à approuver, voir « 18 »), `onboarding.js` (**premiers pas guidés** et
+  assistant de nouveau projet, voir « 19 »), `social.js` (fil, profils, portfolio, réseau), `talent.js`
   (entreprises, opportunités, talents, messages), `guest.js` (un Studio ouvert par un lien de partage : porte du
   lien privé, vérification de l'adresse, demande de droits), `ai.js` (écran d'accord des assistants IA, Settings › AI
   assistants), `icons.js` (icônes Lucide utilisées), `app.css` (système de design, thèmes clair et sombre).
@@ -1570,7 +1875,11 @@ du compte Google.
   et la liste des événements.
 - `studioma/lib/` — `core.php` (configuration, base, listes de référence, emails), `auth.php` (comptes,
   sessions, notifications), `google.php` (connexion avec Google), `access.php` (**rôles et droits**), `files.php` (fichiers envoyés), `studio.php`
-  (projets, Studios, niveaux, colonnes, cartes, passage de relais), `cards.php` (check-lists, commentaires,
+  (projets, Studios, niveaux, colonnes, cartes, passage de relais), `views.php` (**Mode Simple / Mode Avancé** :
+  affichage de chacun, étapes simples des colonnes), `cardflow.php` (**prochaines actions** d'une carte, colonne où
+  arrive une idée, **boîte à idées** privée), `templates.php` (**modèles de Studio** : format versionné, vérification,
+  aperçu, création sans doublon, modèles personnels), `onboarding.php` (**premiers pas guidés** : état, recommandations,
+  création, conseils, mesures d'activation), `cards.php` (check-lists, commentaires,
   pièces jointes, validations), `collab.php` (invitations, membres), `social.php` (profils, fil, relations,
   portfolio, recommandations, recherche), `talent.php` (entreprises, opportunités, talents, messages),
   `oauth.php` (OAuth et jetons des assistants IA), `mcp.php` (outils du serveur MCP), `share.php` (**partage avec
@@ -2083,7 +2392,23 @@ Tout tient dans `~/studioma-data/` : copier ce dossier sauvegarde la base et les
 tests/studioma/run.sh /tmp/stm-test
 ```
 
-Faux hébergement neuf, puis seize batteries : `legal.js` (pages légales : contenu tiré de la configuration et
+Faux hébergement neuf, puis vingt batteries : `onboarding.js` (premiers pas guidés, avec `SIMPLE=1` : schéma v18,
+trois étapes, recommandations, reprise, passage, aucun doublon même après une réponse perdue, comptes existants et
+assistant, formule, conseils, mesures sans contenu, navigateur, téléphone, droite à gauche), `templates.js` (modèles de Studio, avec `SIMPLE=1` : schéma v17,
+bibliothèque et aperçu, Studio créé sans doublon, chaque modèle officiel parcouru jusqu'à « done », définitions
+invalides refusées, brouillons à approuver, Studio enregistré comme modèle sans donnée privée, formule, MCP, navigateur),
+`cards.js` (carte intelligente, avec `SIMPLE=1` : schéma v16, carte
+créée avec son seul titre et un type facultatif, carte d'avant le module ouverte sans perte, script / légende / direction
+créative, prochaines actions selon l'étape, le type, les droits, la validation et le relais — chaque action proposée
+réussit, rien de refusé n'est proposé —, « publié » jamais automatique, tâches jamais « publiées », serveur MCP
+compatible, boîte à idées privée ; navigateur : six parties en Mode Simple et Avancé, action exécutée, fin confirmée,
+échec d'enregistrement sans perte puis « Retry », enregistrement à la fermeture, brouillon gardé, alerte avant de
+quitter, cliente, invité, étude de cas, capture rapide, téléphone, droite à gauche), `modes.js` (Mode Simple et Mode Avancé, avec `SIMPLE=1` : schéma
+v15, étapes des modèles, règle d'affichage échelon par échelon, bouton personnel sans effet sur les données ni sur les
+autres, invités refusés, correspondance des colonnes réservée aux responsables et jamais déduite des noms, colonnes
+créées / dupliquées / restaurées, interrupteur coupé ; navigateur : premiers pas, ajout rapide, même carte dans les deux
+modes, étape suivante avec relais automatique et manuel, validation en attente, réglage des étapes, Studio non
+correspondant, droits, Settings, lien d'invité, téléphone à 375 et 320 px, droite à gauche), `legal.js` (pages légales : contenu tiré de la configuration et
 remplaçable, sommaire, liens croisés et depuis le reste du site, plan du site, lisibles sans base de données, aucun
 script en ligne, 320 px, liens de l'inscription, de la fenêtre des conditions et de la FAQ des prix), `quality.js` (opportunités dans le fil de tout le monde, détails,
 modification, fermeture et réouverture sans doublon, modération, suppression, droits, rien de privé ; pages publiques
@@ -2119,6 +2444,165 @@ confirmées, pièces jointes privées, validations,
 archivage, portfolio et autorisations, entreprises, talents, messages) et `e2e.js` (Chromium / Playwright : le
 parcours complet dans le navigateur, sur ordinateur et sur mobile, avec deux comptes synchronisés). Voir
 `tests/studioma/README.md`.
+
+### 16. Mode Simple et Mode Avancé
+
+Rien à configurer : la base passe d'elle-même à la version 15 (migration additive : `cols.stage`, `studios.view_mode`,
+table `studio_views`, date de mise en service `views_since` dans `meta` ; aucune donnée existante n'est modifiée).
+Décision S43 de `docs/DECISIONS.md` ; programme : `docs/studioma-evolution.md` (module 01).
+
+- **Deux affichages du même Studio**, pas deux Studios : le Mode Avancé est le tableau habituel (niveaux, colonnes,
+  relais, glisser-déposer, sélection multiple) ; le **Mode Simple** regroupe les colonnes en cinq étapes —
+  *Ideas, In Progress, Review, Ready, Published / Completed* — avec un **ajout rapide** (« Add an idea… », dans la
+  première colonne Ideas), et sur chaque carte son **étape suivante** : « Next: <colonne suivante de son niveau> », ou
+  « Send to <niveau> » quand le relais de son niveau est manuel. Ce bouton appelle les mêmes actions que le Mode Avancé
+  (`card_move`, `card_handoff`) : mêmes droits, même relais automatique, mêmes validations annulées en quittant le
+  niveau ; une carte en attente de validation demande une confirmation avant d'avancer. Les cartes annulées sont
+  repliées à part ; le panneau d'une carte (commentaires, pièces jointes, validations), le calendrier, *My work* et les
+  filtres sont les mêmes. Sur téléphone : des puces d'étapes, une étape à l'écran. Mise en page juste de droite à
+  gauche (propriétés CSS logiques).
+- **Étape d'une colonne** — enregistrée (`cols.stage`), **jamais devinée d'après son nom** : les modèles la donnent à
+  la création du Studio (*Content workflow* : Ideas / In Progress / Ready ; *Simple board* : Ideas / In Progress /
+  Review), les colonnes de type « terminé » sont toujours *Published / Completed* et celles d'annulation sont repliées.
+  Une colonne créée, dupliquée ou restaurée dans un Studio déjà « correspondant » reçoit l'étape de sa voisine. Si une
+  colonne n'a pas d'étape (Studios créés avant la version 15, Studio vide), le Mode Simple montre **les vraies
+  colonnes** du Studio dans la même mise en page simple, et un Owner ou un Manager peut les faire correspondre :
+  menu du Studio › **Simple mode stages…** (suggestions pré-remplies d'après le modèle et l'ordre, à confirmer). C'est
+  de la configuration seulement : aucune carte ne bouge.
+- **Qui voit quoi** (`lib/views.php › view_resolve`, une seule règle) : 1) le choix de la personne pour ce Studio
+  (bouton *Simple / Advanced* au-dessus du tableau) ; 2) son affichage par défaut (*Settings › Studio view* : Automatic,
+  Simple ou Advanced — un nouveau choix ici remplace ceux faits Studio par Studio) ; 3) si `STM_SIMPLE_MODE_DEFAULT`
+  vaut `false` (config.php), Mode Avancé ; 4) **compte créé avant la mise en service : Mode Avancé** (l'expérience
+  actuelle est gardée tant que la personne ne choisit pas) ; 5) l'affichage par défaut du Studio (Simple pour un
+  Studio créé d'un modèle standard, Advanced pour un Studio vide ; réglable par un responsable) ; 6) Mode Simple.
+  Choisir un affichage ne change rien pour les autres membres, ni aucune carte, ni la version du tableau. Les invités
+  d'un lien de partage voient toujours le tableau habituel ; le serveur MCP n'est pas concerné (mêmes données).
+- **Interrupteur** : `define('STM_SIMPLE_MODE_DEFAULT', false);` dans `studioma/config.php` garde tout le monde en Mode
+  Avancé tant que personne ne choisit (les choix faits restent appliqués).
+- **Retour en arrière** : l'ancien code fonctionne sur une base v15 (colonnes et table ajoutées ignorées) ; rien à
+  supprimer. Détails : DECISIONS S43.
+
+### 17. Carte intelligente (module 02)
+
+Rien à configurer : la base passe d'elle-même à la version 16 (migration additive : `cards.script`, `cards.caption`,
+`cards.direction`, table `ideas` ; aucune donnée existante n'est modifiée — les descriptions existantes ne sont jamais
+découpées). Décision S44 de `docs/DECISIONS.md` ; programme : `docs/studioma-evolution.md` (module 02).
+
+- **Six parties** dans le panneau d'une carte (même carte, mêmes champs dans les deux modes) : *Overview* (titre,
+  étape, type, dates, **prochaine action**, description & brief), *Content* (script mis en forme — ajouté à la demande
+  —, légende comptée par plateforme et copiable, direction créative, visuels joints), *Planning* (type, responsable,
+  échéance, date de publication — l'échéance est quand le travail doit être prêt, la publication quand il sort —,
+  collaborateurs, plateformes, priorité, tags), *Collaboration* (check-list, pièces jointes, validation, commentaires
+  et mentions), *Results* (lien publié, indicateurs, fin de la carte, étude de cas), *History* (tout, ou seulement les
+  étapes du flux, les validations ou les modifications). Une barre de navigation mène à chaque partie. **Mode Simple** :
+  Overview, Content (s'il a du contenu) et Collaboration ouverts, Planning réduit à l'essentiel (« More details » pour le
+  reste), Results quand la carte est terminée, History replié. **Mode Avancé** et invités : tout ouvert.
+- **Prochaines actions** (`lib/cardflow.php › card_actions`, une seule règle pour le panneau, le tableau en Mode Simple
+  et le serveur MCP) : *Develop idea*, *Start production*, *Request review*, *Request client approval*, *Prepare
+  publication*, *Mark as published* / *Mark as completed* (toujours confirmé, jamais automatique ; une tâche — type Task —
+  n'est jamais « publiée »), *Add publication results*, *Create a portfolio draft*, *Send to <niveau>* (relais manuel),
+  *Review and decide* (validateur), *Waiting for approval*. Elles suivent la colonne suivante du niveau et l'étape simple
+  des colonnes (Studio correspondant, voir « 16 ») — sinon « Next: <colonne> » — et ne proposent que ce que le serveur
+  accepterait pour la personne. Ce sont des conseils : elles passent par les actions habituelles (`card_move`,
+  `card_handoff`, `approval_request`, `portfolio_from_studio`), qui gardent toutes leurs vérifications ; glisser-déposer,
+  sélection multiple et MCP ne changent pas.
+- **Enregistrement** : chaque champ s'enregistre quand on le quitte ; l'en-tête affiche *Saving… / Saved / Not saved —
+  Retry*. Un échec garde le texte tapé à l'écran (aucune synchronisation ne l'efface) ; fermer le panneau (même par
+  Échap) enregistre ce qui restait ; le brouillon d'un commentaire est gardé jusqu'à la réouverture ; quitter la page avec
+  un texte non enregistré déclenche l'alerte du navigateur.
+- **Boîte à idées** (capture rapide) : menu *Create › Idea* ou *My work › Capture an idea* — un titre, un type et une note
+  facultatifs, enregistrés dans une boîte **privée** (personne d'autre ne la voit, ni l'administration, ni un tableau),
+  ou directement dans un Studio. *Add to a Studio* la range dans la colonne où arrivent les idées
+  (`studio_idea_col` : la première colonne « Ideas », sinon la colonne principale du premier niveau) : elle devient une
+  carte ordinaire, créée par `card_create` (mêmes droits, même limite mensuelle de la formule) ; si le Studio refuse,
+  l'idée reste dans la boîte. Ni échéance ni responsable : ce n'est pas un second gestionnaire de tâches.
+- **Serveur MCP** : `create_card` / `update_card` acceptent `script` (Markdown), `caption`, `creative_direction` et les
+  types `post` et `task` ; `get_card` les renvoie avec `next_actions` (conseils, même règle) ; `create_card` sans colonne
+  pose la carte là où arrivent les idées. Aucun outil retiré ni renommé.
+- **Retour en arrière** : l'ancien code fonctionne sur une base v16 (colonnes et table ajoutées ignorées ; le texte du
+  script, de la légende et de la direction ne s'affiche alors plus, mais reste en base). Détails : DECISIONS S44.
+
+### 18. Modèles de Studio (module 03)
+
+Rien à configurer : la base passe d'elle-même à la version 17 (migration additive : `cards.sample`, tables `templates`
+et `template_runs` ; aucune donnée existante n'est modifiée). Décision S45 de `docs/DECISIONS.md` ; programme :
+`docs/studioma-evolution.md` (module 03 = M6 du programme). Code : `lib/templates.php`, `assets/templates.js`.
+
+- **Bibliothèque** (`#/templates`, onglet *Templates* des pages Studios et My work, lien *More templates* de la fenêtre
+  New Studio) : onglets *Official* et *My templates*, filtres par catégorie, **aperçu** (niveaux, colonnes, relais,
+  étapes du Mode Simple, cartes d'exemple avec leurs dates), *Use template*. Les trois modèles historiques (Content
+  workflow, Simple board, Start from scratch) sont inchangés et créent exactement le même Studio qu'avant (même
+  `studio_create`) ; la fenêtre New Studio et les premiers pas ne changent pas.
+- **Huit modèles officiels**, écrits et relus dans le code (`template_library`) : Social Media Content Management,
+  30-Day Content Calendar, E-commerce Marketing, Client Content Approval, Marketing Campaign Management, Video
+  Production, Personal Portfolio Project, General Task Management. Règle des relais : la colonne finale d'un niveau
+  est le passage validé (*Approved*, *Ready*…), la relecture vient avant (un relais automatique ne la saute jamais).
+- **Utiliser un modèle** : projet existant (responsables seulement) ou nouveau projet, nom du Studio, **date de
+  départ** et fuseau du navigateur (dates relatives : « publié à J+3 18:00 », répétitions « chaque semaine × 4 »),
+  paramètres (*Brand name*, *Client name*…), cartes d'exemple oui/non. L'aperçu prévient si la formule ne le permet pas
+  (Studios, projets, cartes du mois). Tout est créé dans **une transaction** avec des identifiants neufs, par les
+  actions habituelles (`studio_create`, `card_create`, `card_save`, `check_save` : mêmes droits, même limite mensuelle) ;
+  un refus annule tout. Chaque demande porte un identifiant (`request_id`) : un nouvel essai après une coupure renvoie
+  le Studio déjà créé, sans doublon. Appliquer un modèle ne le modifie jamais.
+- **Cartes d'exemple** : marquées (`cards.sample`), elles ne rapportent **aucun XP** du parcours tant que personne ne
+  les modifie (texte, check-list ou pièce jointe) ; elles comptent dans la limite mensuelle de cartes comme toute carte.
+- **Mes modèles** : *Save as template…* (menu d'un Studio, responsables) enregistre la **structure** — niveaux,
+  colonnes, relais, étapes, affichage — jamais le nom du Studio, les descriptions, scripts, légendes, commentaires,
+  fichiers, liens, personnes, dates ni validations ; le propriétaire du projet peut y ajouter le titre, le type et la
+  check-list de quelques cartes. Un modèle personnel est privé (aucun partage, rien de public) ; « community » est
+  seulement réservé dans le format pour plus tard.
+- **Assistants IA (serveur MCP)** : `list_templates`, `get_template`, `validate_template`, `preview_template`,
+  `save_template_draft`, `apply_template`, `save_studio_as_template`. Un assistant écrit une définition (format
+  versionné, schéma 1, plafonné à 64 Ko, 8 niveaux, 12 colonnes par niveau, 40 cartes d'exemple), la fait vérifier et
+  prévisualiser, puis l'enregistre en **brouillon** ; la personne la relit et l'**approuve** dans *My templates* (lien
+  `#/templates?review=<id>`) ; seulement alors `apply_template` peut l'utiliser. Une modification crée une nouvelle
+  version à approuver ; un modèle approuvé n'est jamais modifié par un assistant (sa proposition devient un nouveau
+  brouillon). Aucun LLM dans Studioma.
+- **Retour en arrière** : l'ancien code fonctionne sur une base v17 (colonne et tables ajoutées ignorées ; les cartes
+  d'exemple redeviennent des cartes ordinaires pour le parcours). Rien à supprimer. Détails : DECISIONS S45.
+
+### 19. Premiers pas guidés (module 04)
+
+Rien à configurer : la base passe d'elle-même à la version 18 (migration additive : table `onboarding`, clé
+`meta.onboarding_since` ; aucune donnée existante n'est modifiée). Décision S46 de `docs/DECISIONS.md` ; programme :
+`docs/studioma-evolution.md` (module 04 = M8 du programme). Code : `lib/onboarding.php`, `assets/onboarding.js`.
+
+- **Trois étapes courtes** (`#/welcome`, juste après l'inscription) : 1. « *What would you like to achieve?* » — *Manage
+  my content*, *Manage my clients*, *Manage my team*, *Build my professional career*, *Organize my projects* ; 2. le
+  premier espace — nom du projet ou de la marque (seule information obligatoire), catégorie d'activité facultative,
+  **modèle recommandé** pour l'objectif (et deux autres) pris dans la bibliothèque partagée (« 18 »), avec son aperçu
+  (*Choose this template*), quelques cartes d'exemple (4 au plus) ; 3. création, puis **une première action utile** :
+  *Create an idea* (champ « Add an idea… » prêt), *Plan content* (calendrier), *Request an approval* (Share pour inviter
+  le client si personne ne peut encore approuver, sinon la collaboration d'une carte ; seulement si la formule a les
+  validations), *Start your portfolio project*. *Skip for now* à chaque étape.
+- **Services existants** : le projet et le Studio sont créés par `template_apply` (`studio_create`, mêmes droits, mêmes
+  limites de formule, une transaction : un refus ne laisse rien) ; le compte d'une entreprise crée le projet de son
+  entreprise. Le Studio s'ouvre en **Mode Simple** pour la personne (son choix d'affichage pour ce Studio,
+  `studio_views`) — sauf si le Mode Simple par défaut est coupé (`STM_SIMPLE_MODE_DEFAULT`) ; *Advanced* reste à un clic,
+  mêmes cartes.
+- **Reprise et doublons** : l'avancement est enregistré (objectif, catégorie, modèle, nom tapé) ; après une
+  interruption, l'accueil propose *Finish setting up your workspace — step N of 3*. Passés, les premiers pas peuvent être
+  repris. L'identifiant de création est tiré une fois avec l'état : une demande rejouée (réponse perdue, double clic,
+  envois simultanés) renvoie le même espace, jamais un second projet. Les premiers pas se terminent aussi d'eux-mêmes
+  quand la personne travaille déjà dans son espace (première carte ou première action).
+- **Comptes existants** (créés avant la mise en service) : jamais renvoyés vers les premiers pas, rien ne change dans
+  leurs projets ni leurs préférences. Tout le monde peut utiliser le même **assistant pour un nouveau projet**
+  (`#/setup` : lien *Guided setup* de Projects, lien de la fenêtre *New project*), qui ne touche ni à l'affichage ni à
+  l'état des premiers pas.
+- **Rien d'obligatoire** au-delà du nom : ni profil complet (*Complete your profile* reste sur l'accueil), ni invitation,
+  ni paiement (au-delà des limites habituelles de la formule), ni assistant IA, ni configuration avancée.
+- **Ensuite, un conseil à la fois**, là où il sert (accueil, Studio des premiers pas), seulement après des premiers pas
+  terminés : ajouter une première idée, faire avancer une carte, inviter son client ou son équipe, transformer une carte
+  terminée en étude de cas, le Mode Avancé, et — facultatif — un assistant IA. Chacun peut être écarté ; *Hide tips* les
+  arrête tous.
+- **Mesures d'activation** (administration › *Live overview* › *Guided setup*) : commencés, objectif choisi, modèle choisi,
+  premier projet, première carte, première action utile, terminés, passés — sur 30 jours, en nombres de comptes, avec la
+  répartition des objectifs et des modèles. Seulement des clés et des dates (le nom tapé, gardé pour reprendre, est
+  effacé à la création). Aucun nouveau service de suivi : les événements Meta existants (*CreateProject*,
+  *CreateStudio*, *CreateCard*) suffisent.
+- **Langues** : l'interface de Studioma est en anglais ; les nouveaux écrans sont prêts pour la droite à gauche.
+- **Retour en arrière** : l'ancien code fonctionne sur une base v18 (table ignorée ; ses anciens premiers pas en deux
+  étapes reviennent). Rien à supprimer. Détails : DECISIONS S46.
 
 ### Ce qui n'est pas fait
 
@@ -2162,6 +2646,131 @@ parcours complet dans le navigateur, sur ordinateur et sur mobile, avec deux com
 - Les pages publiques sont rendues par JavaScript : elles se partagent par lien mais ne sont pas optimisées pour
   les moteurs de recherche (seules la landing, les opportunités, les prix, les pages de vérification et les passeports publics le sont).
 
+## Site dehini.com (version 2027)
+
+Refonte du site personnel en site de conseil, préparée sur la branche `claude/confident-hamilton-t99rbn` le 8 décembre 2026. Rapport complet (pages, mesures
+Lighthouse avant / après, SEO, tests, points ouverts) : **`docs/refonte-2027/RAPPORT.md`**.
+
+### Organisation
+
+- `index.php` — routeur (une adresse par page, redirections 301, `sitemap.xml` généré, API des formulaires).
+- `site/lib/` — `bootstrap.php` (réglages, base SQLite et migrations, sécurité, anti-spam), `content.php`
+  (expertises, secteurs, études de cas, plateformes — **textes dans le code**, relus comme du code),
+  `profile.php` (lecture de `data.json` côté serveur, avec valeurs de secours), `diagnostic.php` (questions et
+  calcul du score), `leads.php` (demandes), `posts.php` (Insights), `meta.php` (API Conversions), `mail.php`,
+  `markdown.php`, `seo.php`, `view.php`, `icons.php`.
+- `site/views/` — gabarits des pages ; `site/assets/` — CSS, JS (amélioration progressive, aucun script en
+  ligne), polices Fraunces et Manrope (OFL), images WebP.
+- `.htaccess` (racine du dépôt) — **bloc** `# BEGIN dehini.com … # END dehini.com` que `deploy.sh` fusionne dans
+  `~/public_html/.htaccess` : `/`, `/index.html` et `/sitemap.xml` vont vers `index.php`, ainsi que toute adresse
+  qui n'est ni un fichier ni un dossier ; `site/lib`, `site/views`, les `config.php`, `deploy.sh`, `docs/`,
+  `tests/`… sont refusés. Les dossiers des plateformes (`impact`, `metakpis`, `swanbida`, `marketing`, `maillage`,
+  `studioma`, `elbahiferti`, `admin`, `uploads`, `img`, `.well-known`) sont exclus du routage.
+- Données : **`~/dehini-data/site.sqlite`** (hors `public_html`, créé tout seul) — demandes, diagnostics,
+  articles, réglages, limites d'envoi. Réglages facultatifs du serveur : `site/config.php` (modèle
+  `site/config.example.php`, jamais dans Git).
+
+### Mise en page (refonte de décembre 2026)
+
+Mêmes couleurs, mêmes polices et mêmes contenus ; la mise en page a été modernisée (`site/assets/site.css`,
+`site/views/layout.php`, `site/views/home.php`) :
+
+- titres en Manrope gras, l'accent en Fraunces italique (`<em>` dans les titres) ; étiquettes en pastille ;
+  sections sombres, bandeau et pied de page en panneaux arrondis ;
+- en-tête flottant (pilule), menu mobile plein écran avec l'email et la ville ; navigation : Solutions,
+  Réalisations, Approche, À propos, Insights, et le bouton « Me contacter » ;
+- pied de page : appel à l'action, colonnes, plateformes, « Haut de page » et le mot « dehini » en filigrane.
+
+**Parcours de découverte (accueil, décision D9).** Le site ne présente plus un expert qui explique : il laisse le
+visiteur reconnaître sa situation, voir ce dont il a besoin, puis le contacter s'il le souhaite.
+
+- Accueil : « Qu'est-ce qui empêche vos clients de vous choisir ? » puis neuf situations à choisir
+  (`situations()` dans `site/lib/content.php` : libellé, ce que cela révèle, trois pistes reprises des
+  `services()`, besoin et objectif du formulaire, étude de cas réelle). Un seul panneau est affiché à la fois
+  (`site/assets/home.js`, adresse partageable `/#s-<situation>`) ; sans JavaScript, tous sont lisibles. Chaque
+  panneau mène à `/contact?situation=<clé>` ou à WhatsApp avec la situation dans le message. « Je ne sais pas
+  encore » mène au diagnostic. Suivent le levier digital, les quatre solutions (titrées par le besoin), des
+  exemples réels, « Et ensuite ? » (ce qui se passe après un message), « Qui vous répond » (photo réelle,
+  parcours, secteurs), les articles et le bandeau de contact (`contact_band()` dans `site/views/_parts.php`).
+- Contact : `?situation=<clé>` rappelle la situation et coche le besoin et l'objectif correspondants (une clé
+  inconnue est ignorée) ; le visiteur peut tout modifier.
+- Solutions (`/services`) : chaque solution est titrée par le besoin (« Attirer de nouveaux clients »…), avec
+  « Pour vous si… ». Les adresses `/services/...` ne changent pas.
+
+Les nouveaux textes sont traduits dans `site/lib/i18n/en.json` et `ar.json` (corrigeables dans l'admin, onglet
+Traductions).
+
+### Activer le site 2027 (après validation)
+
+1. Fusionner la branche dans `main`. Avec l'ancienne commande cron, seuls `admin/index.html`, `admin/api.php` et
+   `robots.txt` changent : le site public reste l'ancien, l'admin affiche « Disponible une fois le nouveau site
+   déployé » dans ses nouveaux onglets.
+2. cPanel → Tâches Cron : remplacer la commande par `cd ~/dehini-com && bash deploy.sh 2>> ~/deploy-dehini.log`
+   (« Installation › 4 »). Au passage suivant, le site 2027 est en ligne ; `~/public_html/.htaccess` reçoit le bloc
+   `dehini.com` (copie de sécurité `~/public_html/.htaccess.avant-dehini`, faite une seule fois).
+3. Vérifier `/`, `/diagnostic`, `/contact` (envoyer une demande de test, la retrouver dans l'admin, recevoir
+   l'alerte), puis `/impact/`, `/studioma/`, `/swanbida/`, `/maillage/`, `/admin/`. `~/deploy-dehini.log` vide =
+   tout va bien.
+4. Admin → **Réglages du site** : email des alertes, GA4 ou GTM, Pixel Meta, code Search Console, lien de prise
+   de rendez-vous (facultatif, sinon le bouton reste masqué).
+5. API Conversions de Meta (facultatif) : déposer le jeton dans `~/dehini-data/meta-token.txt` puis
+   `chmod 600 ~/dehini-data/meta-token.txt`. Il n'est jamais saisi dans l'admin ni envoyé au navigateur.
+6. Search Console : soumettre `https://dehini.com/sitemap.xml` (33 adresses + articles publiés).
+
+**Retour arrière** (aucune donnée perdue) : `cp ~/public_html/.htaccess.avant-dehini ~/public_html/.htaccess`
+(ou supprimer le bloc `# BEGIN dehini.com … # END dehini.com`) : l'ancienne `index.html`, que `deploy.sh` ne
+supprime jamais, redevient la page d'accueil. Remettre l'ancienne commande cron si l'on veut aussi arrêter
+`deploy.sh`.
+
+### Admin (`/admin/`, même mot de passe)
+
+- **Demandes** : formulaire de collaboration et demandes d'analyse après un diagnostic, avec provenance (UTM,
+  page d'arrivée, site d'origine), statut (nouvelle, contactée, qualifiée, proposition, gagnée, perdue, spam),
+  notes privées, historique, email / WhatsApp / appel en un clic, suppression définitive, export CSV (protégé
+  contre les formules Excel). Pastille : nombre de demandes nouvelles.
+- **Diagnostics** : nombre, score moyen, moyenne par dimension, niveaux, secteurs, provenance, derniers
+  diagnostics. Anonymes sauf demande d'analyse ; supprimés automatiquement après deux ans.
+- **Insights (articles)** : titre (H1), adresse `/insights/<slug>`, catégorie, résumé (description Google),
+  texte en Markdown (le HTML n'est jamais exécuté), image de couverture, brouillon ou publié. Deux articles sont
+  livrés en brouillon.
+- **Réglages du site** : WhatsApp, email des alertes (vide = email de contact de `data.json`), prise de
+  rendez-vous, GTM, GA4, Pixel, code de test CAPI, Search Console.
+- Les onglets du profil (`data.json`) sont inchangés ; le site 2027 y lit le parcours, les compétences, la
+  formation, la photo, les liens et les projets avec PDF (lecteur PDF sur `/realisations`).
+- Session : cookie `dehini_admin` (chemin `/`, `HttpOnly`, `SameSite=Lax`), partagé avec Marketing, Impact,
+  Maillage, Stats Meta KPIs et l'admin Studioma. Si un navigateur garde un **ancien cookie du même nom en double**
+  (autre chemin ou domaine), l'admin retient celui qui est connecté et efface les autres, à chaque connexion et
+  dès qu'il en reçoit deux. Symptôme avant cette correction (12 décembre 2026) : « Impossible de charger le
+  contenu » juste après le mot de passe, alors qu'une fenêtre privée fonctionnait. Remède manuel : effacer les
+  cookies de `dehini.com` dans ce navigateur.
+
+### Formulaires, diagnostic, mesure
+
+- Formulaires HTML ordinaires (fonctionnent sans JavaScript), validés **côté serveur** ; anti-spam : champ
+  piège, jeton horodaté signé (envoi trop rapide ou trop ancien refusé), limites par IP (6 demandes et 30
+  diagnostics par heure ; 10 essais de connexion admin par quart d'heure). `DH_TRUST_PROXY` seulement derrière
+  un proxy (Cloudflare) : l'IP est sinon `REMOTE_ADDR`.
+- Diagnostic : 8 dimensions, 16 questions, score indicatif calculé côté serveur, 3 axes prioritaires ; résultat
+  sans coordonnées, contact volontaire ensuite.
+- Alertes email par `mail()` (expéditeur `DH_MAIL_FROM`, par défaut `no-reply@dehini.com`), réponse directe au
+  prospect.
+- Mesure : rien n'est chargé avant l'accord du visiteur (bandeau affiché seulement si un identifiant est
+  réglé) ; événements `collaboration_request` / `contact_request` (+ `generate_lead`, Meta `Lead`),
+  `diagnostic_start`, `diagnostic_complete`, `service_view`, `whatsapp_click`, `booking_click`, `email_click`. API
+  Conversions côté serveur seulement avec l'accord publicité, même identifiant d'événement que le Pixel, **sans
+  nom, email ni téléphone**.
+
+### Tests
+
+```bash
+tests/site/run.sh /tmp/site-test      # 54 tests unitaires + 98 de bout en bout (port 8095)
+node tools/site-captures.js http://127.0.0.1:8095 /tmp/captures   # captures bureau et mobile (faux hébergement)
+```
+
+`run.sh` déploie un faux hébergement avec `deploy.sh` (fusion du `.htaccess` comprise) et le sert avec
+`tests/site/router.php`, qui reproduit les règles des `.htaccess` (le comportement sur un vrai Apache reste à
+vérifier à la mise en ligne). Emails et événements Meta sont écrits dans des fichiers du dossier de test.
+
 ## Référencement (SEO)
 
 Ce que fait le code :
@@ -2169,6 +2778,9 @@ Ce que fait le code :
 - **dehini.com** : titre, description, adresse canonique, aperçu de partage (Open Graph, X), et données
   structurées « Person » + « WebSite » (nom, poste, entreprise, profils LinkedIn et GitHub repris de
   `data.json`), texte alternatif du portrait, liens vers le défi Impact et Stats Meta KPIs en pied de page.
+  **Site 2027** (une fois activé) : pages rendues côté serveur, un H1 et une description par page, canonical,
+  JSON-LD Person, ProfessionalService, Service, BreadcrumbList, Article, `sitemap.xml` généré (articles publiés
+  compris), `/merci` en `noindex` — voir « Site dehini.com (version 2027) » et `docs/refonte-2027/RAPPORT.md` § 5.
 - **Défi Impact** : une page par question et une page de toutes les questions (voir « 10. Pages des
   questions »), versions arabe et anglaise signalées à Google (hreflang), données structurées.
 - **Maillage** : titre, description, adresse canonique et aperçu de partage sur la landing et la plateforme

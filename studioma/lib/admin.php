@@ -231,6 +231,8 @@ function api_admin_live(array $b, array $a): array
             'emails' => daily_counts('mail_log', 'created', $days, "status = 'sent'"),
         ],
         'feed' => admin_feed(80),   // l'interface regroupe les actions répétées et en montre 25
+        // Premiers pas guidés (lib/onboarding.php) : entonnoir des 30 derniers jours, en nombres de comptes.
+        'onboarding' => function_exists('onboarding_funnel') ? onboarding_funnel(30) : null,
         'mail' => mail_status_light(),
     ];
 }

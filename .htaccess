@@ -1,0 +1,30 @@
+# BEGIN dehini.com
+# Site dehini.com (version 2027) : les pages du site passent par index.php (rendu serveur).
+# Ce bloc ne concerne QUE le site lui-même : les plateformes du domaine (/impact/, /studioma/,
+# /maillage/…), l'admin, les images envoyées et .well-known ne sont jamais réécrits ici.
+# deploy.sh remplace uniquement ce bloc dans ~/public_html/.htaccess : le reste du fichier
+# (réglages ajoutés par cPanel, version de PHP…) est conservé.
+Options -Indexes
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Code et modèles du site : jamais servis directement.
+  RewriteRule ^site/(lib|views)(/|$) - [F,L]
+  RewriteRule ^site/config(\.example)?\.php$ - [F,L]
+  RewriteRule ^(deploy\.sh|README\.md|AGENTS\.md|CLAUDE\.md|HANDOFF\.md)$ - [F,L]
+  RewriteRule ^(docs|tests|tools|\.git|\.claude)(/|$) - [F,L]
+
+  # Anciennes adresses : la page unique index.html et le plan statique passent par le contrôleur.
+  RewriteRule ^$ index.php [L]
+  RewriteRule ^index\.html?$ index.php [L]
+  RewriteRule ^sitemap\.xml$ index.php [L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^favicon\.ico$ site/assets/img/favicon.ico [L]
+
+  # Toute autre adresse du site qui n'est pas un fichier réel → index.php (404 soignée comprise).
+  RewriteCond %{REQUEST_URI} !^/(impact|impact-app|metakpis|swanbida|marketing|maillage|studioma|elbahiferti|admin|uploads|img|site|\.well-known|cgi-bin)(/|$) [NC]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.php [L,QSA]
+</IfModule>
+# END dehini.com

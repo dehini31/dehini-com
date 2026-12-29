@@ -196,7 +196,7 @@ Keep one home per topic (no duplicates); every module updates the files it touch
 | Q1 | AI: keep « AI = external assistants via MCP » (no API keys, no AI cost, recommended) or also call an LLM from Studioma (API key, cost per use, data sent to a provider)? | M5, M6 « AI-generated », M7 « AI-assisted » |
 | Q2 | Arabic: RTL-safe layout only for now, or a full Arabic (and French?) translation project? | All UI modules |
 | Q3 | Opportunities: make the Community opportunities (`pubs`) the single system and migrate v1 `opps` into it? | M3 |
-| Q4 | Simple Mode default for new accounts, and is the mode per user or also per project? | M1, M8 |
+| Q4 | ~~Simple Mode default for new accounts, and is the mode per user or also per project?~~ **Answered by the M1 prompt (2026-12-02)**: Simple by default for new users and new standard Studios, existing users keep their experience until they choose, preference per user and per Studio — implemented as decision S43 | M1, M8 |
 | Q5 | Reports shared with clients: private link with expiry, or only download/print? Branding (agency logo)? | M7 |
 | Q6 | Plan gating of new features (which modules are Free vs Solo vs Team)? | All |
 
@@ -205,10 +205,10 @@ Keep one home per topic (no duplicates); every module updates the files it touch
 | Module | Status | Date | Notes |
 |---|---|---|---|
 | Audit (this document) | done | 2026-12-01 | Documentation only |
-| M1 Modes | not started | | |
-| M2 Smart Card | not started | | |
-| M6 Templates | not started | | |
-| M8 Onboarding | not started | | |
+| M1 Modes | **done**, merged in `main` (PR #90, `69e2f4b`), **live** 2026-12-02 (server DB v15) | 2026-12-02 | DB v15 (`cols.stage`, `studios.view_mode`, `studio_views`, `meta.views_since`); `lib/views.php`, `assets/simple.js`; routes `studio_view_save`, `studio_simple_save`, `account_save` `settings.ui_mode`; Settings › Studio view; Simple hides levels/handoff/column configuration, drag and drop and bulk actions but keeps the card panel, calendar, My work, Insights and filters; no new MCP tool (board output unchanged); `tests/studioma/modes.js`; decision S43 |
+| M2 Smart Card | **done**, merged in `main` (PR #93, `907f91b`) — deployed by the cron within 5 minutes *(live state unverified from this session)* | 2026-12-02 | DB v16 (`cards.script`, `caption`, `direction`; private `ideas` inbox); `lib/cardflow.php` (one advisory next-action resolver for panel, Simple board and MCP; `studio_idea_col`); card panel in six sections with save state / retry / flush; Post and Task types; quick capture (Create › Idea, My work inbox); MCP fields `script`, `caption`, `creative_direction`, `next_actions` (no new tool); `tests/studioma/cards.js`; decision S44 |
+| M6 Templates (owner's « Module 03 ») | **done**, merged in `main` (PR #95, `4aba1c1`) — deployed by the cron *(live state unverified from this session)* | 2026-12-02 | DB v17 (`cards.sample`, `templates`, `template_runs`); `lib/templates.php` (definition schema 1, validator, preview, builder over the unchanged `studio_create`, `request_id` idempotency, personal templates with approved versions, Studio → template without private content); 3 historical + 8 official templates (final column = approved gate); `assets/templates.js` (`#/templates` library, preview, Use dialog, draft review/approval, « Save as template… »); 7 MCP tools (drafts only, apply needs an approved version and a `request_id`); example cards earn no XP until edited; `tests/studioma/templates.js` (179 checks; full run 2,084 checks, 0 failures); PR #95; decision S45. Company-scoped and community templates are **not** implemented (scope reserved) |
+| M8 Onboarding (owner's « Module 04 ») | **done, merged in `main` (PR #96, `774ac1a`), live** | 2026-12-02 | DB v18 (`onboarding`, `meta.onboarding_since`); `lib/onboarding.php` (goals → recommended templates from the shared library, progress / resume / skip, idempotent creation through `api_template_apply`, Simple Mode as the person's Studio choice, first actions only when the server accepts them, auto-completion on first real work, one contextual tip at a time, activation timestamps + admin funnel); `assets/onboarding.js` (`#/welcome` 3 steps, `#/setup` wizard for any new project, Home resume banner, tips on Home and the onboarding Studio); old two-step welcome replaced; no new MCP tool; `tests/studioma/onboarding.js`; decision S46 |
 | M7 Reports | not started | | |
 | M4 Reputation | not started | | |
 | M3 Network | not started | | |

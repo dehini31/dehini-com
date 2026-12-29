@@ -13,15 +13,17 @@ declare(strict_types=1);
 
 /** Modèles de Studio. Colonne : [nom, rôle] — rôle : principal | final | done | cancelled | ''. */
 const STUDIO_TEMPLATES = [
-    'content' => ['label' => 'Content workflow', 'about' => 'Creation → Production → Publication, connected by smart handoffs.', 'levels' => [
-        ['Creation', '✨', 'iris', [['💡 Ideas', 'principal'], ['✍️ Script in Progress', ''], ['✅ Script Approved', 'final']]],
-        ['Production', '🎬', 'coral', [['✅ Script Approved', 'principal'], ['🎬 Video in Progress', ''], ['🎨 Design in Progress', ''], ['🚀 Ready to Publish', 'final']]],
-        ['Publication', '📣', 'green', [['🚀 Ready to Publish', 'principal'], ['📅 Scheduled', ''], ['✔️ Published', 'done'], ['🚫 Cancelled', 'cancelled']]],
+    // Colonne : [nom, rôle (principal | final | done | cancelled | ''), étape du Mode Simple (lib/views.php)].
+    // « view » : affichage par défaut du Studio pour les nouveaux comptes (Mode Simple pour les modèles standard).
+    'content' => ['label' => 'Content workflow', 'about' => 'Creation → Production → Publication, connected by smart handoffs.', 'view' => 'simple', 'levels' => [
+        ['Creation', '✨', 'iris', [['💡 Ideas', 'principal', 'ideas'], ['✍️ Script in Progress', '', 'progress'], ['✅ Script Approved', 'final', 'progress']]],
+        ['Production', '🎬', 'coral', [['✅ Script Approved', 'principal', 'progress'], ['🎬 Video in Progress', '', 'progress'], ['🎨 Design in Progress', '', 'progress'], ['🚀 Ready to Publish', 'final', 'ready']]],
+        ['Publication', '📣', 'green', [['🚀 Ready to Publish', 'principal', 'ready'], ['📅 Scheduled', '', 'ready'], ['✔️ Published', 'done', ''], ['🚫 Cancelled', 'cancelled', '']]],
     ]],
-    'kanban' => ['label' => 'Simple board', 'about' => 'One level: To do, In progress, Review, Done.', 'levels' => [
-        ['Workflow', '⚡', 'blue', [['📥 To do', 'principal'], ['🛠️ In progress', ''], ['👀 Review', ''], ['✔️ Done', 'done']]],
+    'kanban' => ['label' => 'Simple board', 'about' => 'One level: To do, In progress, Review, Done.', 'view' => 'simple', 'levels' => [
+        ['Workflow', '⚡', 'blue', [['📥 To do', 'principal', 'ideas'], ['🛠️ In progress', '', 'progress'], ['👀 Review', '', 'review'], ['✔️ Done', 'done', '']]],
     ]],
-    'blank' => ['label' => 'Start from scratch', 'about' => 'An empty Studio. Add your own levels and columns.', 'levels' => []],
+    'blank' => ['label' => 'Start from scratch', 'about' => 'An empty Studio. Add your own levels and columns.', 'view' => 'advanced', 'levels' => []],
 ];
 
 function int_in(array $b, string $k): int
@@ -232,12 +234,13 @@ function studio_create(int $projectId, string $name, string $tpl, int $uid): int
 {
     need_studio_slot(project_account($projectId), $uid);   // appelée dans une transaction
     $now = time();
-    $sid = insert('studios', ['project_id' => $projectId, 'name' => $name, 'created_by' => $uid, 'created' => $now, 'updated' => $now]);
+    $sid = insert('studios', ['project_id' => $projectId, 'name' => $name, 'created_by' => $uid, 'created' => $now, 'updated' => $now,
+        'view_mode' => (string) (STUDIO_TEMPLATES[$tpl]['view'] ?? '')]);
     foreach (STUDIO_TEMPLATES[$tpl]['levels'] ?? [] as $i => $l) {
         $lid = insert('levels', ['studio_id' => $sid, 'name' => $l[0], 'icon' => $l[1], 'color' => $l[2], 'pos' => $i]);
         foreach ($l[3] as $j => $c) {
             $cid = insert('cols', ['studio_id' => $sid, 'level_id' => $lid, 'name' => $c[0], 'pos' => $j,
-                'principal' => $c[1] === 'principal' ? 1 : 0, 'kind' => in_array($c[1], ['done', 'cancelled'], true) ? $c[1] : '']);
+                'principal' => $c[1] === 'principal' ? 1 : 0, 'kind' => in_array($c[1], ['done', 'cancelled'], true) ? $c[1] : '', 'stage' => (string) ($c[2] ?? '')]);
             if ($c[1] === 'final') q('UPDATE levels SET handoff_col = ? WHERE id = ?', [$cid, $lid]);
         }
     }
@@ -311,6 +314,7 @@ function col_view(array $c): array
     return [
         'id' => (int) $c['id'], 'level_id' => (int) $c['level_id'], 'name' => (string) $c['name'], 'pos' => (int) $c['pos'],
         'principal' => (bool) $c['principal'], 'kind' => (string) $c['kind'], 'passed' => (int) $c['passed'], 'archived' => (bool) $c['archived'],
+        'stage' => col_stage($c),   // étape du Mode Simple ('' = pas encore attribuée), lib/views.php
     ];
 }
 /** Niveaux actifs d'un Studio, dans l'ordre. */
@@ -378,20 +382,25 @@ function board_data(array $s, array $u): array
     $role = (string) $s['role'];
     // Pastilles « publiée », « opportunité », « partagée » : pour les membres seulement (lib/pubs.php).
     $badges = empty($u['guest']) ? studio_pub_badges($sid) : [];
+    // Étape suivante de chaque carte (Mode Simple), calculée sans requête par carte (lib/cardflow.php).
+    $flow = empty($u['guest']) ? cardflow_ctx($s, $u) : null;
     return [
         'studio' => [
             'id' => $sid, 'name' => (string) $s['name'], 'description' => (string) $s['description'], 'rev' => (int) $s['rev'],
-            'archived' => (bool) $s['archived'], 'role' => $role,
+            'archived' => (bool) $s['archived'], 'role' => $role, 'view_mode' => (string) ($s['view_mode'] ?? ''),
             'can' => ['comment' => can($role, 'comment'), 'approve' => can($role, 'approve'), 'work' => can($role, 'work'),
                 'edit' => can($role, 'edit'), 'manage' => can($role, 'manage'), 'own' => can($role, 'own')],
             'project' => ['id' => (int) $p['id'], 'name' => (string) $p['name'], 'color' => (string) $p['color'], 'logo' => (string) $p['logo']],
         ],
         'levels' => $levels, 'cols' => $cols,
-        'cards' => array_map(function (array $c) use ($members, $badges): array { return card_lite($c, $members) + (isset($badges[(int) $c['id']]) ? ['pub' => $badges[(int) $c['id']]] : []); }, $cards),
+        'cards' => array_map(function (array $c) use ($members, $badges, $flow): array {
+            return card_lite($c, $members) + (isset($badges[(int) $c['id']]) ? ['pub' => $badges[(int) $c['id']]] : [])
+                + ($flow ? ['next' => card_board_next($c, $flow, $members[(int) $c['id']] ?? [])] : []);
+        }, $cards),
         'members' => studio_people_view($s, $p),
         // Invités qu'on peut désigner pour valider une carte (lien de partage, lib/share.php).
         'guests' => !empty($u['guest']) || !can($role, 'work') ? [] : guest_approvers($sid),
-    ];
+    ] + (empty($u['guest']) ? board_view_data($s, $u) : []);   // Mode Simple / Avancé de ce membre (lib/views.php)
 }
 function api_board(array $b, array $u): array
 {
@@ -459,7 +468,8 @@ function api_level_save(array $b, array $u): array
         $id = insert('levels', ['studio_id' => $s['id'], 'name' => $name, 'icon' => mb_substr(line_clean($b['icon'] ?? '', 8), 0, 4),
             'color' => color_in($b['color'] ?? '', STM_COLORS[$n % count(STM_COLORS)]), 'pos' => $pos]);
         // Un niveau naît avec sa colonne principale : on peut y créer une carte tout de suite.
-        insert('cols', ['studio_id' => $s['id'], 'level_id' => $id, 'name' => 'New column', 'pos' => 0, 'principal' => 1]);
+        $cid = insert('cols', ['studio_id' => $s['id'], 'level_id' => $id, 'name' => 'New column', 'pos' => 0, 'principal' => 1]);
+        col_assign_default_stage((int) $s['id'], $cid);   // Studio déjà correspondant : il le reste (lib/views.php)
         log_event((int) $s['id'], 0, (int) $u['id'], 'level', 'added the level “' . $name . '”');
         studio_touch((int) $s['id']);
         return $id;
@@ -482,7 +492,7 @@ function api_level_duplicate(array $b, array $u): array
         $id = insert('levels', ['studio_id' => $l['studio_id'], 'name' => mb_substr($l['name'] . ' (copy)', 0, 60), 'icon' => $l['icon'], 'color' => $l['color'],
             'pos' => 0, 'handoff' => $l['handoff'], 'handoff_level' => $l['handoff_level']]);
         foreach (rows('SELECT * FROM cols WHERE level_id = ? AND archived = 0 ORDER BY pos, id', [$l['id']]) as $c) {
-            $cid = insert('cols', ['studio_id' => $l['studio_id'], 'level_id' => $id, 'name' => $c['name'], 'pos' => $c['pos'], 'principal' => $c['principal'], 'kind' => $c['kind']]);
+            $cid = insert('cols', ['studio_id' => $l['studio_id'], 'level_id' => $id, 'name' => $c['name'], 'pos' => $c['pos'], 'principal' => $c['principal'], 'kind' => $c['kind'], 'stage' => $c['stage']]);
             if ((int) $c['id'] === (int) $l['handoff_col']) q('UPDATE levels SET handoff_col = ? WHERE id = ?', [$cid, $id]);
         }
         reorder('levels', 'studio_id', (int) $l['studio_id'], $id, (int) val('SELECT COUNT(*) FROM levels WHERE studio_id = ? AND archived = 0 AND pos <= ? AND id <> ?', [$l['studio_id'], $l['pos'], $id]));
@@ -498,6 +508,7 @@ function api_level_archive(array $b, array $u): array
     $on = empty($b['archived']) ? 0 : 1;
     q('UPDATE levels SET archived = ? WHERE id = ?', [$on, $l['id']]);
     if (!$on) q('UPDATE levels SET pos = (SELECT COALESCE(MAX(pos), -1) + 1 FROM levels WHERE studio_id = ? AND archived = 0 AND id <> ?) WHERE id = ?', [$l['studio_id'], $l['id'], $l['id']]);
+    if (!$on) level_assign_default_stages((int) $l['studio_id'], (int) $l['id']);   // le Studio reste correspondant (lib/views.php)
     log_event((int) $l['studio_id'], 0, (int) $u['id'], 'level', ($on ? 'archived' : 'restored') . ' the level “' . $l['name'] . '”');
     studio_touch((int) $l['studio_id']);
     return [];
@@ -561,6 +572,7 @@ function api_column_save(array $b, array $u): array
             $sets = implode(', ', array_map(function (string $k): string { return "$k = ?"; }, array_keys($set)));
             q("UPDATE cols SET $sets WHERE id = ?", array_merge(array_values($set), [$id]));
             if (isset($set['kind']) && $set['kind'] !== $c['kind']) {
+                if ($set['kind'] === '') col_assign_default_stage((int) $c['studio_id'], $id);   // redevenue ordinaire (lib/views.php)
                 q('UPDATE cards SET done_at = ? WHERE col_id = ?', [$set['kind'] === 'done' ? time() : 0, $id]);
                 // Les opportunités publiées depuis ces cartes suivent leur nouvelle étape (lib/pubs.php).
                 foreach (rows('SELECT id FROM cards WHERE col_id = ?', [$id]) as $x) pubs_card_changed((int) $x['id']);
@@ -576,6 +588,7 @@ function api_column_save(array $b, array $u): array
         $pos = (int) val('SELECT COALESCE(MAX(pos), -1) + 1 FROM cols WHERE level_id = ?', [$l['id']]);
         $id = insert('cols', ['studio_id' => $l['studio_id'], 'level_id' => $l['id'], 'name' => $name, 'pos' => $pos]);
         level_fix_principal((int) $l['id']);
+        col_assign_default_stage((int) $l['studio_id'], $id);   // Studio déjà correspondant : il le reste (lib/views.php)
         log_event((int) $l['studio_id'], 0, (int) $u['id'], 'column', 'added the column “' . $name . '” to ' . $l['name']);
         studio_touch((int) $l['studio_id']);
         return $id;
@@ -631,7 +644,7 @@ function api_column_duplicate(array $b, array $u): array
 {
     $c = load_col(int_in($b, 'id'), $u);
     $id = tx(function () use ($c, $u): int {
-        $id = insert('cols', ['studio_id' => $c['studio_id'], 'level_id' => $c['level_id'], 'name' => mb_substr($c['name'] . ' (copy)', 0, 60), 'pos' => 0, 'kind' => $c['kind']]);
+        $id = insert('cols', ['studio_id' => $c['studio_id'], 'level_id' => $c['level_id'], 'name' => mb_substr($c['name'] . ' (copy)', 0, 60), 'pos' => 0, 'kind' => $c['kind'], 'stage' => $c['stage']]);
         reorder('cols', 'level_id', (int) $c['level_id'], $id, (int) val('SELECT COUNT(*) FROM cols WHERE level_id = ? AND archived = 0 AND pos <= ? AND id <> ?', [$c['level_id'], $c['pos'], $id]));
         log_event((int) $c['studio_id'], 0, (int) $u['id'], 'column', 'duplicated the column “' . $c['name'] . '”');
         studio_touch((int) $c['studio_id']);
@@ -647,6 +660,7 @@ function api_column_archive(array $b, array $u): array
         q('UPDATE cols SET archived = ?, principal = CASE WHEN ? = 1 THEN 0 ELSE principal END WHERE id = ?', [$on, $on, $c['id']]);
         if ($on) q('UPDATE levels SET handoff_col = 0 WHERE id = ? AND handoff_col = ?', [$c['level_id'], $c['id']]);
         else q('UPDATE cols SET pos = (SELECT COALESCE(MAX(pos), -1) + 1 FROM cols WHERE level_id = ? AND archived = 0 AND id <> ?) WHERE id = ?', [$c['level_id'], $c['id'], $c['id']]);
+        if (!$on) col_assign_default_stage((int) $c['studio_id'], (int) $c['id']);   // le Studio reste correspondant (lib/views.php)
         level_fix_principal((int) $c['level_id']);
         log_event((int) $c['studio_id'], 0, (int) $u['id'], 'column', ($on ? 'archived' : 'restored') . ' the column “' . $c['name'] . '”');
         studio_touch((int) $c['studio_id']);
@@ -759,12 +773,15 @@ function api_card_create(array $b, array $u): array
     if (!empty($u['guest'])) guest_need_col($u, $col);
     $title = line_clean($b['title'] ?? '', 200);
     if ($title === '') fail('Give this card a title.');
+    // Type de contenu facultatif dès la création (Post, Reel, Story, Task…) ; rien d'autre n'est inventé.
+    $ctype = isset($b['ctype']) && isset(STM_CONTENT_TYPES[$b['ctype']]) ? (string) $b['ctype'] : '';
     $uid = (int) $u['id'];
     $gid = !empty($u['guest']) ? (int) $u['guest']['gid'] : 0;
-    $id = tx(function () use ($col, $title, $uid, $gid, $b): int {
+    $id = tx(function () use ($col, $title, $ctype, $uid, $gid, $b): int {
         count_cards(project_account($col['studio']['project']), $uid);   // cartes du mois (formule du compte)
         $now = time();
-        $id = insert('cards', ['studio_id' => $col['studio_id'], 'col_id' => $col['id'], 'pos' => 0, 'title' => $title, 'created_by' => $uid, 'created_guest' => $gid, 'created' => $now, 'updated' => $now]);
+        $id = insert('cards', ['studio_id' => $col['studio_id'], 'col_id' => $col['id'], 'pos' => 0, 'title' => $title, 'ctype' => $ctype,
+            'body' => isset($b['body']) ? rich_clean($b['body']) : '', 'created_by' => $uid, 'created_guest' => $gid, 'created' => $now, 'updated' => $now]);
         card_place($id, $col, empty($b['top']) ? PHP_INT_MAX : 0);
         // Une personne qui ne modifie que ses propres cartes devient responsable de celle qu'elle crée.
         if (!can($col['studio']['role'], 'edit')) q('UPDATE cards SET assignee = ? WHERE id = ?', [$uid, $id]);
@@ -827,6 +844,19 @@ function api_card_save(array $b, array $u): array
         $body = rich_clean($b['body']);
         if ($body !== $card['body']) { $set['body'] = $body; $log[] = ['edit', 'updated the description']; }
     }
+    // Contenu structuré (v16, lib/cardflow.php) : script, légende publiée, direction créative.
+    if (isset($b['script'])) {
+        $v = rich_clean($b['script']);
+        if ($v !== $card['script']) { $set['script'] = $v; $log[] = ['edit', 'updated the script']; }
+    }
+    if (isset($b['caption'])) {
+        $v = str_clean($b['caption'], 5000);
+        if ($v !== $card['caption']) { $set['caption'] = $v; $log[] = ['edit', 'updated the caption']; }
+    }
+    if (isset($b['direction'])) {
+        $v = str_clean($b['direction'], 4000);
+        if ($v !== $card['direction']) { $set['direction'] = $v; $log[] = ['edit', 'updated the creative direction']; }
+    }
     if (isset($b['assignee'])) {
         $a = int_in($b, 'assignee');
         if ($a && !$member($a)) fail('This person is not a member of the Studio.');
@@ -884,6 +914,8 @@ function api_card_save(array $b, array $u): array
         }
         if ($set) {
             $set['updated'] = time();
+            // Carte d'exemple d'un modèle modifiée : elle devient une vraie carte (lib/templates.php, parcours).
+            if ((int) ($card['sample'] ?? 0)) $set['sample'] = 0;
             $sets = implode(', ', array_map(function (string $k): string { return "$k = ?"; }, array_keys($set)));
             q("UPDATE cards SET $sets WHERE id = ?", array_merge(array_values($set), [$cid]));
             foreach ($log as $l) log_event($sid, $cid, $uid, $l[0], $l[1]);
@@ -907,7 +939,8 @@ function api_card_duplicate(array $b, array $u): array
         $now = time();
         $id = insert('cards', ['studio_id' => $card['studio_id'], 'col_id' => $col['id'], 'pos' => 0, 'title' => mb_substr($card['title'] . ' (copy)', 0, 200),
             'body' => $card['body'], 'assignee' => $card['assignee'], 'due' => $card['due'], 'priority' => $card['priority'], 'tags' => $card['tags'],
-            'platforms' => $card['platforms'], 'ctype' => $card['ctype'], 'created_by' => $uid, 'created' => $now, 'updated' => $now]);
+            'platforms' => $card['platforms'], 'ctype' => $card['ctype'], 'script' => $card['script'], 'caption' => $card['caption'], 'direction' => $card['direction'],
+            'sample' => (int) ($card['sample'] ?? 0), 'created_by' => $uid, 'created' => $now, 'updated' => $now]);
         foreach (rows('SELECT text, pos FROM card_checks WHERE card_id = ? ORDER BY pos, id', [$card['id']]) as $ck) insert('card_checks', ['card_id' => $id, 'text' => $ck['text'], 'pos' => $ck['pos']]);
         foreach (rows('SELECT uid FROM card_members WHERE card_id = ?', [$card['id']]) as $m) q('INSERT OR IGNORE INTO card_members (card_id, uid) VALUES (?, ?)', [$id, $m['uid']]);
         card_place($id, $col, (int) val('SELECT COUNT(*) FROM cards WHERE col_id = ? AND archived = 0 AND pos <= ? AND id <> ?', [$col['id'], $card['pos'], $id]));
@@ -1151,7 +1184,9 @@ function api_studio_stats(array $b, array $u): array
         'totals' => $tot, 'levels' => $levels, 'weeks' => array_values($weeks),
         'cycle_days' => $cycle ? round($cycle[(int) floor(count($cycle) / 2)], 1) : null,
         'platforms' => array_map(function (string $k, int $n): array { return ['key' => $k, 'label' => STM_PLATFORMS[$k] ?? $k, 'n' => $n]; }, array_keys($platforms), $platforms),
-        'types' => array_map(function (string $k, int $n): array { return ['key' => $k, 'label' => STM_CONTENT_TYPES[$k] ?? $k, 'n' => $n]; }, array_keys($types), $types),
+        // « Publié par type de contenu » : une tâche (Task) n'est jamais publiée.
+        'types' => array_values(array_filter(array_map(function (string $k, int $n): array { return ['key' => $k, 'label' => STM_CONTENT_TYPES[$k] ?? $k, 'n' => $n]; }, array_keys($types), $types),
+            function (array $t): bool { return !in_array($t['key'], STM_UNPUBLISHED_TYPES, true); })),
     ];
     if (can($s['role'], 'manage')) {
         $users = user_cards(array_keys($load));

@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.dehini.defiimpact",
+      "sha256_cert_fingerprints": [
+        "9B:01:2C:74:FB:73:00:47:88:27:1E:94:40:33:BB:7B:DE:AD:7A:A1:96:FE:91:00:5A:17:E7:E8:BF:C3:00:A4",
+        "B3:51:49:AE:B1:8D:58:D2:C9:3A:74:4F:64:6A:7F:04:A5:4D:F2:D7:1B:F3:DF:73:E8:3E:C9:DA:DD:A5:0B:C6"
+      ]
+    }
+  }
+]

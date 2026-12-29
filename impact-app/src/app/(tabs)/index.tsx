@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnswerButtons, BrandMark, CatChip, LangSwitch, Ring, Spectrum } from '@/components/impact';
 import { OfflineBanner } from '@/components/layout';
-import { PushPrompt } from '@/components/Notifications';
 import { StoryCard } from '@/components/StoryCard';
 import { Btn, Card, Icon, Rich, Row, SectionTitle, Txt } from '@/components/ui';
 import { api, type Story } from '@/lib/api';
@@ -126,7 +125,6 @@ export default function Home() {
           </Card>
         ) : null}
 
-        {v !== undefined ? <PushPrompt /> : null}
         <OfflineBanner />
 
         {/* ---------------------------------------------------------- compteurs */}

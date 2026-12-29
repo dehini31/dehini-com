@@ -48,6 +48,9 @@ $defaults = [
     'STM_META_LOG'       => '',          // tests : les événements sont écrits dans ce fichier au lieu d'être envoyés
     // Pages légales (p.php : /terms/, /privacy/, /refunds/) : exploitant, adresse de contact publique, pays et droit
     // applicable, âge minimum, garantie de remboursement (jours après le premier paiement). Choisis par le propriétaire.
+    // Mode Simple (lib/views.php) : affichage par défaut des nouveaux comptes et des Studios créés depuis un modèle
+    // standard. false = tout le monde reste en Mode Avancé tant qu'il ne choisit pas (interrupteur de secours).
+    'STM_SIMPLE_MODE_DEFAULT' => true,
     'STM_LEGAL_NAME'     => 'Mohammed Dehini',
     'STM_LEGAL_EMAIL'    => 'contact@dehini.com',
     'STM_LEGAL_COUNTRY'  => 'Algeria',
@@ -68,9 +71,11 @@ const STM_PLATFORMS = [
     'whatsapp' => 'WhatsApp', 'telegram' => 'Telegram', 'website' => 'Website / Blog', 'newsletter' => 'Newsletter',
 ];
 const STM_CONTENT_TYPES = [
-    'reel' => 'Reel', 'video' => 'Video', 'short' => 'Short', 'story' => 'Story', 'carousel' => 'Carousel',
-    'image' => 'Image', 'text' => 'Text', 'live' => 'Live', 'article' => 'Article', 'podcast' => 'Podcast',
+    'post' => 'Post', 'reel' => 'Reel', 'video' => 'Video', 'short' => 'Short', 'story' => 'Story', 'carousel' => 'Carousel',
+    'image' => 'Image', 'text' => 'Text', 'live' => 'Live', 'article' => 'Article', 'podcast' => 'Podcast', 'task' => 'Task',
 ];
+/** Types de carte qui ne se publient pas (lib/cardflow.php) : « terminée », jamais « publiée », ni résultats de publication. */
+const STM_UNPUBLISHED_TYPES = ['task'];
 const STM_SKILLS = [
     'Community management', 'Content strategy', 'Copywriting', 'Scriptwriting', 'Video editing', 'Motion design',
     'Graphic design', 'Photography', 'Social ads', 'Influencer marketing', 'Analytics & reporting', 'SEO',
@@ -202,7 +207,7 @@ function marks(array $a): string
 /** Schéma compatible avec les vieilles versions de SQLite des hébergeurs mutualisés. */
 function migrate(PDO $pdo): void
 {
-    if ((int) $pdo->query('PRAGMA user_version')->fetchColumn() >= 14) return;
+    if ((int) $pdo->query('PRAGMA user_version')->fetchColumn() >= 18) return;
     // Deux premières visites simultanées : la seconde attend la fin de la création, puis ne fait rien.
     $pdo->exec('BEGIN IMMEDIATE');
     try {
@@ -1310,6 +1315,138 @@ function migrate(PDO $pdo): void
             if (!in_array('prev_plan', $cols, true)) $pdo->exec("ALTER TABLE subscriptions ADD COLUMN prev_plan TEXT NOT NULL DEFAULT ''");
             if (!in_array('prev_until', $cols, true)) $pdo->exec('ALTER TABLE subscriptions ADD COLUMN prev_until INTEGER NOT NULL DEFAULT 0');
             $pdo->exec('PRAGMA user_version = 14');
+        }
+        if ($v < 15) {
+            // Mode Simple / Mode Avancé (lib/views.php) : une présentation de plus sur les mêmes données.
+            //   cols.stage       étape simple d'une colonne (ideas | progress | review | ready ; '' = non attribuée),
+            //                    choisie par un responsable ou par le modèle du Studio ; « done » et « cancelled »
+            //                    viennent de cols.kind
+            //   studios.view_mode   affichage par défaut du Studio ('' = aucun, simple | advanced)
+            //   studio_views     choix d'affichage d'une personne pour un Studio (n'affecte personne d'autre)
+            //   meta views_since date de mise en service : les comptes plus anciens gardent l'affichage actuel
+            // Colonnes et table ajoutées seulement ; aucune donnée existante n'est modifiée. Rejouable.
+            $has = function (string $table, string $col) use ($pdo): bool {
+                return in_array($col, array_column($pdo->query('PRAGMA table_info(' . $table . ')')->fetchAll(), 'name'), true);
+            };
+            if (!$has('cols', 'stage')) $pdo->exec("ALTER TABLE cols ADD COLUMN stage TEXT NOT NULL DEFAULT ''");
+            if (!$has('studios', 'view_mode')) $pdo->exec("ALTER TABLE studios ADD COLUMN view_mode TEXT NOT NULL DEFAULT ''");
+            $pdo->exec(<<<SQL
+        CREATE TABLE IF NOT EXISTS studio_views (
+            uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            studio_id INTEGER NOT NULL REFERENCES studios(id) ON DELETE CASCADE,
+            mode TEXT NOT NULL,
+            updated INTEGER NOT NULL,
+            PRIMARY KEY (uid, studio_id)
+        );
+        SQL);
+            // Jamais réécrite : une migration rejouée ne fait pas passer les comptes existants pour nouveaux.
+            $pdo->prepare('INSERT OR IGNORE INTO meta (k, v) VALUES (?, ?)')->execute(['views_since', (string) time()]);
+            $pdo->exec('PRAGMA user_version = 15');
+        }
+        if ($v < 16) {
+            // Carte intelligente (lib/cardflow.php) : contenu structuré et boîte à idées personnelle.
+            //   cards.script     script (texte mis en forme) — ce que « Script Approved » approuve ;
+            //   cards.caption    légende publiée (texte brut, compté par plateforme, copiable) ;
+            //   cards.direction  direction créative (références, ambiance, consignes visuelles) ;
+            //                    body reste « Description & brief » : les cartes existantes ne sont jamais découpées.
+            //   ideas            idées notées en vitesse, privées à leur auteur jusqu'à ce qu'il les range dans un Studio.
+            // Colonnes et table ajoutées seulement ; aucune donnée existante n'est modifiée. Rejouable.
+            $has = function (string $table, string $col) use ($pdo): bool {
+                return in_array($col, array_column($pdo->query('PRAGMA table_info(' . $table . ')')->fetchAll(), 'name'), true);
+            };
+            foreach (['script', 'caption', 'direction'] as $c) {
+                if (!$has('cards', $c)) $pdo->exec("ALTER TABLE cards ADD COLUMN $c TEXT NOT NULL DEFAULT ''");
+            }
+            $pdo->exec(<<<SQL
+        CREATE TABLE IF NOT EXISTS ideas (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            title TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            ctype TEXT NOT NULL DEFAULT '',
+            created INTEGER NOT NULL,
+            updated INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS ideas_u ON ideas(uid, id);
+        SQL);
+            $pdo->exec('PRAGMA user_version = 16');
+        }
+        if ($v < 17) {
+            // Modèles (lib/templates.php) : modèles personnels et brouillons d'assistants IA, exécutions idempotentes,
+            // cartes d'exemple.
+            //   templates       définition versionnée (JSON, schéma 1) d'un compte ; status draft | ready, approved_version :
+            //                   seule la version approuvée dans l'application peut être appliquée depuis le serveur MCP ;
+            //                   scope personal (community : réservé à un partage modéré futur, jamais automatique)
+            //   template_runs   une demande de création (uid, request_id) → le Studio créé : un nouvel essai ne crée rien de plus
+            //   cards.sample    carte d'exemple d'un modèle : aucun XP du parcours tant que personne ne l'a modifiée
+            // Colonne et tables ajoutées seulement ; aucune donnée existante n'est modifiée. Rejouable.
+            $has = function (string $table, string $col) use ($pdo): bool {
+                return in_array($col, array_column($pdo->query('PRAGMA table_info(' . $table . ')')->fetchAll(), 'name'), true);
+            };
+            if (!$has('cards', 'sample')) $pdo->exec('ALTER TABLE cards ADD COLUMN sample INTEGER NOT NULL DEFAULT 0');
+            $pdo->exec(<<<SQL
+        CREATE TABLE IF NOT EXISTS templates (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            owner_uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            scope TEXT NOT NULL DEFAULT 'personal',
+            source TEXT NOT NULL DEFAULT 'user',
+            status TEXT NOT NULL DEFAULT 'draft',
+            name TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            category TEXT NOT NULL DEFAULT 'other',
+            definition TEXT NOT NULL,
+            schema INTEGER NOT NULL DEFAULT 1,
+            version INTEGER NOT NULL DEFAULT 1,
+            approved_version INTEGER NOT NULL DEFAULT 0,
+            created INTEGER NOT NULL,
+            updated INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS templates_o ON templates(owner_uid, id);
+        CREATE TABLE IF NOT EXISTS template_runs (
+            uid INTEGER NOT NULL,
+            request_id TEXT NOT NULL,
+            studio_id INTEGER NOT NULL,
+            template TEXT NOT NULL,
+            created INTEGER NOT NULL,
+            PRIMARY KEY (uid, request_id)
+        );
+        SQL);
+            $pdo->exec('PRAGMA user_version = 17');
+        }
+        if ($v < 18) {
+            // Premiers pas guidés (lib/onboarding.php) : une ligne par compte qui les commence — objectif, modèle choisi,
+            // étape où reprendre, identifiant de création (aucun doublon si la demande est rejouée), horodatages
+            // d'activation (seulement des clés et des dates, jamais de contenu). meta « onboarding_since » : les comptes
+            // créés avant la mise en service ne sont jamais renvoyés vers les premiers pas.
+            // Retour en arrière : l'ancien code ignore la table ; rien à supprimer.
+            $pdo->exec(<<<SQL
+        CREATE TABLE IF NOT EXISTS onboarding (
+            uid INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            status TEXT NOT NULL DEFAULT 'active',
+            step INTEGER NOT NULL DEFAULT 1,
+            goal TEXT NOT NULL DEFAULT '',
+            category TEXT NOT NULL DEFAULT '',
+            template TEXT NOT NULL DEFAULT '',
+            draft TEXT NOT NULL DEFAULT '{}',
+            request_id TEXT NOT NULL,
+            project_id INTEGER NOT NULL DEFAULT 0,
+            studio_id INTEGER NOT NULL DEFAULT 0,
+            first_action TEXT NOT NULL DEFAULT '',
+            tips TEXT NOT NULL DEFAULT '{}',
+            started INTEGER NOT NULL DEFAULT 0,
+            goal_at INTEGER NOT NULL DEFAULT 0,
+            template_at INTEGER NOT NULL DEFAULT 0,
+            project_at INTEGER NOT NULL DEFAULT 0,
+            card_at INTEGER NOT NULL DEFAULT 0,
+            action_at INTEGER NOT NULL DEFAULT 0,
+            done_at INTEGER NOT NULL DEFAULT 0,
+            skipped_at INTEGER NOT NULL DEFAULT 0,
+            updated INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS onboarding_started ON onboarding(started);
+        SQL);
+            $pdo->prepare('INSERT OR IGNORE INTO meta (k, v) VALUES (?, ?)')->execute(['onboarding_since', (string) time()]);
+            $pdo->exec('PRAGMA user_version = 18');
         }
         $pdo->exec('COMMIT');
     } catch (Throwable $e) {

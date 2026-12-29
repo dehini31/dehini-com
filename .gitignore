@@ -11,6 +11,7 @@
 /swanbida/config.php
 /maillage/config.php
 /studioma/config.php
+/elbahiferti/config.php
 
 # Images envoyées depuis /admin.
 /uploads/*
@@ -60,3 +61,9 @@ Thumbs.db
 
 # Claude Code personal settings (the shared .claude/settings.json and hooks stay tracked).
 .claude/settings.local.json
+
+# Réglages locaux du site dehini.com (chemins, URL) : propres à chaque installation.
+/site/config.php
+
+# Index local du graphe de code (codebase-memory-mcp) : jamais commité.
+.codebase-memory/

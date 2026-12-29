@@ -7,7 +7,8 @@
  * X-Requested-With: impact, et pour un compte connecté le jeton X-CSRF.
  *
  *   GET  me                       session courante -> {user|null, csrf, unread}
- *   GET  config                   connexion Google, moyens de soutien, mur des soutiens
+ *   GET  config                   connexion Google, moyens de soutien, mur des soutiens, vidéo d'introduction active (intro)
+ *   GET  intro_video ?v=<sha256>  fichier MP4 de la vidéo d'introduction (lib/intro.php) ; admin : mod_intro, mod_intro_upload (fichier « video »), mod_intro_set {enabled}, mod_intro_delete
  *   GET  questions                questions actives (cache navigateur par ETag)
  *   GET  stats                    compteurs publics, répartition par question, pays, profils
  *   POST answers   {device,set,reset?,tz}  enregistre des réponses (compte ou appareil)
@@ -15,7 +16,9 @@
  *   POST signup    {name,email,password,lang,opt_daily,opt_digest,device,stories}
  *   POST login     {email,password,device,stories}
  *   POST google    {credential,device,stories,lang}   connexion / inscription avec Google
+ *                 erreurs : google_off, google_bad (jeton invalide, expiré ou déjà utilisé), google_link (409)
  *   POST logout | prefs {name,lang,opt_daily,opt_digest,opt_msg} | resend_verify | delete_account {password|confirm}
+ *   POST password_change {current_password,new_password} (account + CSRF, feature password_change)
  *   POST forgot    {email,lang}   |  reset {token,password}
  *   GET  verify    ?token=        lien de confirmation (redirige vers la page)
  *   GET  feed      ?offset&limit&lang          derniers récits publiés
@@ -37,24 +40,34 @@
  * la réponse contient alors « token » (la session), que l'application garde dans le stockage sécurisé du
  * téléphone et renvoie dans l'en-tête X-Impact-Token à la place du cookie (avec X-CSRF pour les écritures).
  *   GET  pro_stats ?days=7|30|90   statistiques de la page pro du compte connecté
- *   POST push_register {token,device,platform,lang,daily,activity} | push_unregister {token}
- *        notifications de l'application (lib/push.php), avec ou sans compte
  *   GET  sub_confirm ?token= | sub_unsub ?token=   pages (confirmation, désabonnement)
  *   GET|POST unsub ?type=daily|digest|msg|all&token=   page de désabonnement
+ *   play_* (défis « Do You Know Me? »), circle_* (cercles), social_* (profil, abonnements, blocage, signalement) :
+ *        voir lib/play.php ; mod_social | mod_social_set : signalements de ces espaces (admin)
  *   mod_* : administration (statistiques, inscrits, récits, questions, soutiens, réglages), réservée
  *           à la session de /admin
  */
 declare(strict_types=1);
 
 require __DIR__ . '/lib/bootstrap.php';
-require __DIR__ . '/lib/mailer.php';
-require __DIR__ . '/lib/google.php';
-require __DIR__ . '/lib/sofizpay.php';
-require __DIR__ . '/lib/pros.php';
-require __DIR__ . '/lib/views.php';
-require __DIR__ . '/lib/automations.php';
-require __DIR__ . '/lib/campaigns.php';
-require __DIR__ . '/lib/push.php';
+// Les lectures de conversation gardent le routage et les controles habituels.
+$chatRead = ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET'
+    && in_array($_GET['action'] ?? '', ['duo_msgs', 'circle_msgs'], true);
+if (!$chatRead) {
+    require __DIR__ . '/lib/mailer.php';
+    require __DIR__ . '/lib/google.php';
+    require __DIR__ . '/lib/sofizpay.php';
+    require __DIR__ . '/lib/pros.php';
+    require __DIR__ . '/lib/views.php';
+    require __DIR__ . '/lib/automations.php';
+    require __DIR__ . '/lib/campaigns.php';
+    require __DIR__ . '/lib/library.php';
+    require __DIR__ . '/lib/notify.php';
+    require __DIR__ . '/lib/intro.php';
+}
+require __DIR__ . '/lib/duo.php';
+if (!$chatRead) require __DIR__ . '/lib/ourimpact.php';
+require __DIR__ . '/lib/media.php';
 
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
@@ -72,7 +85,8 @@ try {
 } catch (Throwable $e) {
     http_response_code(500);
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(['error' => 'db', 'detail' => $e->getMessage()]);
+    error_log('Impact: database initialization failed');
+    echo json_encode(['error' => 'db']);
     exit;
 }
 
@@ -82,6 +96,7 @@ if ($action === 'unsub') page_unsub($isPost);
 if ($action === 'sub_confirm') page_sub_confirm();
 if ($action === 'sub_unsub') page_sub_unsub($isPost);
 if ($action === 'go') page_go();
+if ($action === 'intro_video') intro_serve(); // vidéo d'introduction (2.3.0), fichier binaire
 if ($action === 'inv_unsub') page_inv_unsub($isPost);
 
 header('Content-Type: application/json; charset=utf-8');
@@ -108,7 +123,14 @@ function input_json(): array
 {
     static $d = null;
     if ($d !== null) return $d;
-    $raw = file_get_contents('php://input');
+    global $action;
+    if (str_starts_with((string) $action, 'media_')) {
+        // Limit the actual read, even when a client omits or lies about Content-Length.
+        $max = 1400000;
+        if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > $max) fail('media_size', 413);
+        $raw = file_get_contents('php://input', false, null, 0, $max + 1);
+        if ($raw === false || strlen($raw) > $max) fail('media_size', 413);
+    } else $raw = file_get_contents('php://input');
     $d = json_decode($raw !== false && $raw !== '' ? $raw : '[]', true);
     if (!is_array($d)) $d = [];
     return $d;
@@ -124,14 +146,19 @@ function rate(string $key, int $max, int $window): void
     $k = $key . '|' . ip_hash();
     $now = time();
     $pdo = db();
-    $s = $pdo->prepare('SELECT n, reset FROM rate WHERE k = ?');
-    $s->execute([$k]);
-    $row = $s->fetch();
-    if (!$row || (int) $row['reset'] < $now) {
-        $pdo->prepare('INSERT OR REPLACE INTO rate (k, n, reset) VALUES (?, 1, ?)')->execute([$k, $now + $window]);
-    } else {
-        if ((int) $row['n'] >= $max) fail('rate', 429);
-        $pdo->prepare('UPDATE rate SET n = n + 1 WHERE k = ?')->execute([$k]);
+    // One conditional write reserves each slot atomically. A read-then-update race
+    // could previously let parallel requests exceed the limit.
+    $s = $pdo->prepare('UPDATE rate SET n=CASE WHEN reset < ? THEN 1 ELSE n+1 END,
+        reset=CASE WHEN reset < ? THEN ? ELSE reset END WHERE k=? AND (reset < ? OR n < ?)');
+    $args = [$now,$now,$now+$window,$k,$now,$max];
+    $s->execute($args);
+    if ($s->rowCount() === 0) {
+        $insert = $pdo->prepare('INSERT OR IGNORE INTO rate(k,n,reset) VALUES(?,1,?)');
+        $insert->execute([$k,$now+$window]);
+        if ($insert->rowCount() === 0) {
+            $s->execute($args);
+            if ($s->rowCount() === 0) fail('rate',429);
+        }
     }
     if (random_int(1, 100) === 1) $pdo->prepare('DELETE FROM rate WHERE reset < ?')->execute([$now]);
 }
@@ -183,10 +210,11 @@ function current_user(): ?array
     $s = db()->prepare('SELECT u.*, s.csrf AS s_csrf, s.exp AS s_exp FROM sessions s JOIN users u ON u.id = s.uid WHERE s.hash = ? AND s.exp > ?');
     $s->execute([$hash, time()]);
     $u = $s->fetch();
+    $s->closeCursor();
     if (!$u) return null;
     $fresh = time() + SESSION_DAYS * 86400;
     if ((int) $u['s_exp'] < $fresh - 86400) {
-        db()->prepare('UPDATE sessions SET exp = ? WHERE hash = ?')->execute([$fresh, $hash]);
+        db()->prepare('UPDATE sessions SET exp = ? WHERE hash = ? AND exp < ?')->execute([$fresh, $hash, $fresh-86400]);
         if (!is_app()) setcookie(SID_COOKIE, $raw, cookie_opts($fresh));
     }
     return $cache = $u;
@@ -211,23 +239,6 @@ function end_session(): void
     setcookie(SID_COOKIE, '', cookie_opts(time() - 3600));
 }
 
-/**
- * Travail lancé après la réponse (notifications) : la personne n'attend pas le service push.
- * La réponse est d'abord envoyée au navigateur ou à l'application (PHP-FPM ou LiteSpeed).
- */
-function after_response(callable $f): void
-{
-    register_shutdown_function(function () use ($f) {
-        if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
-        elseif (function_exists('litespeed_finish_request')) litespeed_finish_request();
-        try {
-            $f();
-        } catch (Throwable $e) {
-            error_log('impact after_response: ' . $e->getMessage());
-        }
-    });
-}
-
 /** Pour une écriture : si un compte est connecté, son jeton CSRF doit accompagner la requête. */
 function user_for_write(): ?array
 {
@@ -250,6 +261,9 @@ function public_user(array $u): array
         'verified' => (bool) $u['verified'], 'opt_daily' => (bool) $u['opt_daily'], 'opt_digest' => (bool) $u['opt_digest'],
         'opt_msg' => (bool) $u['opt_msg'], 'opt_tips' => (bool) $u['opt_tips'], 'opt_pro' => (bool) $u['opt_pro'],
         'google' => !empty($u['google_sub']), 'has_pass' => (string) $u['pass'] !== '',
+        'password_change' => true,
+        'profile_photo' => empty($u['guest']) && media_photo_enabled(),
+        'voice_notes' => empty($u['guest']) && media_enabled(),
     ];
 }
 
@@ -273,21 +287,34 @@ function user_row(int $uid): array
 function delete_user(int $uid): void
 {
     $pdo = db();
-    $pid = 'u' . $uid;
-    drop_reactions($pid);
-    $pdo->prepare('DELETE FROM answers WHERE pid = ?')->execute([$pid]);
-    $pdo->prepare('DELETE FROM people WHERE pid = ?')->execute([$pid]);
-    $pdo->prepare('DELETE FROM presence WHERE pid = ?')->execute([$pid]);
-    $pdo->prepare('UPDATE donations SET uid = NULL WHERE uid = ?')->execute([$uid]);
-    $pdo->prepare('DELETE FROM subscribers WHERE pid = ?')->execute([$pid]);
-    $pdo->prepare('DELETE FROM auto_log WHERE uid = ?')->execute([$uid]);
-    $pdo->prepare('DELETE FROM push_tokens WHERE uid = ?')->execute([$uid]);
-    $s = $pdo->prepare('SELECT logo FROM pros WHERE uid = ?');
-    $s->execute([$uid]);
-    if ($logo = $s->fetchColumn()) pro_delete_logo((string) $logo);
-    meta_set('pros_cache', '');
-    // sessions, récits, page pro, conversations et messages : ON DELETE CASCADE
-    $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$uid]);
+    $pdo->beginTransaction();
+    try {
+        // Acquire the writer lock before touching any related records.
+        $pdo->prepare('UPDATE users SET id=id WHERE id=?')->execute([$uid]);
+        $pid = 'u' . $uid;
+        drop_reactions($pid);
+        $pdo->prepare('DELETE FROM answers WHERE pid = ?')->execute([$pid]);
+        $pdo->prepare('DELETE FROM people WHERE pid = ?')->execute([$pid]);
+        $pdo->prepare('DELETE FROM presence WHERE pid = ?')->execute([$pid]);
+        $pdo->prepare('UPDATE donations SET uid = NULL WHERE uid = ?')->execute([$uid]);
+        // Cercles personnels de la personne : archivés (les autres membres gardent l'historique en lecture).
+        $pdo->prepare("UPDATE circles SET status = 'archived', archived = ? WHERE owner = ? AND kind = 'personal'")->execute([time(), $uid]);
+        $pdo->prepare('DELETE FROM subscribers WHERE pid = ?')->execute([$pid]);
+        $pdo->prepare('DELETE FROM auto_log WHERE uid = ?')->execute([$uid]);
+        $s = $pdo->prepare('SELECT logo FROM pros WHERE uid = ?');
+        $s->execute([$uid]);
+        $logo = $s->fetchColumn();
+        $s->closeCursor();
+        meta_set('pros_cache', '');
+        meta_set('stats_cache', '');
+        // sessions, récits, page pro, conversations et messages : ON DELETE CASCADE
+        $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$uid]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+    if ($logo) pro_delete_logo((string)$logo);
 }
 
 /* ------------------------------------------------------------ réponses */
@@ -336,6 +363,13 @@ function merge_device(int $uid, $device): void
     }
     $pdo->prepare('DELETE FROM reactions WHERE pid = ?')->execute(['d' . $device]);
     $pdo->prepare('UPDATE subscribers SET pid = ? WHERE pid = ?')->execute(['u' . $uid, 'd' . $device]);
+    // Preserve guest author blocks after signing in without exposing author identifiers.
+    $hash = hash('sha256', $device);
+    $pdo->prepare('INSERT OR IGNORE INTO blocks(uid,target,created) SELECT ?,target,created FROM story_guest_blocks WHERE device_hash=? AND target!=?')
+        ->execute([$uid, $hash, $uid]);
+    $pdo->prepare('DELETE FROM follows WHERE (uid=? AND target IN (SELECT target FROM blocks WHERE uid=?)) OR (target=? AND uid IN (SELECT target FROM blocks WHERE uid=?))')
+        ->execute([$uid,$uid,$uid,$uid]);
+    $pdo->prepare('DELETE FROM story_guest_blocks WHERE device_hash=?')->execute([$hash]);
 }
 
 /** Rattache au compte les récits publiés sans compte (prouvés par leur jeton d'édition). */
@@ -350,6 +384,57 @@ function claim_stories(int $uid, $list): void
 }
 
 /* ------------------------------------------------------------- récits */
+
+/** Block checks are symmetric for accounts. A guest block is private to its device. */
+function impact_user_blocked(int $a, int $b): bool
+{
+    $s = db()->prepare('SELECT 1 FROM blocks WHERE (uid=? AND target=?) OR (uid=? AND target=?) LIMIT 1');
+    $s->execute([$a,$b,$b,$a]);
+    return (bool) $s->fetchColumn();
+}
+function impact_set_block(int $uid, int $target, bool $on): void
+{
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        if ($on) {
+            $pdo->prepare('INSERT OR IGNORE INTO blocks(uid,target,created) VALUES(?,?,?)')->execute([$uid,$target,time()]);
+            $pdo->prepare('DELETE FROM follows WHERE (uid=? AND target=?) OR (uid=? AND target=?)')->execute([$uid,$target,$target,$uid]);
+        } else {
+            $pdo->prepare('DELETE FROM blocks WHERE uid=? AND target=?')->execute([$uid,$target]);
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+}
+/** Returns a predicate for queries on the stories table. Never puts an unchecked client value into SQL. */
+function story_block_filter(?array $viewer, $device = ''): string
+{
+    if ($viewer) {
+        $uid=(int)$viewer['id'];
+        return " AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.uid=$uid AND b.target=stories.uid) OR (b.target=$uid AND b.uid=stories.uid))";
+    }
+    if (!valid_device($device)) return '';
+    $hash=db()->quote(hash('sha256',$device));
+    return " AND NOT EXISTS (SELECT 1 FROM story_guest_blocks b WHERE b.device_hash=$hash AND b.target=stories.uid)";
+}
+/** Signal support without exposing any association between public stories and authors. */
+function story_blocked_metadata(?array $viewer): array
+{
+    return valid_device($_SERVER['HTTP_X_IMPACT_DEVICE'] ?? '') ? ['story_safety'=>true] : [];
+}
+/** Source story must be public; never return the author's account ID to the caller. */
+function story_author_target(PDO $pdo, int $sid, ?array $viewer): int
+{
+    $s=$pdo->prepare("SELECT uid FROM stories WHERE id=? AND status='published'");
+    $s->execute([$sid]);
+    $target=(int)$s->fetchColumn();
+    if (!$target) fail('not_found',404);
+    if ($viewer && $target===(int)$viewer['id']) fail('own');
+    return $target;
+}
 
 const STORY_PUBLIC_COLS = 'id, qid, uid, pro_id, author, exp, imp, lang, likes, dislikes, created';
 
@@ -424,6 +509,7 @@ function dm_story(int $sid, int $uid): array
     if (!$st) fail('not_found', 404);
     if (!$st['uid']) fail('no_dm');
     if ((int) $st['uid'] === $uid) fail('own');
+    if (impact_user_blocked($uid, (int)$st['uid'])) fail('blocked',403);
     return $st;
 }
 
@@ -454,7 +540,10 @@ function thread_view(array $t, int $uid): array
     $s = db()->prepare('SELECT uid, body, created FROM messages WHERE tid = ? ORDER BY id DESC LIMIT 1');
     $s->execute([$t['id']]);
     $last = $s->fetch();
-    $blocked = (int) $t['blocked'];
+    $other = $role === 'owner' ? (int)$t['guest'] : (int)$t['owner'];
+    $s = db()->prepare('SELECT uid FROM blocks WHERE (uid=? AND target=?) OR (uid=? AND target=?) ORDER BY CASE WHEN uid=? THEN 0 ELSE 1 END LIMIT 1');
+    $s->execute([$uid,$other,$other,$uid,$uid]);
+    $blocked = (int)$s->fetchColumn();
     return [
         'id' => (int) $t['id'], 'sid' => (int) $t['sid'], 'qid' => (int) $t['qid'], 'role' => $role,
         'other' => $role === 'owner' ? (string) $t['guest_name'] : (string) $t['author'],
@@ -481,7 +570,7 @@ function notify_message(array $t, int $from, string $body): void
         send_mail((string) $to['email'], $subj, $html, $text, unsub_url($to, 'msg'));
         db()->prepare("UPDATE threads SET $col = ? WHERE id = ?")->execute([time(), $t['id']]);
     } catch (Throwable $e) {
-        error_log('impact message mail: ' . $e->getMessage());
+        error_log('impact message mail: failed');
     }
 }
 
@@ -510,7 +599,7 @@ function notify_moderator(array $story): void
     try {
         send_mail(IMPACT_NOTIFY_EMAIL, 'Défi Impact — récit à valider', $html, $text);
     } catch (Throwable $e) {
-        error_log('impact notify: ' . $e->getMessage());
+        error_log('impact notify: failed');
     }
 }
 
@@ -827,6 +916,44 @@ function require_admin(): void
 $b = $isPost ? input_json() : [];
 $pdo = db();
 
+if (preg_match('/^bay_room_(state|create|join|start|answer|reveal|next|leave)$/D', $action, $roomMatch)) {
+    require_once __DIR__ . '/lib/play.php';
+    require_once __DIR__ . '/lib/bay_rooms.php';
+    bay_room_route($roomMatch[1], $isPost, $b);
+}
+
+/* New media routes share the existing social/duo membership and authorization helpers. */
+if (preg_match('/^media_[a-z_]+$/', $action)) {
+    require_once __DIR__ . '/lib/play.php';
+    media_route($action, $isPost, $b);
+}
+
+/* « Do You Know Me? », cercles et profils sociaux : lib/play.php (mêmes sessions, CSRF et limites). */
+if (preg_match('/^(play|circle|social)_[a-z_]+$/', $action) || $action === 'mod_social' || $action === 'mod_social_set') {
+    require __DIR__ . '/lib/play.php';
+    play_route($action, $isPost, $b);
+}
+
+/* Bibliothèque de questions modèles « Between Us » (2.2.0) : lib/library.php. */
+if (preg_match('/^lib_[a-z_]+$/', $action) || $action === 'mod_lib_reimport') {
+    lib_route($action, $isPost, $b);
+}
+
+/* Centre de notifications (2.2.0) : lib/notify.php. */
+if (preg_match('/^notify_[a-z_]+$/', $action)) {
+    notify_route($action, $isPost, $b);
+}
+
+/* « Between Us » — invitations, sessions à deux, réponses (2.2.0) : lib/duo.php. */
+if (preg_match('/^duo_[a-z_]+$/', $action)) {
+    duo_route($action, $isPost, $b);
+}
+
+/* « Our Impact » — espace privé permanent après accord des deux (2.2.0) : lib/ourimpact.php. */
+if (preg_match('/^ourimpact_[a-z_]+$/', $action)) {
+    ourimpact_route($action, $isPost, $b);
+}
+
 switch ($action) {
 
     case 'me': {
@@ -844,6 +971,8 @@ switch ($action) {
         }
         ok([
             'google'  => google_client_id() ?: null,
+            // 2.3.0 : vidéo d'introduction active, ou null (champ ignoré par les anciennes applications).
+            'intro'   => intro_public(),
             'support' => [
                 'card' => sofiz_active(), 'test' => sofiz_active() && sofiz_sandbox(),
                 'min' => DON_MIN, 'max' => DON_MAX, 'amounts' => DON_AMOUNTS, 'methods' => support_methods(),
@@ -856,7 +985,7 @@ switch ($action) {
 
     case 'questions': {
         // Questions actives : le navigateur garde sa copie tant que l'admin n'a rien changé.
-        $etag = '"q' . questions_version() . '"';
+        $etag = '"q' . questions_version() . '-g' . (int) (question_groups()['v'] ?? 0) . '"';
         header('Cache-Control: no-cache');
         header('ETag: ' . $etag);
         if (trim((string) ($_SERVER['HTTP_IF_NONE_MATCH'] ?? '')) === $etag) {
@@ -866,7 +995,11 @@ switch ($action) {
         $items = [];
         foreach (questions() as $q) $items[] = ['id' => $q['id'], 'cat' => $q['cat'], 'fr' => $q['fr'], 'ar' => $q['ar'], 'en' => $q['en']];
         if (extension_loaded('zlib') && !ini_get('zlib.output_compression')) ob_start('ob_gzhandler');
-        ok(['v' => questions_version(), 'items' => $items]);
+        // groups (2.3.0, rétrocompatible) : groupes thématiques par plages d'identifiants, ordre de progression.
+        $groups = array_map(fn($g) => ['key' => $g['key'], 'ord' => (int) $g['ord'], 'sensitive' => !empty($g['sensitive']),
+            'ranges' => $g['ranges'], 'name' => $g['name']], question_groups()['groups']);
+        ok(['v' => questions_version(), 'items' => $items, 'groups' => $groups,
+            'sensitive_ids' => array_map('intval', question_groups()['sensitive_ids'] ?? []), 'fallback_group' => (string) (question_groups()['fallback'] ?? '')]);
         break;
     }
 
@@ -944,7 +1077,17 @@ switch ($action) {
     case 'pull': {
         $u = require_user();
         $uid = (int) $u['id'];
-        ok(['user' => public_user($u), 'answers' => user_answers($uid), 'stories' => own_stories($uid),
+        $answers = user_answers($uid);
+        $digest = $_SERVER['HTTP_X_IMPACT_ANSWERS_SHA256'] ?? '';
+        if (preg_match('/^[a-f0-9]{64}$/D', $digest)) {
+            $ordered = (array) $answers;
+            ksort($ordered, SORT_NUMERIC);
+            $ctx = hash_init('sha256');
+            foreach ($ordered as $qid => [$value, $ts]) hash_update($ctx, "$qid,$value,$ts;");
+            // null conserve les donnees locales. Un objet vide signale une suppression.
+            if (hash_equals(hash_final($ctx), $digest)) $answers = null;
+        }
+        ok(['user' => public_user($u), 'answers' => $answers, 'stories' => own_stories($uid),
             'reactions' => user_reactions('u' . $uid), 'unread' => unread_count($uid)]);
         break;
     }
@@ -976,7 +1119,7 @@ switch ($action) {
             send_mail($u['email'], $subj, $html, $text);
         } catch (Throwable $e) {
             $mailed = false;
-            error_log('impact welcome: ' . $e->getMessage());
+            error_log('impact welcome: failed');
         }
         signed_in($u, $csrf, ['mailed' => $mailed]);
         break;
@@ -1011,8 +1154,10 @@ switch ($action) {
         rate('google', 20, 900);
         $cid = google_client_id();
         if ($cid === '') fail('google_off');
-        $c = google_verify((string) ($b['credential'] ?? ''), $cid);
+        $cred = (string) ($b['credential'] ?? '');
+        $c = google_verify($cred, $cid);
         if (!$c) fail('google_bad', 401);
+        if (!google_once($cred, (int) $c['exp'])) fail('google_bad', 401); // jeton déjà utilisé (rejeu)
         $sub = (string) $c['sub'];
         $email = strtolower(trim((string) $c['email']));
         $created = false;
@@ -1025,6 +1170,16 @@ switch ($action) {
             $u = $s->fetch();
             if ($u) {
                 // Même adresse, confirmée par Google : les deux façons de se connecter mènent au même compte.
+                // Jamais sur un compte déjà lié à un AUTRE compte Google (le sub est l'identité, pas l'adresse).
+                if (!empty($u['google_sub'])) fail('google_link', 409);
+                if (!(int) $u['verified']) {
+                    // Adresse jamais confirmée côté Impact : quelqu'un a pu créer ce compte avec l'adresse d'autrui
+                    // (pré-détournement). On ne lie que si Google fait autorité sur l'adresse, et le mot de passe
+                    // posé par ce tiers est retiré, ses sessions fermées : seul le propriétaire de l'adresse entre.
+                    if (!google_authoritative($c)) fail('google_link', 409);
+                    $pdo->prepare("UPDATE users SET pass = '' WHERE id = ?")->execute([$u['id']]);
+                    $pdo->prepare('DELETE FROM sessions WHERE uid = ?')->execute([$u['id']]);
+                }
                 $pdo->prepare('UPDATE users SET google_sub = ?, verified = 1, vtoken = NULL WHERE id = ?')->execute([$sub, $u['id']]);
             } else {
                 if (strlen($email) > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL)) fail('bad_email');
@@ -1090,10 +1245,50 @@ switch ($action) {
             [$subj, $html, $text] = compose_welcome($u);
             send_mail($u['email'], $subj, $html, $text);
         } catch (Throwable $e) {
-            error_log('impact verify: ' . $e->getMessage());
+            error_log('impact verify: failed');
             fail('mail', 502);
         }
         ok();
+        break;
+    }
+
+    // 2.5.0: reauthenticate, invalidate outstanding reset links and other sessions.
+    // The current authenticated device stays signed in, so local answers are not disrupted.
+    case 'password_change': {
+        if (!$isPost) fail('generic', 405);
+        $u = require_user();
+        rate('password_change', 8, 900);
+        $uid = (int) $u['id'];
+        $current = $b['current_password'] ?? null;
+        $next = $b['new_password'] ?? null;
+        if (!is_string($current) || strlen($current) > 200 || strpos($current, "\0") !== false) fail('bad_current_password', 403);
+        // Cap at 72 UTF-8 bytes to prevent bcrypt silently accepting a truncated password.
+        if (!is_string($next) || strlen($next) < 8 || strlen($next) > 72 || strpos($next, "\0") !== false) fail('password_change_length');
+        if ((string) $u['pass'] === '') fail('password_reset_required', 403);
+        if (!password_verify($current, (string) $u['pass'])) {
+            usleep(350000);
+            fail('bad_current_password', 403);
+        }
+        if (password_verify($next, (string) $u['pass'])) fail('password_same');
+        $nextHash = password_hash($next, PASSWORD_DEFAULT);
+        $sessionHash = hash('sha256', session_raw());
+        $changed = false;
+        $pdo->beginTransaction();
+        try {
+            // Compare-and-swap prevents overwriting a newer hash or using a revoked session.
+            $s = $pdo->prepare('UPDATE users SET pass = ?, rhash = NULL, rexp = 0 WHERE id = ? AND pass = ? AND EXISTS (SELECT 1 FROM sessions WHERE hash = ? AND uid = ? AND exp > ?)');
+            $s->execute([$nextHash, $uid, $u['pass'], $sessionHash, $uid, time()]);
+            if ($s->rowCount() === 1) {
+                $pdo->prepare('DELETE FROM sessions WHERE uid = ? AND hash <> ?')->execute([$uid, $sessionHash]);
+                $changed = true;
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $e;
+        }
+        if (!$changed) fail('password_change_conflict', 409);
+        ok(['user' => public_user(user_row($uid))]);
         break;
     }
 
@@ -1112,7 +1307,7 @@ switch ($action) {
                 [$subj, $html, $text] = compose_reset($u, $raw);
                 send_mail($u['email'], $subj, $html, $text);
             } catch (Throwable $e) {
-                error_log('impact reset: ' . $e->getMessage());
+                error_log('impact reset: failed');
             }
         }
         ok(); // même réponse que le compte existe ou non
@@ -1130,11 +1325,25 @@ switch ($action) {
         if (!$u || $tok === '') fail('bad_token');
         if (strlen($pass) < 8 || strlen($pass) > 200) fail('weak_pass');
         $uid = (int) $u['id'];
-        // Le lien a été reçu par email : l'adresse est donc confirmée.
-        $pdo->prepare('UPDATE users SET pass = ?, rhash = NULL, rexp = 0, verified = 1, vtoken = NULL WHERE id = ?')
-            ->execute([password_hash($pass, PASSWORD_DEFAULT), $uid]);
-        $pdo->prepare('DELETE FROM sessions WHERE uid = ?')->execute([$uid]);
-        $csrf = start_session($uid);
+        // Le lien reçu par email confirme l'adresse. Vérifier de nouveau le jeton
+        // et le hash sous transaction : une modification concurrente ne doit pas
+        // réutiliser un lien de réinitialisation déjà invalidé.
+        $hash = password_hash($pass, PASSWORD_DEFAULT);
+        $pdo->beginTransaction();
+        try {
+            $s = $pdo->prepare('UPDATE users SET pass = ?, rhash = NULL, rexp = 0, verified = 1, vtoken = NULL WHERE id = ? AND rhash = ? AND rexp > ? AND pass = ?');
+            $s->execute([$hash, $uid, hash('sha256', $tok), time(), $u['pass']]);
+            if ($s->rowCount() !== 1) {
+                $pdo->rollBack();
+                fail('bad_token');
+            }
+            $pdo->prepare('DELETE FROM sessions WHERE uid = ?')->execute([$uid]);
+            $csrf = start_session($uid);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $e;
+        }
         signed_in(user_row($uid), $csrf);
         break;
     }
@@ -1156,11 +1365,13 @@ switch ($action) {
     case 'feed': {
         $limit = max(1, min(12, (int) ($_GET['limit'] ?? 9)));
         $offset = max(0, (int) ($_GET['offset'] ?? 0));
-        $s = $pdo->prepare('SELECT ' . STORY_PUBLIC_COLS . " FROM stories WHERE status = 'published' ORDER BY created DESC, id DESC LIMIT ? OFFSET ?");
+        $u = current_user();
+        $filter = story_block_filter($u, $_SERVER['HTTP_X_IMPACT_DEVICE'] ?? '');
+        $s = $pdo->prepare('SELECT ' . STORY_PUBLIC_COLS . " FROM stories WHERE status = 'published'$filter ORDER BY created DESC, id DESC LIMIT ? OFFSET ?");
         $s->execute([$limit, $offset]);
         $items = array_map('story_row', $s->fetchAll());
-        $total = (int) $pdo->query("SELECT COUNT(*) FROM stories WHERE status = 'published'")->fetchColumn();
-        ok(['items' => $items, 'total' => $total]);
+        $total = (int) $pdo->query("SELECT COUNT(*) FROM stories WHERE status = 'published'$filter")->fetchColumn();
+        ok(['items' => $items, 'total' => $total] + story_blocked_metadata($u));
         break;
     }
 
@@ -1168,7 +1379,7 @@ switch ($action) {
         $ids = int_list((string) ($_GET['q'] ?? ''), 150);
         $lang = impact_lang($_GET['lang'] ?? 'fr');
         $u = current_user();
-        $notMine = $u ? ' AND (uid IS NULL OR uid != ' . (int) $u['id'] . ')' : '';
+        $notMine = ($u ? ' AND (uid IS NULL OR uid != ' . (int) $u['id'] . ')' : '') . story_block_filter($u, $_SERVER['HTTP_X_IMPACT_DEVICE'] ?? '');
         $one = $pdo->prepare('SELECT ' . STORY_PUBLIC_COLS . " FROM stories WHERE status = 'published' AND qid = ?$notMine ORDER BY (lang = ?) DESC, RANDOM() LIMIT 1");
         $cnt = $pdo->prepare("SELECT COUNT(*) FROM stories WHERE status = 'published' AND qid = ?$notMine");
         $items = [];
@@ -1180,7 +1391,7 @@ switch ($action) {
             $cnt->execute([$qid]);
             $counts[(string) $qid] = (int) $cnt->fetchColumn();
         }
-        ok(['items' => (object) $items, 'counts' => (object) $counts]);
+        ok(['items' => (object) $items, 'counts' => (object) $counts] + story_blocked_metadata($u));
         break;
     }
 
@@ -1191,13 +1402,14 @@ switch ($action) {
         $ex = int_list((string) ($_GET['exclude'] ?? ''), 200);
         $u = current_user();
         $where = "status = 'published' AND qid = ?" . ($u ? ' AND (uid IS NULL OR uid != ' . (int) $u['id'] . ')' : '')
-            . ($ex ? ' AND id NOT IN (' . implode(',', $ex) . ')' : '');
+            . ($ex ? ' AND id NOT IN (' . implode(',', $ex) . ')' : '')
+            . story_block_filter($u, $_SERVER['HTTP_X_IMPACT_DEVICE'] ?? '');
         $s = $pdo->prepare('SELECT ' . STORY_PUBLIC_COLS . " FROM stories WHERE $where ORDER BY (lang = ?) DESC, RANDOM() LIMIT ?");
         $s->execute([$qid, $lang, $limit]);
         $items = array_map('story_row', $s->fetchAll());
         $c = $pdo->prepare("SELECT COUNT(*) FROM stories WHERE $where");
         $c->execute([$qid]);
-        ok(['items' => $items, 'left' => max(0, (int) $c->fetchColumn() - count($items))]);
+        ok(['items' => $items, 'left' => max(0, (int) $c->fetchColumn() - count($items))] + story_blocked_metadata($u));
         break;
     }
 
@@ -1280,7 +1492,7 @@ switch ($action) {
         // Sans compte, rien n'empêche d'inventer des appareils : on limite par connexion et par récit.
         // (Pas pour les comptes : une seule réaction par personne, et beaucoup partagent la même IP mobile.)
         if (!$u) rate('react:' . $id, 20, 86400);
-        $s = $pdo->prepare("SELECT uid FROM stories WHERE id = ? AND status = 'published'");
+        $s = $pdo->prepare("SELECT uid FROM stories WHERE id = ? AND status = 'published'" . story_block_filter($u, $device));
         $s->execute([$id]);
         $st = $s->fetch();
         if (!$st) fail('not_found', 404);
@@ -1296,38 +1508,7 @@ switch ($action) {
         $s = $pdo->prepare('SELECT likes, dislikes FROM stories WHERE id = ?');
         $s->execute([$id]);
         $c = $s->fetch();
-        if ($v === 1 && $old !== 1) after_response(function () use ($id) {
-            push_like($id);
-        });
         ok(['likes' => (int) $c['likes'], 'dislikes' => (int) $c['dislikes'], 'v' => $v]);
-        break;
-    }
-
-    /* ---------------------------------------- notifications de l'application */
-
-    case 'push_register': {
-        // Un téléphone accepte les notifications : son jeton Expo, rattaché au compte connecté (sinon à
-        // l'appareil). Rappelé à chaque ouverture, connexion, déconnexion et changement de réglage.
-        if (!$isPost) fail('generic', 405);
-        $u = user_for_write();
-        $token = (string) ($b['token'] ?? '');
-        if (!push_valid_token($token)) fail('generic');
-        $device = valid_device($b['device'] ?? '') ? (string) $b['device'] : '';
-        rate('push', 60, 3600);
-        $now = time();
-        $pdo->prepare('INSERT OR IGNORE INTO push_tokens (token, created, seen) VALUES (?, ?, ?)')->execute([$token, $now, $now]);
-        $pdo->prepare('UPDATE push_tokens SET uid = ?, device = ?, lang = ?, platform = ?, daily = ?, activity = ?, seen = ? WHERE token = ?')
-            ->execute([$u ? (int) $u['id'] : 0, $device, impact_lang($b['lang'] ?? 'fr'), in_array($b['platform'] ?? '', ['android', 'ios'], true) ? $b['platform'] : '',
-                empty($b['daily']) ? 0 : 1, empty($b['activity']) ? 0 : 1, $now, $token]);
-        ok();
-        break;
-    }
-
-    case 'push_unregister': {
-        if (!$isPost) fail('generic', 405);
-        $token = (string) ($b['token'] ?? '');
-        if (push_valid_token($token)) $pdo->prepare('DELETE FROM push_tokens WHERE token = ?')->execute([$token]);
-        ok();
         break;
     }
 
@@ -1520,7 +1701,7 @@ switch ($action) {
                 send_mail($email, $subj, $html, $text);
                 $pdo->prepare('UPDATE subscribers SET mailed = ? WHERE id = ?')->execute([time(), $sub['id']]);
             } catch (Throwable $e) {
-                error_log('impact subscribe: ' . $e->getMessage());
+                error_log('impact subscribe: failed');
                 fail('mail', 502);
             }
         }
@@ -1596,15 +1777,15 @@ switch ($action) {
             $tid = (int) $s->fetchColumn();
         }
         $t = thread_row($tid, $uid);
-        if ((int) $t['blocked']) fail('blocked', 403);
-        $pdo->prepare('INSERT INTO messages (tid, uid, body, created) VALUES (?, ?, ?, ?)')->execute([$tid, $uid, $body, $now]);
+        $other=(int)$t['owner']===$uid ? (int)$t['guest'] : (int)$t['owner'];
+        // Atomic with the block check, so a simultaneous block cannot be bypassed.
+        $ins=$pdo->prepare('INSERT INTO messages(tid,uid,body,created) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM blocks WHERE (uid=? AND target=?) OR (uid=? AND target=?))');
+        $ins->execute([$tid,$uid,$body,$now,$uid,$other,$other,$uid]);
+        if ($ins->rowCount() !== 1) fail('blocked',403);
         $mid = (int) $pdo->lastInsertId();
         $role = (int) $t['owner'] === $uid ? 'owner' : 'guest';
         $pdo->prepare("UPDATE threads SET updated = ?, {$role}_read = ? WHERE id = ?")->execute([$now, $mid, $tid]);
         notify_message($t, $uid, $body);
-        after_response(function () use ($t, $uid) {
-            push_message($t, $uid);
-        });
         ok(['thread' => thread_view(thread_row($tid, $uid), $uid), 'message' => ['id' => $mid, 'mine' => true, 'body' => $body, 'at' => $now]]);
         break;
     }
@@ -1614,9 +1795,9 @@ switch ($action) {
         $u = require_user();
         $uid = (int) $u['id'];
         $t = thread_row((int) ($b['tid'] ?? 0), $uid);
-        // Chacun peut bloquer la conversation ; seul celui qui l'a bloquée peut la rouvrir.
-        if (!empty($b['on'])) $pdo->prepare('UPDATE threads SET blocked = ? WHERE id = ? AND blocked = 0')->execute([$uid, $t['id']]);
-        else $pdo->prepare('UPDATE threads SET blocked = 0 WHERE id = ? AND blocked = ?')->execute([$t['id'], $uid]);
+        // The block applies to the other account, not only to this story/thread.
+        $other=(int)$t['owner']===$uid ? (int)$t['guest'] : (int)$t['owner'];
+        impact_set_block($uid,$other,!empty($b['on']));
         ok(['thread' => thread_view(thread_row((int) $t['id'], $uid), $uid)]);
         break;
     }
@@ -1662,14 +1843,67 @@ switch ($action) {
         if (!$isPost) fail('generic', 405);
         $id = (int) ($b['id'] ?? 0);
         rate('report', 20, 3600);
+        if ($id <= 0) fail('not_found', 404);
+        $s = $pdo->prepare("SELECT 1 FROM stories WHERE id = ? AND status = 'published'");
+        $s->execute([$id]);
+        if (!$s->fetchColumn()) fail('not_found', 404);
         rate('report:' . $id, 1, 30 * 86400);
-        $pdo->prepare("UPDATE stories SET reports = reports + 1, status = CASE WHEN reports + 1 >= 3 AND status = 'published' THEN 'hidden' ELSE status END WHERE id = ?")
-            ->execute([$id]);
+        $s = $pdo->prepare("UPDATE stories SET reports = reports + 1, status = CASE WHEN reports + 1 >= 3 THEN 'hidden' ELSE status END WHERE id = ? AND status = 'published'");
+        $s->execute([$id]);
+        if ($s->rowCount() !== 1) fail('not_found', 404);
         $s = $pdo->prepare('SELECT * FROM stories WHERE id = ?');
         $s->execute([$id]);
         $st = $s->fetch();
-        if ($st && $st['status'] === 'hidden' && (int) $st['reports'] === 3) notify_moderator($st);
+        if ($st && ((int) $st['reports'] === 1 || ($st['status'] === 'hidden' && (int) $st['reports'] === 3))) notify_moderator($st);
         ok();
+        break;
+    }
+
+    case 'story_visibility': {
+        if (!$isPost) fail('generic',405);
+        $u=user_for_write();
+        $device=$b['device']??'';
+        if (!$u && !valid_device($device)) fail('generic');
+        $raw=$b['ids']??null;
+        if (!is_array($raw) || count($raw)>250) fail('invalid');
+        $ids=[];
+        foreach ($raw as $id) {
+            if (!is_int($id) || $id<=0) fail('invalid');
+            $ids[$id]=$id;
+        }
+        if (!$ids) ok(['unavailable_ids'=>[]]);
+        rate('story_visibility:'.($u?'u'.(int)$u['id']:'d'.hash('sha256',$device)),120,60);
+        $filter=story_block_filter($u,$device);
+        $s=$pdo->query("SELECT id FROM stories WHERE status='published' AND id IN (".implode(',',$ids).")$filter");
+        $visible=array_map('intval',$s->fetchAll(PDO::FETCH_COLUMN));
+        // A private, removed, nonexistent or blocked story is indistinguishable.
+        // Respond only about IDs the caller already supplied.
+        ok(['unavailable_ids'=>array_values(array_diff($ids,$visible))]);
+        break;
+    }
+    case 'story_block':
+    case 'story_report_author': {
+        if (!$isPost) fail('generic',405);
+        $u=user_for_write();
+        $device=$b['device'] ?? '';
+        if (!$u && !valid_device($device)) fail('generic');
+        $sid=(int)($b['id'] ?? 0);
+        $target=story_author_target($pdo,$sid,$u);
+        $actor=$u ? 'u'.(int)$u['id'] : 'd'.hash('sha256',$device);
+        rate($action.':'.$actor,30,3600);
+        if ($action === 'story_block') {
+            if ($u) impact_set_block((int)$u['id'],$target,true);
+            else $pdo->prepare('INSERT OR IGNORE INTO story_guest_blocks(device_hash,target,created) VALUES(?,?,?)')
+                ->execute([hash('sha256',$device),$target,time()]);
+            // Never return other stories by this account: the author may have posted anonymously.
+            ok(['blocked'=>true]);
+        }
+        rate('story_report_author:'.$actor.':'.$sid,1,86400);
+        $pdo->prepare('INSERT INTO social_reports(uid,kind,ref,reason,created) VALUES(?,?,?,?,?)')
+            ->execute([$u ? (int)$u['id'] : null,'user',$target,'Public story #'.$sid,time()]);
+        require_once __DIR__ . '/lib/play.php';
+        notify_social_report();
+        ok(['reported'=>true]);
         break;
     }
 
@@ -1785,6 +2019,35 @@ switch ($action) {
 
     /* ------------------------------------------- soutiens et réglages (admin) */
 
+    /* ------------------------------------- vidéo d'introduction (2.3.0, lib/intro.php) */
+
+    case 'mod_intro': {
+        require_admin();
+        ok(intro_admin_view());
+        break;
+    }
+
+    case 'mod_intro_upload': {
+        if (!$isPost) fail('generic', 405);
+        require_admin();
+        ok(intro_store($_FILES['video'] ?? []));
+        break;
+    }
+
+    case 'mod_intro_set': {
+        if (!$isPost) fail('generic', 405);
+        require_admin();
+        ok(intro_set_enabled(!empty($b['enabled'])));
+        break;
+    }
+
+    case 'mod_intro_delete': {
+        if (!$isPost) fail('generic', 405);
+        require_admin();
+        ok(intro_delete());
+        break;
+    }
+
     case 'mod_settings': {
         require_admin();
         ok(['settings' => settings_view()]);
@@ -1812,7 +2075,6 @@ switch ($action) {
             'particulier' => ['fr' => cm('fr', 'p_subject'), 'ar' => cm('ar', 'p_subject'), 'en' => cm('en', 'p_subject')],
             'settings' => ['test_to' => setting('mail_test_to') !== '' ? setting('mail_test_to') : IMPACT_NOTIFY_EMAIL, 'inv_per_hour' => camp_per_hour(),
                 'inv_sign' => camp_sign(), 'from' => mail_from(), 'smtp' => IMPACT_SMTP_HOST !== '' || brevo_key() !== '', 'transport' => mail_transport(),
-                'push' => (int) $pdo->query('SELECT COUNT(*) FROM push_tokens')->fetchColumn(),
                 'brevo' => ['masked' => brevo_key_masked(brevo_key_raw()), 'ok' => brevo_key() !== '',
                     'source' => trim(setting('brevo_key')) !== '' ? 'admin' : (trim((string) IMPACT_BREVO_KEY) !== '' ? 'config' : '')]],
             'campaigns' => camp_list(),
@@ -2262,7 +2524,7 @@ switch ($action) {
             [$subj, $html, $text] = compose_welcome($u);
             send_mail($u['email'], $subj, $html, $text);
         } catch (Throwable $e) {
-            error_log('impact admin verify: ' . $e->getMessage());
+            error_log('impact admin verify: failed');
             fail("L'email n'a pas pu partir : " . $e->getMessage(), 502);
         }
         ok();

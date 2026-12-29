@@ -35,11 +35,7 @@
         "expo-localization",
         {
           "supportsRTL": false,
-          "supportedLocales": [
-            "fr",
-            "ar",
-            "en"
-          ]
+          "supportedLocales": ["fr", "ar", "en"]
         }
       ],
       "expo-font",
@@ -51,15 +47,7 @@
           "backgroundColor": "#0b1020"
         }
       ],
-      "expo-web-browser",
-      [
-        "expo-notifications",
-        {
-          "icon": "./assets/notification-icon.png",
-          "color": "#17b26a",
-          "defaultChannel": "default"
-        }
-      ]
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true

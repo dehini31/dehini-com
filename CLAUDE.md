@@ -15,6 +15,8 @@ is a single source of truth:
 - Before ending a turn after meaningful work, or when usage is running low, update `HANDOFF.md` and commit it on
   your branch so Codex can continue from that checkpoint.
 - Long test suites (`tests/studioma/run.sh`, about 5 minutes) need a generous command timeout.
+- Graph and RTK: `AGENTS.md` § 5 « Agent tools ». The MCP server loads at session start; if `/mcp` does not list
+  `codebase-memory-mcp`, use its CLI.
 
 ## Studioma evolution program (owner's instructions, 2026-12-01)
 

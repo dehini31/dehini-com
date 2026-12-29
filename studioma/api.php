@@ -21,7 +21,11 @@ require __DIR__ . '/lib/paypal.php';
 require __DIR__ . '/lib/access.php';
 require __DIR__ . '/lib/files.php';
 require __DIR__ . '/lib/studio.php';
+require __DIR__ . '/lib/views.php';
+require __DIR__ . '/lib/cardflow.php';
 require __DIR__ . '/lib/cards.php';
+require __DIR__ . '/lib/templates.php';
+require __DIR__ . '/lib/onboarding.php';
 require __DIR__ . '/lib/collab.php';
 require __DIR__ . '/lib/social.php';
 require __DIR__ . '/lib/talent.php';
@@ -56,6 +60,17 @@ const ROUTES = [
     'project_delete' => ['POST', 'user'], 'studio_create' => ['POST', 'user'], 'studio_save' => ['POST', 'user'], 'studio_archive' => ['POST', 'user'],
     'studio_delete' => ['POST', 'user'], 'board' => ['GET', 'user'], 'studio_archived' => ['GET', 'user'], 'studio_activity' => ['GET', 'user'],
     'studio_stats' => ['GET', 'user'], 'mywork' => ['GET', 'user'],
+    // Mode Simple / Mode Avancé (lib/views.php) : affichage choisi par la personne, étapes réglées par un responsable
+    'studio_view_save' => ['POST', 'user'], 'studio_simple_save' => ['POST', 'user'],
+    // Boîte à idées personnelle (capture rapide, lib/cardflow.php) : privée jusqu'à ce que l'idée soit rangée dans un Studio
+    'ideas' => ['GET', 'user'], 'idea_save' => ['POST', 'user'], 'idea_delete' => ['POST', 'user'], 'idea_file' => ['POST', 'user'],
+    // Modèles de Studio (lib/templates.php) : officiels et personnels, vérification, aperçu, création, Studio enregistré comme modèle
+    'templates' => ['GET', 'user'], 'template_get' => ['GET', 'user'], 'template_validate' => ['POST', 'user'], 'template_preview' => ['POST', 'user'],
+    'template_save' => ['POST', 'user'], 'template_approve' => ['POST', 'user'], 'template_delete' => ['POST', 'user'], 'template_apply' => ['POST', 'user'],
+    'studio_template_save' => ['POST', 'user'],
+    // Premiers pas guidés (lib/onboarding.php) : objectif, premier espace, première action ; reprise, passage, conseils
+    'onboarding' => ['GET', 'user'], 'onboarding_save' => ['POST', 'user'], 'onboarding_create' => ['POST', 'user'], 'onboarding_finish' => ['POST', 'user'],
+    'onboarding_tip' => ['POST', 'user'],
     // Niveaux et colonnes
     'level_save' => ['POST', 'user'], 'level_move' => ['POST', 'user'], 'level_duplicate' => ['POST', 'user'], 'level_archive' => ['POST', 'user'],
     'level_delete' => ['POST', 'user'], 'column_save' => ['POST', 'user'], 'column_move' => ['POST', 'user'], 'column_principal' => ['POST', 'user'],
@@ -270,6 +285,13 @@ function api_account_save(array $b, array $u): array
         foreach (['email_notifs', 'email_news', 'show_activity'] as $k) {
             if (isset($b['settings'][$k])) $s[$k] = (bool) $b['settings'][$k];
         }
+        // Affichage par défaut des Studios (lib/views.php) : '' = automatique. Le dernier choix l'emporte : un
+        // nouveau défaut remplace les choix faits jusque-là Studio par Studio.
+        if (array_key_exists('ui_mode', $b['settings'])) {
+            $mode = in_array($b['settings']['ui_mode'], VIEW_MODES, true) ? (string) $b['settings']['ui_mode'] : '';
+            if ($mode !== (string) $s['ui_mode']) q('DELETE FROM studio_views WHERE uid = ?', [$uid]);
+            $s['ui_mode'] = $mode;
+        }
         q('UPDATE users SET settings = ? WHERE id = ?', [jenc($s), $uid]);
     }
     return me_view(user_by_id($uid), (string) $u['s_csrf']);
@@ -415,6 +437,8 @@ function account_destroy(int $uid, bool $self = true): void
         }
         q('UPDATE cards SET assignee = 0 WHERE assignee = ?', [$uid]);
         q('DELETE FROM card_members WHERE uid = ?', [$uid]);
+        q('DELETE FROM templates WHERE owner_uid = ?', [$uid]);   // modèles personnels (lib/templates.php)
+        q('DELETE FROM template_runs WHERE uid = ?', [$uid]);
         foreach (rows("SELECT * FROM files WHERE uid = ? AND scope <> 'studio'", [$uid]) as $f) file_delete($f);
         // Projets partagés qui restent : un autre propriétaire en devient le compte titulaire (sa formule s'applique).
         q("UPDATE projects SET owner_uid = COALESCE((SELECT m.uid FROM project_members m WHERE m.project_id = projects.id AND m.role = 'owner' AND m.uid <> ? ORDER BY m.created LIMIT 1), owner_uid) WHERE owner_uid = ?", [$uid, $uid]);
@@ -478,6 +502,8 @@ try {
     meta_after($action, $data, $res, $user);   // événement Meta de l'action (lib/meta.php)
     // Parcours du créateur : recalcul si besoin, et célébrations en attente (« _journey », lib/journey.php).
     $res += journey_after($action, $isPost, $user);
+    // Premiers pas : première carte, première action utile (horodatages d'activation, lib/onboarding.php).
+    onboarding_after($action, $isPost, $user);
     // Modifications d'invités en attente d'email : envoyées dès que leur fenêtre de regroupement est passée.
     share_digests();
     ok($res);

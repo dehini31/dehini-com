@@ -8,15 +8,9 @@ status changes; keep the history of finished items short.
 
 - **Personal site**: data-driven page, `/admin` back-office (texts, images, PDFs, links), SEO (robots, sitemap),
   « Projets » showcase of the platforms with live preview (PR #69, 2026-11-20).
-- **ELBAHI FERTI**: static showcase page fr/ar.
+- **ELBAHI FERTI**: static showcase page fr/ar (superseded by the multi-page site below once merged and uploaded).
 - **Défi Impact**: 1000 questions (editable), accounts + Google, stories with likes and private conversations,
   moderation, support payments page, reminder emails (Brevo key editable in admin, 2026-11-07).
-  **Mobile app** `impact-app/` (Expo, Android + iPhone, PR #89, 2026-12-01): code in `main`, server side live
-  (verified: production `api.php` answers the app headers); **not yet built or published to the stores**
-  (owner: Expo account, Google Play / Apple accounts). Not in the app yet: Google sign-in, private messages,
-  pro space (open the website). **Push notifications** (2026-12-01, branch `claude/funny-fermi-v7vhfr`, not yet
-  merged): code and server tests done; need the owner's Firebase project (Android) and Apple key (iOS) before
-  they reach phones; not tested on a real phone.
 - **Stats Meta KPIs**: site, accounts, Chrome extension 2.1.0 (KPI colours, Excel export, « Que faire ? »).
 - **SWANBIDA**: catalogue, cash-on-delivery orders, admin, stock, delivery, statistics, Meta Pixel + CAPI, SEO;
   e2e tests.
@@ -33,13 +27,56 @@ status changes; keep the history of finished items short.
 ## In progress
 
 - **Studioma evolution program** (2026-12-01, decision S42): audit done (`docs/studioma-evolution.md`, documentation
-  only). Modules M1–M8 **not started**; waiting for the owner's answers to Q1–Q6 and the M1 prompt. Progress table:
-  § 12 of that document.
+  only). **M1 Simple Mode / Advanced Mode done and merged in `main`** (PR #90, `69e2f4b`, 2026-12-02, DB v15,
+  decision S43); **live** since 2026-12-02 (server DB v15, `simple.js` served). **M2 Smart Card done and merged in
+  `main`** (PR #93, `907f91b`, DB v16, decision S44; deployed by the cron, live state *(unverified)*). **M6 Templates
+  (owner's « Module 03 ») done and merged** (PR #95, `4aba1c1`, DB v17, decision S45; live state *(unverified)*). **M8
+  Onboarding (owner's « Module 04 ») done and merged in `main`** (PR #96, `774ac1a`, 2026-12-02, DB v18, decision
+  S46; live); next module prompt on the owner's request (recommended order: M7 Reports). Q4 answered by the M1
+  prompt; Q1–Q3, Q5, Q6 still open. Progress table: § 12 of that document.
 - **Studioma PayPal billing**: in `main` since PR #86 (`ed3341d`) and **live** (verified 2026-11-23); payment open in
   **sandbox** only. A sandbox payment succeeded with a US seller and failed with the Algerian (DZ) seller — see
   « Pending — owner actions » and `HANDOFF.md`.
 - Studioma Creator Journey (PR #83), quality pass (PR #84, DB v13) and legal pages (PR #85) are in `main` and were
   deployed with PR #86 (same `cp -rf studioma` copy); the root `robots.txt` copy is *(unverified)*.
+
+- **dehini.com 2027 redesign** (2026-12-08, decisions D1–D6): server-rendered consulting site (home, approach, 4
+  expertises, 4 sectors, 10 case studies, about, Insights, digital-maturity diagnostic, contact), leads / diagnostics /
+  articles / settings in the admin, consent-gated GA4 / GTM / Pixel + CAPI without PII, `deploy.sh`. `tests/site/run.sh`
+  green (54 unit + 96 e2e), Lighthouse 99–100 locally. **Merged (PR #98, `06668a4`) and live** since 2026-12-12 (owner
+  ran `deploy.sh`). Follow-up on `claude/confident-hamilton-t99rbn`, **not merged**: admin cookie `path=/` + `Lax`, and
+  stale duplicate `dehini_admin` cookies ignored then erased (cause of « Impossible de charger le contenu » in the
+  owner's usual browser); 54 unit + 98 e2e.
+
+- **ELBAHI FERTI multi-page site** (2026-12-03, decisions E1–E6): pages, appointments by form or WhatsApp, doctors /
+  clinics space, admin, blog; `tests/elbahiferti/run.sh` green. Merged into `main` (PR #97, `740cb15`, seen 2026-12-08);
+  el-bahi.com upload by the owner (ZIP, README « Mettre en ligne ou mettre à jour el-bahi.com »).
+
+- **Impact Challenge 2.2.0 « Between Us »** (2026-12-11, decision I10): server code live since PR #103 with the flag
+  off (verified read-only). Release branch `claude/impact-2-2-0-release-*`: « Our Impact » postponed behind its own
+  switch, hidden on Web; Android 2.2.0 (versionCode 5) on `claude/impact-2-2-0-between-us` in the app repository.
+  Owner: merge, then activate per `docs/impact-2.2.0-activation.md`, then Google Play closed test.
+
+- **Impact Challenge 2.3.0** (2026-12-12, decision I12): branch `claude/impact-2-3-0` here and in the app repository
+  (2.3.0 / versionCode 8, subject to Play availability): My Impact by themes, simplified Do You Know Me? (Quick /
+  Live), Between Us without repeats, admin-managed intro video. Server merged into `main` (PR #108, `10c1b1e`, seen
+  in `git log` on 2026-12-12), so deployed by the cron *(live state unverified)*; app merged into its `main`
+  (`998d7ff`). Play publication of versionCode 8: *(unverified)*.
+
+- **Impact Challenge 2.4.0 « Social Experiences & Shared Journey »** (2026-12-12, decision I13): branch
+  `claude/impact-2-4-0-journey` here (from `main` `1137484`) and in the app repository (2.4.0 / versionCode 9,
+  subject to Play availability): Between Us synchronised station by station (presence, typing, reactions, history),
+  Do You Know Me? separated from Between Us with a one-question-at-a-time flow, intro video kept in proportion.
+  Tests green (see `HANDOFF.md`); not merged, not deployed, nothing signed or published. Owner: deploy the server
+  first per `docs/impact-2.4.0-deploiement.md`, then the signed AAB.
+
+- **Impact Challenge 2.5.1** (2026-12-13, decisions I14, I15): server branch `claude/impact-2-5-1` from `main`
+  `6e33a23` (draft PR #111): soft deletion / hiding of circles, games and Between Us journeys, Between Us
+  conversation separate from the reveal (schema v18), web buttons and conversation in `go.php`, tests green; not
+  merged, not deployed. Android branch `claude/impact-2-5-1` from `d852ef5` (2.5.0): delete / hide menus, system-bar
+  fix, conversation card, 2.5.1 / versionCode 11, debug APK built; not signed, not published. Voice: production
+  media flag off (owner action). Not done: images in the conversation, native push (no provider). Handover:
+  `docs/DEVELOPMENT_HANDOVER.md`.
 
 ## Pending — owner actions (outside the code)
 
@@ -54,10 +91,9 @@ status changes; keep the history of finished items short.
 - [ ] **Before deploying the billing code**: choose which existing accounts get a complimentary Solo/Team plan (admin ›
   Accounts › Plan), or set `STM_PLANS_ENFORCED` false until payments open (`docs/billing.md` § 6).
 
-- [ ] **Deploy the Studioma admin and decide on automatic deployment** (2026-11-20): the server crontab has **no
-  deployment job** for `~/dehini-com` (verified from the owner's `crontab -l`), so merges to `main` do not go live
-  by themselves. Copy by hand (`HANDOFF.md` › next action 1), or add the deployment cron of README
-  « Installation › 4 » so that `main` = production again.
+- [x] **Automatic deployment** (done 2026-12-02): the README « Installation › 4 » cron runs every 5 minutes (errors
+  logged to `~/deploy-dehini.log`, verified created and empty after its first run), plus a nightly SQLite backup of
+  Studioma (`~/backups/`). Merges to `main` go live by themselves again.
 
 - [ ] **Put the server clone back on `main`**: on 2026-11-20 `~/dehini-com` on the server was switched to
   `claude/trusting-keller-rynk1j` to try Codex there. Run `cd ~/dehini-com && git checkout main` and check that
@@ -74,6 +110,11 @@ status changes; keep the history of finished items short.
   submit `https://dehini.com/studioma/sitemap.xml` once the quality branch is live. Not done by an agent.
 - [ ] When deploying the quality branch, also copy the root `robots.txt` (it declares the Studioma sitemap): the usual
   command copies only the `studioma/` folder.
+- [ ] **dehini.com 2027** (after validation): merge, replace the cron line with
+  `cd ~/dehini-com && bash deploy.sh 2>> ~/deploy-dehini.log`, check the pages and platforms, set GA4 / GTM / Pixel /
+  Search Console / alert email in admin › Réglages du site, optional CAPI token in `~/dehini-data/meta-token.txt`,
+  add `~/dehini-data/site.sqlite` to the nightly backup, publish or delete the two draft articles, PageSpeed Insights
+  on production (open points: `docs/refonte-2027/RAPPORT.md` § 11).
 - [ ] **Cookie consent** for Meta tracking if EU visitors are targeted (Studioma and SWANBIDA have no banner).
 - [ ] **Marketing Dashboard**: switch to the new Meta app « chatgptapp » following
   `docs/meta-real-test-checklist.md` — *(status unverified)*.
@@ -96,15 +137,28 @@ status changes; keep the history of finished items short.
   blocking, no email open/click statistics, a single admin session (no separate admin accounts).
 - **Maillage**: no online payment or delivery fees; one product per order (no cart); one account per company
   (no multi-user team yet); radar matches stores by commune then wilaya (no road distance).
-- Impact, Stats Meta KPIs, SWANBIDA, Marketing, personal site: no gap list in the README *(open items unknown —
-  ask the owner)*.
+- **Personal site 2027**: French only (ar / en ready, not translated); leads deleted by hand (no automatic purge);
+  no booking tool (link setting only). See `docs/refonte-2027/RAPPORT.md` § 11.
+- Impact, Stats Meta KPIs, SWANBIDA, Marketing: no gap list in the README *(open items unknown — ask the owner)*.
 
 ## Blocked / needs an owner decision
 
+- **Impact « Do You Know Me? », circles, social profiles, shared-link page** (2026-12-08, decisions I1–I6), with the
+  **minimum age 16 from the full date of birth** and the updated legal pages (2026-12-09, I4) on local
+  branch `claude/impact-do-you-know-me`: **not pushed** (the session had no push permission on this repository), not
+  merged; plus the 2.1.0 finalisation (2026-12-09, I7–I9): `assetlinks.json` with the two Google Play SHA-256,
+  moderation queue in the admin, terms (moderation, protection of minors), migration test and backup tools; main
+  (2027 redesign, PR #98) merged into the branch, and the `/admin` cookie path fixed (D7: since PR #98 the
+  platforms' admins answered 401 after login). The
+  native Android app Impact Challenge (separate project, not in this repository) depends on these actions; until they
+  are live it shows « unavailable » for them. Owner: back up the database (`tools/impact/sauvegarde.php`), review,
+  push/merge (deploys migration v8, the legal pages and `assetlinks.json` within 5 minutes), confirm the provisional
+  rules (I5), decide on the minimum age under Algerian law 18-07 art. 8 (see HANDOFF 2026-12-09), and decide on a
+  voice service (I3).
+
 - **Unmerged branches** (commits not in `main`; do not merge or delete without the owner):
-  - `claude/funny-fermi-v7vhfr` — its 2026-11-08 Brevo commit and the mobile app were merged (PR #89,
-    2026-12-01). Restarted from `main` @ `86930d5` with 1 new commit (Node 22 requirement and troubleshooting in
-    `impact-app/README.md`, documentation only); needs a PR when the owner wants it.
+  - `claude/funny-fermi-v7vhfr` — 1 commit (2026-11-08): clearer Impact error when Brevo blocks the server IP
+    (`impact/api.php`, `impact/lib/mailer.php`). **Confirmed not in `main`.** Small; needs review and a PR.
   - `claude/youthful-hamilton-s8qrer` — 15 commits (2026-10-28/29): a `Yinvesti/` ASC 2026 site (registration
     deadline 11 November 2026, now past). Not in `main`; probably obsolete *(unverified)*.
   - `claude/elegant-dirac-4x2mlb` (11), `claude/epic-ramanujan-fcn007` (7), `claude/nifty-bohr-lojw3d` (14) —

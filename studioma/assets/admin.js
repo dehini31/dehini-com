@@ -240,6 +240,7 @@
       </div>
       <h2 class="section-title">${icon('chart')} Last 30 days</h2>
       <div id="ov-charts" class="charts"></div>
+      <section class="panel pad"><h2>${icon('sparkles')} Guided setup <span class="muted small">accounts that started it in the last 30 days</span></h2><div id="ov-onboarding"></div></section>
       <section class="panel pad"><h2>${icon('layers')} Platform totals</h2><div id="ov-totals" class="kv"></div></section>
     </div>`);
     let lastSeries = '';
@@ -281,6 +282,15 @@
         ['Applications', t.applications], ['Published case studies', t.cases], ['Private messages', t.messages], ['Company pages', t.companies], ['Company accounts', t.company_accounts],
         ['Google sign-in', t.google], ['Active share links', t.shares], ['Active guests', t.guests], ['AI connections', t.ai], ['Files', t.files]];
       SM.set($('#ov-totals'), html`${kv.map(([l, v]) => html`<div><span>${l}</span><b>${fmt.num(v)}</b></div>`)}<div><span>Storage</span><b>${bytes(t.bytes)}</b></div>`);
+      // Premiers pas guidés (lib/onboarding.php) : nombres de comptes à chaque étape, jamais de contenu.
+      const ob = d.onboarding;
+      if (ob) {
+        const steps = [['Started', ob.started], ['Goal selected', ob.goal], ['Template selected', ob.template], ['First project created', ob.project], ['First card created', ob.card],
+          ['First meaningful action', ob.action], ['Completed', ob.done], ['Skipped', ob.skipped]];
+        SM.set($('#ov-onboarding'), ob.started ? html`<div class="kv">${steps.map(([l, v]) => html`<div><span>${l}</span><b>${fmt.num(v)}${l !== 'Started' ? html` <small class="muted">${pct(v, ob.started)}</small>` : ''}</b></div>`)}</div>
+            ${Object.keys(ob.goals).length ? html`<p class="small muted">Goals: ${Object.entries(ob.goals).map(([k, v]) => k + ' ' + v).join(' · ')}${Object.keys(ob.templates).length ? html` — templates: ${Object.entries(ob.templates).map(([k, v]) => k + ' ' + v).join(' · ')}` : ''}</p>` : ''}`
+          : html`<p class="muted">No account started the guided setup in the last 30 days.</p>`);
+      }
       const ml = d.mail;
       SM.set($('#ov-mail'), html`<div class="kv">
           <div><span>Sending</span><b>${TRANSPORT[ml.transport] || ml.transport}</b></div>

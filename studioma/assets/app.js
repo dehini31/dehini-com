@@ -140,6 +140,7 @@
   };
   SM.actions['create-menu'] = (el) => {
     const items = [
+      { label: 'Idea', hint: 'Capture it now, organize it later (private)', icon: 'sparkles', act: () => SM.captureDialog() },
       { label: 'Post', hint: 'Share an update with your network', icon: 'edit', act: () => SM.composePost() },
       { label: 'Project', hint: 'A brand, a client or a campaign', icon: 'folder', act: () => SM.projectDialog() },
       { label: 'Studio', hint: 'A workspace inside a project', icon: 'board', act: () => SM.studioDialog() },
@@ -414,47 +415,7 @@
 
   /* ---------------------------------------------------------- premiers pas */
   SM.toggles = (name, options, selected) => html`<div class="toggles">${Object.entries(options).map(([k, label]) => html`<label class="toggle"><input type="checkbox" name="${name}[]" value="${k}" ${(selected || []).includes(k) ? 'checked' : ''}><span>${label}</span></label>`)}</div>`;
-  SM.route(/^\/welcome$/, async (m, ctx) => {
-    const company = SM.me.kind === 'company' && SM.adminCompanies()[0];
-    const step1 = company
-      ? html`<form data-form="welcome-company" class="stack"><input type="hidden" name="id" value="${company.id}"><input type="hidden" name="name" value="${company.name}">
-          <label class="field"><span>What does ${company.name} do?</span><input class="input" name="tagline" maxlength="140" placeholder="e.g. Handmade home décor, shipped everywhere" autofocus></label>
-          <div class="field-row"><label class="field"><span>Industry</span><select class="input" name="industry"><option value="">Choose…</option>${SM.ref.industries.map((i) => html`<option>${i}</option>`)}</select></label>
-          <label class="field"><span>Location</span><input class="input" name="location" maxlength="80" placeholder="City, country"></label></div>
-          <p class="form-error" data-error hidden></p>
-          <div class="row between"><a href="#/welcome?step=2" class="muted">Skip for now</a><button class="btn btn-primary">Continue ${icon('arrow-right')}</button></div></form>`
-      : html`<form data-form="welcome-profile" class="stack">
-          <label class="field"><span>Your professional title</span><input class="input" name="title" maxlength="100" placeholder="e.g. Freelance community manager" autofocus></label>
-          <div class="field"><span>Your skills</span>${SM.chips.render('skills', [], { suggest: SM.ref.skills, placeholder: 'Add a skill and press Enter' })}</div>
-          <div class="field"><span>Platforms you work on</span>${SM.toggles('platforms', SM.ref.platforms, [])}</div>
-          <p class="form-error" data-error hidden></p>
-          <div class="row between"><a href="#/welcome?step=2" class="muted">Skip for now</a><button class="btn btn-primary">Continue ${icon('arrow-right')}</button></div></form>`;
-    const step2 = html`<form data-form="welcome-studio" class="stack">
-        <div class="field-row"><label class="field"><span>Project — a brand, a client or a campaign</span><input class="input" name="name" maxlength="80" required placeholder="e.g. ${company ? company.name : 'My brand'}" value="${company ? company.name : ''}" autofocus></label>
-        <label class="field"><span>Studio name</span><input class="input" name="studio_name" maxlength="80" value="Content Studio" required></label></div>
-        ${company ? html`<input type="hidden" name="company_id" value="${company.id}">` : ''}
-        <div class="field"><span>Workflow</span>${SM.templatePicker('content')}</div>
-        <p class="form-error" data-error hidden></p>
-        <div class="row between"><a href="#/" class="muted">I'll do it later</a><button class="btn btn-primary">Create my Studio ${icon('arrow-right')}</button></div></form>`;
-    const step = SM.query().get('step') === '2' ? 2 : 1;
-    SM.set(ctx.view, html`<div class="welcome"><div class="welcome-card panel">
-      <div class="steps"><span class="${step === 1 ? 'is-on' : 'is-done'}">1</span><i></i><span class="${step === 2 ? 'is-on' : ''}">2</span></div>
-      ${step === 1
-        ? html`<h1>Welcome, ${SM.me.name.split(' ')[0]} 👋</h1><p class="muted">${company ? 'Tell professionals what your company is about.' : 'Tell companies and collaborators what you do. You can refine your profile later.'}</p>${step1}`
-        : html`<h1>Create your first Studio</h1><p class="muted">A Studio is your private workspace: ideas become scripts, scripts become content, content gets published.</p>${step2}`}
-    </div></div>`);
-  });
-  SM.forms['welcome-profile'] = async (form, data) => {
-    await SM.post('profile_save', Object.assign({ name: SM.me.name, handle: SM.me.handle, pro: true, availability: 'open' }, data));
-    SM.me.title = data.title;
-    SM.go('/welcome?step=2');
-  };
-  SM.forms['welcome-company'] = async (form, data) => { await SM.post('company_save', data); SM.go('/welcome?step=2'); };
-  SM.forms['welcome-studio'] = async (form, data) => {
-    const r = await SM.post('project_save', data);
-    SM.toast('Your Studio is ready');
-    SM.go('/studio/' + r.studio_id);
-  };
+  // Premiers pas guidés (#/welcome) et assistant de nouveau projet (#/setup) : assets/onboarding.js.
 
   /* --------------------------------------------------------- notifications */
   const NOTIF_ICONS = { assigned: 'user-plus', mention: 'comment', comment: 'comment', approval: 'shield', handoff: 'zap', invite: 'mail', post: 'heart', network: 'users', portfolio: 'award', opp: 'briefcase', guest: 'globe' };
@@ -522,6 +483,12 @@
         <div class="seg seg-3">${[['light', 'sun', 'Light'], ['dark', 'moon', 'Dark'], ['auto', 'monitor', 'Match device']].map(([k, ic, l]) => html`
           <label><input type="radio" name="theme" value="${k}" data-change="theme" ${SM.ls.get('theme', 'auto') === k ? 'checked' : ''}><span>${icon(ic)}<b>${l}</b></span></label>`)}</div>
       </section>
+      <section class="panel pad" id="studio-view"><h2>Studio view</h2>
+        <p class="muted small">How your Studios open. It only changes what you see: cards, columns and handoffs stay the same for everyone.</p>
+        <div class="seg seg-3">${[['', 'sparkles', 'Automatic', 'Studioma picks the view that suits each Studio.'], ['simple', 'columns', 'Simple', 'A few clear stages and a next step on every card.'], ['advanced', 'layers', 'Advanced', 'Every level, column and handoff, with drag and drop.']].map(([k, ic, l, hint]) => html`
+          <label><input type="radio" name="ui_mode" value="${k}" data-change="ui-mode" ${(s.ui_mode || '') === k ? 'checked' : ''}><span>${icon(ic)}<b>${l}</b><small>${hint}</small></span></label>`)}</div>
+        <p class="muted small">Choosing here replaces the view you picked in individual Studios. You can still switch any Studio with the Simple / Advanced buttons above its board.</p>
+      </section>
       <a class="panel pad ai-link" href="#/settings/billing">${icon('zap')}<span class="grow"><b>Plan & billing</b><small class="muted">Your plan, usage, upgrades and payments.</small></span>${icon('chevron-right')}</a>
       <a class="panel pad ai-link" href="#/settings/ai">${icon('sparkles')}<span class="grow"><b>AI assistants</b><small class="muted">Let Claude, ChatGPT or Gemini manage your Studios for you.</small></span>${icon('chevron-right')}</a>
       <section class="panel pad"><h2>Notifications & privacy</h2>
@@ -584,6 +551,14 @@
     if (r) { SM.setMe(r); SM.toast('Google disconnected'); SM.navigate(); }
   };
   SM.changes.theme = (el) => { SM.applyTheme(el.value); SM.post('account_save', { settings: { theme: el.value } }).then((r) => { SM.me.settings = r.user.settings; }).catch(() => {}); };
+  // Affichage par défaut des Studios (Mode Simple / Avancé, lib/views.php) : remplace les choix faits Studio par Studio.
+  SM.changes['ui-mode'] = async (el) => {
+    const before = SM.me.settings.ui_mode || '';
+    const r = await SM.try(SM.post('account_save', { settings: { ui_mode: el.value } }));
+    if (r) { SM.me.settings = r.user.settings; SM.toast('Saved'); return; }
+    const prev = SM.$(`input[name="ui_mode"][value="${before}"]`);
+    if (prev) prev.checked = true;
+  };
   SM.changes.setting = async (el) => {
     const r = await SM.try(SM.post('account_save', { settings: { [el.dataset.name]: el.checked } }));
     if (r) { SM.me.settings = r.user.settings; SM.toast('Saved'); } else el.checked = !el.checked;

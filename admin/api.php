@@ -9,11 +9,84 @@
  *   GET  data                                 -> contenu de data.json (auth requise)
  *   POST save     {data, csrf}                -> écrit data.json (auth requise)
  *   POST upload   multipart: file, csrf       -> {ok, url} (auth requise) — image ou PDF
+ *   … et les actions du site 2027 (demandes, diagnostics, articles, réglages) : admin/site.php.
  */
 declare(strict_types=1);
 
+// Cookie « dehini_admin » partagé avec les autres plateformes (Marketing, Impact, Maillage, Stats Meta KPIs,
+// admin Studioma) : chemin « / » obligatoire, et SameSite=Lax pour qu'il accompagne aussi un retour depuis un
+// autre site (connexion Meta du Marketing Dashboard). Lax bloque déjà les envois POST venus d'ailleurs, et
+// chaque écriture exige en plus le jeton CSRF.
+$https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['SERVER_PORT'] ?? '') === '443';
+session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
 session_name('dehini_admin');
+
+/**
+ * Cookies « dehini_admin » en double (même nom, mais chemin ou domaine différents : reste d'une version
+ * précédente). Le navigateur envoie d'abord le plus précis ou le plus ancien, PHP ne lit que le premier :
+ * la connexion réussit puis la page suivante répond « Session expirée » (constaté le 12 décembre dans un
+ * navigateur déjà utilisé, alors qu'une fenêtre privée fonctionnait). Quand l'en-tête Cookie en contient
+ * plusieurs, on ouvre celui qui porte une session connectée. Dans ce cas, et à chaque connexion ou déconnexion
+ * (le navigateur peut alors n'envoyer que l'ancien), on efface toutes les variantes qui peuvent accompagner
+ * cette adresse, sauf la bonne (hôte exact, chemin « / »), puis on repose la bonne en dernier (certains
+ * navigateurs confondent la variante « Domain » avec elle). Fait juste avant l'envoi des en-têtes : après
+ * session_regenerate_id(), qui retire les en-têtes Set-Cookie du même nom.
+ */
+function admin_cookie_values(): array
+{
+    $ids = [];
+    foreach (explode(';', (string) ($_SERVER['HTTP_COOKIE'] ?? '')) as $part) {
+        $kv = explode('=', $part, 2);
+        if (trim($kv[0]) === 'dehini_admin' && preg_match('/^[A-Za-z0-9,-]{16,256}$/', trim($kv[1] ?? ''))) $ids[] = trim($kv[1]);
+    }
+    return $ids;
+}
+function admin_cookie_cleanup(bool $https): void
+{
+    $paths = ['/'];
+    $acc = '';
+    $segs = array_values(array_filter(explode('/', str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? '/admin/api.php'))), 'strlen'));
+    foreach ($segs as $i => $seg) {
+        $acc .= '/' . $seg;
+        $paths[] = $acc;                                   // « /admin », « /admin/api.php »
+        if ($i < count($segs) - 1) $paths[] = $acc . '/';  // « /admin/ »
+    }
+    $domains = [''];                                       // '' = cookie de l'hôte exact (sans attribut Domain)
+    $host = strtolower((string) preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? '')));
+    if (preg_match('/^[a-z0-9-]+(\.[a-z0-9-]+)+$/', $host) && !filter_var($host, FILTER_VALIDATE_IP)) {
+        $labels = explode('.', $host);
+        for ($i = 0; $i < count($labels) - 1; $i++) $domains[] = implode('.', array_slice($labels, $i));
+    }
+    $keep = session_status() === PHP_SESSION_ACTIVE && session_id() !== '';   // faux après une déconnexion
+    foreach ($domains as $d) {
+        foreach ($paths as $p) {
+            if ($keep && $d === '' && $p === '/') continue; // le bon cookie, reposé ci-dessous
+            $o = ['expires' => 1, 'path' => $p, 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax'];
+            if ($d !== '') $o['domain'] = $d;
+            setcookie('dehini_admin', '', $o);
+        }
+    }
+    if ($keep) {
+        setcookie('dehini_admin', session_id(), ['expires' => 0, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
+    }
+}
+$ADMIN_SIDS = admin_cookie_values();
+$ADMIN_COOKIE_CLEAN = count($ADMIN_SIDS) > 1;
+if ($ADMIN_COOKIE_CLEAN) {
+    $pick = $ADMIN_SIDS[0];
+    foreach ($ADMIN_SIDS as $sid) {
+        session_id($sid);
+        session_start(['read_and_close' => true]);
+        $in = !empty($_SESSION['admin']) && (time() - (int) ($_SESSION['login_at'] ?? 0)) < 12 * 60 * 60;
+        $_SESSION = [];
+        if ($in) { $pick = $sid; break; }
+    }
+    session_id($pick);
+}
 session_start();
+header_register_callback(function () use ($https) {
+    if (!empty($GLOBALS['ADMIN_COOKIE_CLEAN'])) admin_cookie_cleanup($https);
+});
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -25,6 +98,7 @@ $UPLOADS_DIR = $ROOT . '/uploads';
 $CONFIG_FILE = __DIR__ . '/config.php';
 
 header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
 
 if (!is_file($CONFIG_FILE)) {
     http_response_code(500);
@@ -33,7 +107,15 @@ if (!is_file($CONFIG_FILE)) {
 }
 require $CONFIG_FILE; // définit ADMIN_PASSWORD_HASH
 
-function input_json(): array
+// Code du site 2027 (base des demandes, articles, réglages) : présent une fois deploy.sh en place.
+// Sans lui, l'admin continue d'éditer data.json comme avant.
+$SITE_ADMIN = is_file($ROOT . '/site/lib/app.php') && is_file(__DIR__ . '/site.php');
+if ($SITE_ADMIN) {
+    require_once $ROOT . '/site/lib/app.php';
+    require_once __DIR__ . '/site.php';
+}
+
+function adm_input(): array
 {
     $raw = file_get_contents('php://input');
     $d = json_decode($raw !== false && $raw !== '' ? $raw : '[]', true);
@@ -72,13 +154,21 @@ $action = $_GET['action'] ?? '';
 switch ($action) {
 
     case 'login': {
-        $body = input_json();
+        $body = adm_input();
         $pass = (string) ($body['password'] ?? '');
 
-        // Anti-force-brute simple : compteur d'essais en session + délai croissant.
+        // Anti-force-brute : compteur d'essais en session + délai croissant, et limite par adresse IP
+        // (10 essais par quart d'heure) quand la base du site est disponible.
         $fails = (int) ($_SESSION['fails'] ?? 0);
         if ($fails >= 5) {
             usleep(1500000);
+        }
+        if ($SITE_ADMIN) {
+            try {
+                if (!rate_ok('admin-login:' . ip_hash(), 10, 900)) fail('Trop d\'essais. Réessaie dans un quart d\'heure.', 429);
+            } catch (Throwable $e) {
+                error_log('[dehini admin] limite de connexion : ' . $e->getMessage());
+            }
         }
         if ($pass === '' || !password_verify($pass, ADMIN_PASSWORD_HASH)) {
             $_SESSION['fails'] = $fails + 1;
@@ -86,17 +176,21 @@ switch ($action) {
             fail('Mot de passe incorrect.', 401);
         }
         session_regenerate_id(true);
+        $ADMIN_COOKIE_CLEAN = true; // efface un éventuel ancien cookie en double (voir admin_cookie_cleanup)
+        if ($SITE_ADMIN) { try { rate_clear('admin-login:' . ip_hash()); } catch (Throwable $e) {} }
         $_SESSION['admin']    = true;
         $_SESSION['login_at'] = time();
         $_SESSION['fails']    = 0;
         $_SESSION['csrf']     = bin2hex(random_bytes(24));
-        ok(['csrf' => $_SESSION['csrf']]);
+        ok(['csrf' => $_SESSION['csrf'], 'site' => $SITE_ADMIN]);
         break;
     }
 
     case 'logout': {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail('Méthode non autorisée.', 405);
         $_SESSION = [];
         session_destroy();
+        $ADMIN_COOKIE_CLEAN = true;
         ok();
         break;
     }
@@ -104,7 +198,7 @@ switch ($action) {
     case 'session': {
         if (!is_logged_in()) fail('Non connecté.', 401);
         if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(24));
-        ok(['csrf' => $_SESSION['csrf']]);
+        ok(['csrf' => $_SESSION['csrf'], 'site' => $SITE_ADMIN]);
         break;
     }
 
@@ -117,7 +211,7 @@ switch ($action) {
 
     case 'save': {
         require_auth();
-        $body = input_json();
+        $body = adm_input();
         require_csrf_token((string) ($body['csrf'] ?? ''));
 
         $data = $body['data'] ?? null;
@@ -181,5 +275,6 @@ switch ($action) {
     }
 
     default:
+        if ($SITE_ADMIN && site_admin_action((string) $action)) exit;
         fail('Action inconnue.', 404);
 }

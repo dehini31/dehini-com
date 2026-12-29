@@ -429,7 +429,7 @@ async function authorize(session, client, redirect, opts) {
   m = await mcp(AT, 'tools/list');
   const all = m.data.result.tools;
   const annot = (n) => all.find((x) => x.name === n).annotations;
-  ok(all.length === 44 && ['create_post', 'send_message', 'save_case_study', 'save_company', 'save_opportunity', 'comment_on_post', 'update_application'].every((n) => annot(n).openWorldHint === true) && annot('list_conversations').readOnlyHint === true, 'tools/list : 44 outils ; actions vues par d\'autres personnes signalées (openWorldHint)');
+  ok(all.length === 51 && ['create_post', 'send_message', 'save_case_study', 'save_company', 'save_opportunity', 'comment_on_post', 'update_application'].every((n) => annot(n).openWorldHint === true) && annot('list_conversations').readOnlyHint === true, 'tools/list : 51 outils (dont 7 pour les modèles) ; actions vues par d\'autres personnes signalées (openWorldHint)');
 
   /* ------------------------------------------ jetons : vie et révocation */
   step('Renouvellement et révocation');

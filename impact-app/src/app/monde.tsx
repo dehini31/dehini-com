@@ -123,10 +123,10 @@ export default function Monde() {
             </View>
             <Row style={{ justifyContent: 'space-between' }}>
               <Txt size={11} color={C.muted}>
-                {pct(0)}
+                0 %
               </Txt>
               <Txt size={11} color={C.muted}>
-                {pct(100)}
+                100 %
               </Txt>
             </Row>
             <Txt size={12} color={C.muted}>
