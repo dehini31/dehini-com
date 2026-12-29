@@ -860,6 +860,28 @@ l'application), vérifications, suspension et retour arrière : `docs/impact-2.4
 Déploiement, vérifications et retour arrière : `docs/impact-2.5.1-deploiement.md`. Reprise du développement :
 `docs/DEVELOPMENT_HANDOVER.md`. Tests : suite `delete.php` dans `tests/impact/run.sh`, `tests/impact/migration_v18.py`.
 
+### 19. Thème du site : « Gouache calme », le même que l'application
+
+Depuis le 29 décembre 2026, le site a l'apparence de l'application Android Impact Challenge 2.5.4 : vert forêt, papier
+crème, collines et soleil, police Readex Pro dans les trois langues.
+
+- **`impact/assets/gouache.css`** est la source unique des couleurs, de la police, des formes et des collines
+  (`.hills`). `index.html`, `page.php`, `defi.php`, `go.php` et les trois pages légales la chargent ; chaque page ne
+  garde que sa propre mise en page. Pour changer une couleur partout, la changer là. Après une modification de ce
+  fichier, augmenter `?v=1` dans `lib/seo.php` (`theme_head()`), `index.html`, `go.php` et les pages légales.
+- **Règle des couleurs** : les verts et le crème servent au décor et au texte ; la moutarde signale l'action du moment
+  et la réponse « positif » ; le corail est réservé à « négatif » ; la terre cuite aux erreurs et suppressions. Une
+  seule chose attire l'œil par écran.
+- **Polices locales** (`assets/fonts/`, licence OFL jointe) : plus aucun appel à Google Fonts.
+- **Images** : `assets/art/` (collines, crête du pied de page, logo pour fond clair et fond foncé), `favicon.svg`,
+  `apple-touch-icon.png` et `og-image.png` (aperçu des liens partagés).
+- **Icônes** : `index.html` remplace 24 icônes Lucide par celles de l'application (`APP_ICONS`) ; `page.php` a les
+  mêmes pour les univers et les réponses (`icon()`).
+- Les ondes animées en arrière-plan sont retirées, comme dans l'application ; seul l'éclat au moment d'une réponse
+  reste (coupé si le visiteur demande moins d'animations).
+- Les noms affichés ne changent pas (Défi Impact / تحدي الأثر / Impact Challenge). Les emails (`lib/mailer.php`) et la
+  page d'administration gardent leurs couleurs d'avant.
+
 ## Stats Meta KPIs (`/metakpis/`)
 
 Extension Chrome pour Meta Ads Manager + son site, en français et en anglais.

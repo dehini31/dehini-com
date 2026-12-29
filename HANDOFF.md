@@ -1,3 +1,20 @@
+## 2026-12-29 | Claude Code | claude/funny-fermi-v7vhfr (Impact : thème de l'application)
+
+Demande du propriétaire : le site Impact doit avoir le thème de la dernière version de l'application (Android 2.5.4,
+« Gouache calme »). Décision I16, README « Défi Impact › 19 ». Base origin/main 01015b8. Feuille commune
+`impact/assets/gouache.css`, polices et images locales, `index.html`, `page.php`, `defi.php`, `go.php`, pages légales,
+favicon et image de partage. Aucune API, donnée, adresse ni schéma modifiés ; `lib/seo.php` : `asset_url()` et
+`theme_head()` ajoutés.
+Vérifié en local : 23 écrans en fr/ar/en, téléphone et ordinateur (erreurs JS, débordement, contraste), 320 à 1024 px,
+parcours répondre / soutien / défi rapide. `tests/impact/run.sh` lancé suite par suite : mêmes résultats que le code
+d'origine. `duo`, `duo_sync`, `ourimpact`, `notify` et `web` échouent **aussi sans ce changement** (modes Between Us
+retirés le 17/12, tests à migrer) ; `baynana_web.py` et `baynana_pair.py` passent (copies adaptées à Linux).
+Le commit de fusion d7854cd reprend l'arbre de `main` : les 5 anciens commits de la branche (application Expo et son
+serveur push) restent dans l'historique, mais leur code n'est pas repris.
+Commit et poussée : voir `git log`. **Pas de PR, pas de déploiement** : le propriétaire décide. Non fait : emails
+(`lib/mailer.php`) et administration, encore aux anciennes couleurs. Après fusion : ouvrir /impact/, /impact/ar/questions
+et un lien de défi, puis rafraîchir l'aperçu de partage sur Facebook (image en cache).
+
 ## 2026-12-18 | Claude Code | claude/confident-hamilton-t99rbn (parcours de découverte)
 
 Demande du propriétaire : ne plus présenter un expert, laisser le visiteur découvrir ce dont il a besoin puis le

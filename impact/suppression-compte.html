@@ -6,26 +6,33 @@
 <title>Supprimer votre compte — Impact Challenge</title>
 <meta name="description" content="Comment supprimer votre compte Impact Challenge (application Android et dehini.com/impact) et quelles données sont effacées.">
 <link rel="icon" href="assets/favicon.svg">
+<meta name="theme-color" content="#104B31">
+<link rel="stylesheet" href="assets/gouache.css?v=1">
 <style>
-  :root { --forest:#073C26; --ink:#13261A; --soft:#475A4D; --cream:#FDF6ED; --sage:#E7EED6; --gold:#F9B134; --terra:#B4442A; }
+  /* Couleurs, police et formes : assets/gouache.css (thème de l'application) */
+  :root { --soft:var(--ink-soft); }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--cream); color:var(--ink); font:16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  header { background:var(--forest); color:#fff; padding:40px 20px 34px; }
-  header .in, main { max-width:760px; margin:0 auto; }
+  body { margin:0; background:var(--cream); color:var(--ink); font:16px/1.65 var(--f); }
+  header { position:relative; background:var(--forest); color:var(--paper); padding:36px 20px 130px; }
+  header .in { position:relative; z-index:2; }
+  header .hills { position:absolute; inset:auto 0 0; height:120px; --hills-h:120px; --sun:60px; --sun-x:80%; --sun-y:-4px; }
+  :focus-visible { outline:3px solid var(--forest-btn); outline-offset:3px; border-radius:8px; }
+  header :focus-visible { outline-color:var(--mustard); }
+  header .in { max-width:760px; margin-inline:auto; }
+  main { max-width:800px; margin-inline:auto; }
   header h1 { margin:0 0 6px; font-size:1.9rem; line-height:1.2; }
-  header p { margin:0; color:#CFDCC8; }
+  header p { margin:0; color:#E9E0C6; }
   nav.langs { margin-top:18px; display:flex; gap:10px; flex-wrap:wrap; }
-  nav.langs a { color:var(--forest); background:var(--gold); padding:6px 14px; border-radius:99px; text-decoration:none; font-weight:600; }
+  nav.langs a { color:var(--forest); background:var(--plate); padding:9px 16px; border-radius:var(--r-btn-sm); text-decoration:none; font-weight:700; }
   main { padding:12px 20px 60px; }
   section.lang { padding-top:18px; }
-  section.lang + section.lang { border-top:2px solid var(--sage); margin-top:36px; }
+  section.lang + section.lang { border-top:2px solid var(--sand-deep); margin-top:36px; }
   h2 { color:var(--forest); font-size:1.35rem; margin:26px 0 8px; }
   ol, ul { padding-inline-start:24px; }
   li { margin:5px 0; }
-  .box { background:#fff; border:1px solid #EAE0CC; border-radius:16px; padding:6px 18px 10px; margin:12px 0; }
-  .warn { color:var(--terra); font-weight:600; }
-  a { color:#1A5237; }
-  [dir="rtl"] { font-family: "Readex Pro", Tahoma, system-ui, sans-serif; }
+  .box { background:var(--paper); border:1px solid var(--hairline); border-radius:var(--r-lg); padding:6px 18px 10px; margin:12px 0; }
+  .warn { color:var(--terra); font-weight:700; }
+  a { color:var(--forest-btn); }
   footer { color:var(--soft); font-size:.9rem; text-align:center; padding:0 20px 40px; }
 </style>
 </head>
@@ -36,7 +43,7 @@
   <nav class="langs" aria-label="Langue / اللغة / Language">
     <a href="#fr" hreflang="fr">Français</a><a href="#ar" hreflang="ar">العربية</a><a href="#en" hreflang="en">English</a>
   </nav>
-</div></header>
+</div><div class="hills" aria-hidden="true"></div></header>
 <main>
 
 <!-- ============================== FRANÇAIS ============================== -->

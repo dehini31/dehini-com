@@ -20,6 +20,17 @@ function seo_base(): string
 {
     return IMPACT_SITE_URL !== '' ? rtrim(IMPACT_SITE_URL, '/') . '/' : SEO_BASE;
 }
+/** Adresse d'un fichier de assets/ sur l'hôte de la page (une police n'est pas chargée depuis un autre domaine). */
+function asset_url(string $file): string
+{
+    return rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/impact/page.php'))), '/') . '/assets/' . $file;
+}
+/** Thème « Gouache calme » de l'application (assets/gouache.css), commun à toutes les pages publiques. */
+function theme_head(): string
+{
+    return '<meta name="theme-color" content="#104B31">' . "\n"
+        . '<link rel="stylesheet" href="' . h(asset_url('gouache.css')) . '?v=1">' . "\n";
+}
 
 /** Préfixe de langue dans les adresses : rien pour le français, « ar/ » ou « en/ » sinon. */
 function seo_prefix(string $lang): string

@@ -1,0 +1,44 @@
+/* ======================================================================
+   « Gouache calme » : le thème de l'application Impact Challenge (2.5.4), commun à toutes les pages
+   publiques d'impact/ (index.html, page.php, defi.php, go.php, pages légales).
+   Source : dépôt impact-challenge-android, docs/DESIGN_SYSTEM.md et ui/theme/.
+
+   Règle : une seule chose attire l'œil par écran.
+     - verts et crème : le décor et le texte ;
+     - moutarde : la chose à faire maintenant, et la réponse « positif » ;
+     - corail : la réponse « négatif » seulement ;
+     - terracotta : les erreurs et les suppressions.
+   Après une modification, augmenter « ?v= » dans les pages qui chargent cette feuille.
+   ====================================================================== */
+@font-face{font-family:"Readex Pro";font-weight:160 700;font-display:swap;src:url(fonts/readex-pro-arabic.woff2) format("woff2");unicode-range:U+60C,U+61B,U+61F,U+621-63A,U+640-656,U+660-671,U+6A1,U+6A4,U+6BA,U+FD3E-FD3F}
+@font-face{font-family:"Readex Pro";font-weight:160 700;font-display:swap;src:url(fonts/readex-pro-latin-ext.woff2) format("woff2");unicode-range:U+100-130,U+132-151,U+154-17E,U+18F,U+192,U+19D,U+1A0-1A1,U+1AF-1B0,U+1C4-1D4,U+1E6-1E7,U+1EA-1EB,U+1F1-1F3,U+1FA-21B,U+22A-22D,U+230-233,U+237,U+259,U+1E08-1E9E,U+20A1,U+20A3-20A9,U+20AB,U+20AD-20BD,U+2113}
+@font-face{font-family:"Readex Pro";font-weight:160 700;font-display:swap;src:url(fonts/readex-pro-latin.woff2) format("woff2");unicode-range:U+D,U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-304,U+308-30A,U+323,U+327,U+2009,U+200B,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+2215}
+
+:root{
+  /* Décor */
+  --forest:#104B31; --forest-deep:#0B3B25; --forest-tone:#1B5A3A; --forest-btn:#2D6A43; --forest-off:#1F5238;
+  --cream:#FAEEDB; --paper:#FFF9F0; --sand:#EFE2C8; --sand-deep:#D8CFAE; --hairline:#EADFC4; --off:#F1E7D0;
+  --sage:#7FA05C; --sage-bright:#A8C084; --plate:#DDE7CD; --daub:#E4EBD5;
+  --mustard:#FDBE3F; --mustard-pale:#F7E2AD; --terra:#A8412B; --terra-pale:#FCE2D6;
+  /* Textes */
+  --ink:var(--forest); --ink-soft:#35533F; --muted:#5A6B52; --on-forest:var(--paper); --on-forest-muted:#D8CFAE; --on-answer:#072B1B;
+  /* Réponses : positif, négatif, aucun, pas encore explorée */
+  --pos:var(--mustard); --pos-50:var(--mustard-pale); --neg:#F7805F; --neg-50:var(--terra-pale); --none:var(--sage); --none-50:#E3EBD4; --empty:var(--sand);
+  /* Formes : coins légèrement irréguliers, comme découpés à la main (boldSurface) */
+  --r-sm:13px 11px 14px 12px; --r:18px 15px 19px 16px; --r-lg:24px 20px 25px 22px; --r-xl:30px 25px 32px 27px;
+  --r-btn:22px 18px 23px 20px; --r-btn-sm:16px 13px 17px 14px; --r-ctl:19px 15px 19px 15px;
+  --pebble:58% 42% 54% 46%/52% 56% 44% 48%;
+  --lift:0 2px 10px -4px rgba(11,59,37,.16); --lift-2:0 14px 34px -18px rgba(11,59,37,.38);
+  --f:"Readex Pro",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+html[dir=rtl]{
+  --r-sm:11px 13px 12px 14px; --r:15px 18px 16px 19px; --r-lg:20px 24px 22px 25px; --r-xl:25px 30px 27px 32px;
+  --r-btn:18px 22px 20px 23px; --r-btn-sm:13px 16px 14px 17px; --r-ctl:15px 19px 15px 19px;
+}
+
+/* Collines : la première carte de la page vient se poser dessus. Le bas de l'image est crème, comme la page. */
+.hills{pointer-events:none;isolation:isolate}
+.hills::before{content:"";position:absolute;z-index:0;border-radius:50%;background:var(--mustard);width:var(--sun,54px);aspect-ratio:1;left:var(--sun-x,78%);top:var(--sun-y,18%)}
+.hills::after{content:"";position:absolute;z-index:1;inset:0;background:url(art/collines.svg) top/100% var(--hills-h,130px) no-repeat,linear-gradient(transparent calc(var(--hills-h,130px) - 2px),var(--cream) 0)}
+@media print{.hills{display:none}}
