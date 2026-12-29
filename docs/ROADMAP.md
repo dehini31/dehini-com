@@ -80,7 +80,8 @@ status changes; keep the history of finished items short.
 
 - **Impact website theme « Gouache calme »** (2026-12-29, decision I16): branch `claude/funny-fermi-v7vhfr`, all public
   pages restyled like the Android app 2.5.4; PR #122 merged by the owner, live (checked 2026-12-29). Emails and
-  unsubscribe pages use the same theme (decision I17): pushed on the same branch, no PR yet, not deployed. Not done:
+  unsubscribe pages use the same theme (decision I17), and « Between Us » leaves the navigation (I18): PR #123 open,
+  not merged, not deployed. Not done:
   the admin page keeps the old colours.
 
 ## Pending — owner actions (outside the code)
