@@ -78,6 +78,10 @@ status changes; keep the history of finished items short.
   media flag off (owner action). Not done: images in the conversation, native push (no provider). Handover:
   `docs/DEVELOPMENT_HANDOVER.md`.
 
+- **Impact website theme « Gouache calme »** (2026-12-29, decision I16): branch `claude/funny-fermi-v7vhfr`, all public
+  pages restyled like the Android app 2.5.4; PR #122 open, not merged, not deployed. Not done: emails (`lib/mailer.php`) and the
+  admin page keep the old colours.
+
 ## Pending — owner actions (outside the code)
 
 - [ ] **Studioma billing (PayPal, replaces Paddle — decision S41, 2026-11-23)** — code on branch

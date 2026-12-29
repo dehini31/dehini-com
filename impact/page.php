@@ -34,15 +34,14 @@ function pc(int $part, int $total, string $lang): string
 {
     return pct($part, $total) . ($lang === 'fr' ? "\u{00A0}%" : '%');
 }
-/** Logo d'une page pro, ou ses initiales sur une couleur tirée de son nom. */
+/** Logo d'une page pro, ou son initiale sur un galet sauge (comme dans l'application). */
 function pro_avatar(array $p, int $size = 44): string
 {
     if ($p['logo'] !== '') {
         return '<img class="pav" src="' . h(seo_base() . pro_logo_url((string) $p['logo'])) . '" alt="' . h($p['name']) . '" width="' . $size . '" height="' . $size . '" loading="lazy" style="width:' . $size . 'px;height:' . $size . 'px">';
     }
-    $hue = abs(crc32((string) $p['name'])) % 360;
     $ini = mb_strtoupper(mb_substr(trim((string) $p['name']), 0, 1));
-    return '<span class="pav" aria-hidden="true" style="width:' . $size . 'px;height:' . $size . 'px;background:hsl(' . $hue . ',55%,45%)">' . h($ini) . '</span>';
+    return '<span class="pav" aria-hidden="true" style="width:' . $size . 'px;height:' . $size . 'px">' . h($ini) . '</span>';
 }
 /** Lien vers le site d'un pro : « sponsored » s'il est mis en avant (payant), « ugc nofollow » s'il n'est pas vérifié. */
 function pro_rel(array $p): string
@@ -64,6 +63,13 @@ function icon(string $name): string
         'arrow' => '<path d="M7 7h10v10M7 17 17 7"/>',
         'quote' => '<path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/>',
         'link' => '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.8 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+        // Icônes de l'application, à deux tons (ui/art/BoldIcons.kt) : univers et réponses.
+        'perso' => '<path fill="currentColor" stroke="none" d="M12 20.6S3.2 15.4 3.2 9.3A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 8.8 2.3c0 6.1-8.8 11.3-8.8 11.3z"/>',
+        'social' => '<path fill="currentColor" stroke="none" fill-opacity=".4" d="M13.1 7.4a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0-6.6 0zM12.4 13.6c1-.9 2.4-1.4 4-1.4 3 0 5.1 2 5.6 5.6h-6.2z"/><path fill="currentColor" stroke="none" d="M5 8.4a3.8 3.8 0 1 0 7.6 0a3.8 3.8 0 1 0-7.6 0zM2.2 20.4c.6-3.9 3.2-6.1 6.6-6.1s6 2.2 6.6 6.1z"/>',
+        'pro' => '<path stroke-width="2.2" stroke-opacity=".45" d="M8.8 7V5.6a1.8 1.8 0 0 1 1.8-1.8h2.8a1.8 1.8 0 0 1 1.8 1.8V7"/><rect fill="currentColor" stroke="none" x="3" y="7" width="18" height="13.4" rx="3.4"/>',
+        'neg' => '<path fill="currentColor" stroke="none" d="M7 16.2a4.3 4.3 0 0 1-.6-8.6 5.6 5.6 0 0 1 10.7 1.2 3.7 3.7 0 0 1 .2 7.4z"/><path stroke-width="2.2" stroke-opacity=".5" d="M8.6 19.3l-.9 2M12.6 19.3l-.9 2M16.6 19.3l-.9 2"/>',
+        'none' => '<path fill="currentColor" stroke="none" fill-opacity=".4" d="M2.8 14.4c0-3.5 4-5.8 9.2-5.8s9.2 2.3 9.2 5.8-4 5-9.2 5-9.2-1.5-9.2-5z"/><path stroke-width="2.4" d="M7.4 13.8h9.2"/>',
+        'pos' => '<path fill="currentColor" stroke="none" d="M6.7 11.6a5.3 5.3 0 1 0 10.6 0a5.3 5.3 0 1 0-10.6 0z"/><path fill="currentColor" stroke="none" fill-opacity=".4" d="M2.4 19.4c2.9-2.7 5.8-3.8 9.6-3.8s6.7 1.1 9.6 3.8v1.4H2.4z"/><path stroke-width="2.2" d="M12 2.4v1.7M4.6 5.3l1.2 1.2M19.4 5.3l-1.2 1.2"/>',
     ][$name] ?? '';
     return '<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $d . '</svg>';
 }
@@ -88,9 +94,9 @@ function wa_number(string $phone): string
 function pro_card(array $p, string $lang): string
 {
     $city = $p['city'] !== '' ? ' · ' . h($p['city']) : '';
-    return '<li><a class="pcard" data-pi="' . (int) $p['id'] . '" href="' . h(pro_url($p, $lang)) . '">' . pro_avatar($p) . '<span><b dir="auto">' . h($p['name']) . '</b>'
+    return '<li><a class="pcard" data-pi="' . (int) $p['id'] . '" href="' . h(pro_url($p, $lang)) . '">' . pro_avatar($p) . '<span><b dir="auto">' . h($p['name'])
         . ($p['verified'] ? ' <em class="vb" title="' . h(seo_t($lang, 'pro_verified')) . '">✓</em>' : '')
-        . '<small>' . h(pro_label('domain', (string) $p['domain'], $lang)) . $city . '</small>'
+        . '</b><small>' . h(pro_label('domain', (string) $p['domain'], $lang)) . $city . '</small>'
         . ($p['featured'] ? '<small class="sp">' . h(seo_t($lang, 'pro_featured')) . '</small>' : '') . '</span></a></li>';
 }
 
@@ -236,7 +242,6 @@ $catName = function (string $cat) use ($lang): string { return SEO_CATS[$lang][$
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b1020">
 <title><?= h($page['title']) ?></title>
 <?php if ($page['desc'] !== ''): ?><meta name="description" content="<?= h($page['desc']) ?>">
 <?php endif ?>
@@ -258,94 +263,95 @@ $catName = function (string $cat) use ($lang): string { return SEO_CATS[$lang][$
 <meta name="twitter:card" content="summary_large_image">
 <?php endif ?>
 <link rel="icon" type="image/svg+xml" href="<?= h(seo_base()) ?>assets/favicon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Readex+Pro:wght@400;500;700&display=swap" rel="stylesheet">
-<?php foreach ($page['ld'] as $ld): ?><script type="application/ld+json"><?= json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
+<?= theme_head() ?><?php foreach ($page['ld'] as $ld): ?><script type="application/ld+json"><?= json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
 <?php endforeach ?>
 <style>
-  :root{--ink:#0b1020;--ink-soft:#4b5470;--muted:#6b7185;--paper:#fff;--paper-50:#f7f7f9;--paper-100:#f0f1f4;--paper-200:#e3e5ea;
-    --neg:#ff5d5d;--none:#8b93a7;--pos:#17b26a;--pos-600:#07854b;--pos-50:#eafaf2;--cobalt:#2f5bff;
-    --perso:#7c5cff;--social:#2f5bff;--pro:#b86700;--font:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
-  html[lang=ar]{--font:"Readex Pro",system-ui,-apple-system,"Segoe UI",sans-serif}
+  /* Thème de l'application : couleurs, police, formes et collines viennent de assets/gouache.css. */
   *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:var(--font);background:var(--paper-50);color:var(--ink);line-height:1.6}
+  body{font-family:var(--f);background:var(--cream);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
   a{color:inherit}
+  :focus-visible{outline:3px solid var(--forest-btn);outline-offset:3px;border-radius:8px}
+  header :focus-visible,.pp-cover :focus-visible,.pp-join :focus-visible{outline-color:var(--mustard)}
   .wrap{max-width:820px;margin:0 auto;padding:0 18px}
-  header{background:var(--ink);color:#fff}
-  header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;flex-wrap:wrap}
-  .brand{display:flex;align-items:center;gap:8px;font-weight:700;text-decoration:none}
-  .dots{display:inline-flex;gap:4px}.dots i{width:9px;height:9px;border-radius:50%;background:var(--neg)}.dots i:nth-child(2){background:var(--none)}.dots i:nth-child(3){background:var(--pos)}
-  .langs{display:flex;gap:4px;font-size:.85rem}
-  .langs a{padding:4px 10px;border-radius:999px;text-decoration:none;color:#c9cfdf}
-  .langs a[aria-current]{background:#fff;color:var(--ink);font-weight:700}
-  main{padding:26px 0 60px}
+  header{position:relative;background:var(--forest);color:var(--paper)}
+  header .wrap{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:66px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.06rem;text-decoration:none}
+  .brand img{width:40px;height:40px;display:block}
+  .langs{display:flex;padding:3px;border-radius:var(--r-btn-sm);background:var(--forest-deep);font-size:.84rem;font-weight:700}
+  .langs a{padding:6px 11px;border-radius:var(--r-sm);text-decoration:none;color:var(--on-forest-muted)}
+  .langs a[aria-current]{background:var(--plate);color:var(--ink)}
+  body:not(.is-pp) header{padding-bottom:74px}
+  header .hills{position:absolute;inset:auto 0 0;height:92px;--hills-h:92px;--sun:46px;--sun-x:min(88%,calc(100% - 64px));--sun-y:4px}
+  html[dir=rtl] header .hills{--sun-x:8%}
+  main{padding:10px 0 60px}
   .crumbs{font-size:.84rem;color:var(--muted);margin-bottom:14px}
   .crumbs a{color:var(--muted)}
-  .chip{display:inline-block;padding:3px 12px;border-radius:999px;font-size:.8rem;font-weight:700;background:var(--paper-100);margin-bottom:12px}
-  .chip.perso{color:var(--perso)}.chip.social{color:var(--social)}.chip.pro{color:var(--pro)}
-  h1{font-size:clamp(1.6rem,4.5vw,2.4rem);line-height:1.2;letter-spacing:-.01em;margin-bottom:14px}
-  h2{font-size:1.25rem;margin:34px 0 14px}
-  .card{background:var(--paper);border-radius:20px;padding:22px;box-shadow:0 1px 2px rgba(11,16,32,.05),0 10px 30px -14px rgba(11,16,32,.18)}
-  .answers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 8px}
-  .answers a{display:block;text-align:center;padding:14px 8px;border-radius:14px;font-weight:700;text-decoration:none;color:#fff}
-  .a-neg{background:var(--neg)}.a-none{background:var(--none)}.a-pos{background:var(--pos)}
-  .hint{font-size:.84rem;color:var(--muted)}
-  .bar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:var(--paper-100);margin:10px 0 6px}
+  .chip{display:inline-flex;align-items:center;gap:7px;padding:5px 13px;border-radius:999px;font-size:.82rem;font-weight:700;background:var(--daub);color:var(--forest);margin-bottom:12px;text-decoration:none}
+  .chip .ic{width:15px;height:15px}
+  .cats .chip{margin:0;padding:9px 15px;border-radius:var(--r-btn-sm);background:var(--plate)}
+  .cats .chip:hover{background:var(--sage-bright)}
+  h1{font-size:clamp(1.65rem,4.5vw,2.4rem);line-height:1.25;font-weight:700;margin-bottom:16px;text-wrap:balance}
+  html[lang=ar] h1{line-height:1.45}
+  h2{font-size:1.3rem;line-height:1.35;margin:38px 0 14px}
+  .card{background:var(--paper);border:1px solid var(--hairline);border-radius:var(--r-xl);padding:24px}
+  .answers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 12px}
+  .answers a{display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-height:92px;padding:13px 14px;border-radius:var(--r-btn);background:var(--forest);color:var(--paper);font-weight:700;line-height:1.35;text-decoration:none;transition:background .2s}
+  .answers a:hover{background:var(--forest-btn)}
+  .answers .ic{width:28px;height:28px}
+  .a-neg .ic{color:var(--neg)}.a-none .ic{color:var(--sage-bright)}.a-pos .ic{color:var(--pos)}
+  .hint{font-size:.86rem;color:var(--muted)}
+  .bar{display:flex;gap:2px;height:14px;border-radius:999px;overflow:hidden;background:var(--empty);margin:16px 0 8px}
   .bar i{display:block;height:100%}
-  .stats{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.9rem;color:var(--ink-soft)}
-  .story{background:var(--paper);border-radius:18px;padding:18px 20px;margin-bottom:12px;box-shadow:0 1px 2px rgba(11,16,32,.05)}
-  .story blockquote{font-size:1.02rem;margin-bottom:10px}
-  .story .imp{background:var(--pos-50);color:#0a5c37;border-radius:12px;padding:10px 12px;font-size:.95rem}
-  .story .imp b{display:block;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
-  html[lang=ar] .story .imp b{letter-spacing:0;text-transform:none}
-  .story .who{margin-top:10px;font-size:.84rem;color:var(--muted)}
-  .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;font-weight:700;text-decoration:none;background:var(--ink);color:#fff;border:0;font:inherit;font-weight:700;cursor:pointer}
-  .btn.line{background:#fff;color:var(--ink);border:1px solid var(--paper-200)}
-  .btn.pos{background:var(--pos)}
+  .stats{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.9rem;color:var(--ink-soft)}
+  .stats .k::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);margin-inline-end:7px}
+  .story{background:var(--paper);border:1px solid var(--hairline);border-radius:var(--r-lg);padding:20px 22px;margin-bottom:12px}
+  .story blockquote{font-size:1.02rem;line-height:1.7;margin-bottom:12px}
+  .imp{background:var(--daub);border-radius:var(--r-sm);padding:12px 14px;font-size:.95rem}
+  .imp b{display:block;font-size:.82rem}
+  .story .who{margin-top:12px;font-size:.86rem;color:var(--muted)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:12px 20px;border-radius:var(--r-btn);text-decoration:none;background:var(--forest);color:var(--paper);border:1.5px solid transparent;font:inherit;font-weight:700;line-height:1.3;cursor:pointer;transition:background .2s,border-color .2s,transform .2s var(--ease)}
+  .btn:hover{background:var(--forest-btn)}
+  .btn:active{transform:scale(.975)}
+  .btn.line{background:var(--paper);color:var(--ink);border-color:var(--sand-deep)}
+  .btn.line:hover{border-color:var(--forest)}
+  .btn.sm{min-height:42px;padding:8px 14px;font-size:.86rem;border-radius:var(--r-btn-sm)}
+  .pp-join .btn{background:var(--mustard);color:var(--forest-deep)}
   .share{display:flex;flex-wrap:wrap;gap:8px}
   .list{list-style:none;display:grid;gap:8px}
-  .list a{display:flex;justify-content:space-between;gap:12px;background:#fff;border-radius:12px;padding:11px 14px;text-decoration:none;box-shadow:0 1px 2px rgba(11,16,32,.05)}
-  .list a:hover{box-shadow:0 6px 18px -10px rgba(11,16,32,.3)}
-  .list .n{font-size:.8rem;color:var(--pos-600);white-space:nowrap;font-weight:700}
-  .cats{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+  .list a{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--paper);border:1px solid var(--hairline);border-radius:var(--r);padding:13px 16px;text-decoration:none;transition:border-color .2s}
+  .list a:hover,.pcard:hover{border-color:var(--forest)}
+  .list .n{font-size:.8rem;color:var(--forest);background:var(--daub);border-radius:999px;padding:3px 10px;white-space:nowrap;font-weight:700}
+  .cats{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0}
   .lead{font-size:1.05rem;color:var(--ink-soft);max-width:680px}
-  footer{border-top:1px solid var(--paper-200);padding:22px 0;font-size:.85rem;color:var(--muted)}
-  footer .wrap{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between}
-  .pav{display:inline-grid;place-items:center;border-radius:14px;object-fit:cover;color:#fff;font-weight:700;flex-shrink:0;background:#fff}
+  .foot{position:relative;background:var(--forest);color:#E9E0C6;padding:26px 0;font-size:.88rem;margin-top:calc(clamp(84px,10vw,130px) + 36px)}
+  .foot::before{content:"";position:absolute;inset:auto 0 calc(100% - 1px);height:clamp(84px,10vw,130px);background:url(<?= h(asset_url('art/crete.svg')) ?>) center/100% 100% no-repeat;pointer-events:none}
+  .foot .wrap{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between}
+  .foot a:hover{color:var(--paper)}
+  .pav{display:inline-grid;place-items:center;border-radius:var(--pebble);object-fit:cover;background:var(--plate);color:var(--forest);font-weight:700;flex-shrink:0}
   .pcards{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
-  .pcard{display:flex;gap:12px;align-items:center;background:#fff;border-radius:16px;padding:12px 14px;text-decoration:none;box-shadow:0 1px 2px rgba(11,16,32,.05)}
-  .pcard:hover{box-shadow:0 6px 18px -10px rgba(11,16,32,.3)}
-  .pcard span{display:grid;min-width:0}
+  .pcard{display:flex;gap:13px;align-items:center;background:var(--paper);border:1px solid var(--hairline);border-radius:var(--r-lg);padding:14px 16px;text-decoration:none;transition:border-color .2s}
+  .pcard span{min-width:0}
+  .pcard > span:not(.pav){display:grid}
   .pcard b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pcard small{color:var(--muted);font-size:.8rem}
-  .pcard .sp{color:#b86700;font-weight:700}
-  .vb{font-style:normal;color:#fff;background:var(--cobalt);border-radius:50%;font-size:.65rem;padding:1px 5px;vertical-align:2px}
-  .phead{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
-  .phead .pav{border-radius:22px;font-size:2rem}
-  .phead h1{margin:0}
-  .pmeta{color:var(--muted);font-size:.92rem}
-  .badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-  .badges span{font-size:.75rem;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--paper-100)}
-  .badges .b-v{background:#eef2ff;color:var(--cobalt)} .badges .b-s{background:#fff5e6;color:#b86700}
-  .contact{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
-  .bio{font-size:1.02rem;color:var(--ink-soft);white-space:pre-line}
+  .pcard .sp{color:var(--forest);font-weight:700}
+  .vb{font-style:normal;color:var(--paper);background:var(--forest-btn);border-radius:50%;font-size:.65rem;padding:1px 5px;vertical-align:2px}
   .story .pby{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:700;color:var(--ink)}
-  .story .pby .pav{border-radius:8px;font-size:.8rem}
-  @media(max-width:480px){.answers{grid-template-columns:1fr}}
+  .story .pby .pav{font-size:.8rem}
   .ic{flex-shrink:0;width:18px;height:18px}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  .btn.sm{padding:8px 14px;font-size:.86rem}
+  @media(max-width:480px){.card{padding:20px}.answers{gap:8px}.answers a{padding:12px 11px;font-size:.84rem}}
   /* ---------- Page d'un professionnel ---------- */
-  main.pp{padding:0 0 70px}
-  .pp-wrap{max-width:1080px;margin:0 auto;padding:0 18px}
-  .pp-cover{height:150px;background:radial-gradient(120% 140% at 85% 0%,rgba(23,178,106,.32),transparent 55%),radial-gradient(90% 120% at 10% 100%,rgba(47,91,255,.28),transparent 60%),var(--ink);color:#c9cfdf}
-  .pp-cover .crumbs{padding-top:16px;margin:0;color:#aeb5c8}
-  .pp-cover .crumbs a{color:#dfe3ee}
-  .pp-id{position:relative;margin-top:-64px;background:#fff;border-radius:24px;padding:22px 24px;box-shadow:0 1px 2px rgba(11,16,32,.05),0 18px 40px -20px rgba(11,16,32,.35);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px 22px;align-items:center}
-  .pp-id .pav{border-radius:26px;font-size:2.4rem;box-shadow:0 0 0 4px #fff,0 8px 24px -10px rgba(11,16,32,.4);margin-top:-46px;align-self:start;background:#fff}
-  .pp-id h1{font-size:clamp(1.5rem,3.6vw,2.2rem);margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;overflow-wrap:anywhere}
-  .pp-vf{display:inline-grid;place-items:center;color:var(--cobalt)}
+  main.pp{padding:0 0 30px}
+  .pp-wrap{position:relative;z-index:2;max-width:1080px;margin:0 auto;padding:0 18px}
+  .pp-cover{position:relative;height:210px;background:var(--forest)}
+  .pp-cover .hills{position:absolute;inset:auto 0 0;height:150px;--hills-h:150px;--sun:74px;--sun-x:80%;--sun-y:-6px}
+  .pp-cover .crumbs{padding-top:14px;margin:0;color:var(--on-forest-muted)}
+  .pp-cover .crumbs a{color:var(--paper)}
+  .pp-id{position:relative;margin-top:-78px;background:var(--paper);border:1px solid var(--hairline);border-radius:var(--r-xl);padding:24px 26px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px 22px;align-items:center}
+  .pp-id .pav{font-size:2.4rem;border:4px solid var(--paper);margin-top:-52px;align-self:start}
+  .pp-id h1{font-size:clamp(1.5rem,3.6vw,2.1rem);margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;overflow-wrap:anywhere}
+  .pp-vf{display:inline-grid;place-items:center;color:var(--forest-btn)}
   .pp-vf .ic{width:24px;height:24px}
   .pp-sub{color:var(--ink-soft);font-weight:500;margin-top:2px}
   .pp-meta{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:.88rem;color:var(--muted)}
@@ -354,45 +360,39 @@ $catName = function (string $cat) use ($lang): string { return SEO_CATS[$lang][$
   .pp-cta{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
   .pp-cta .btn .ic,.pp-bar .btn .ic{width:17px;height:17px}
   .pp-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;margin-top:22px;align-items:start}
-  .pp-card{background:#fff;border-radius:20px;padding:22px 24px;box-shadow:0 1px 2px rgba(11,16,32,.05),0 10px 30px -18px rgba(11,16,32,.22)}
+  .pp-card{background:var(--paper);border:1px solid var(--hairline);border-radius:var(--r-lg);padding:22px 24px}
   .pp-card + .pp-card,.pp-card + .pp-join{margin-top:16px}
-  .pp-card h2,.pp-exps h2{font-size:1.1rem;margin:0 0 12px}
-  .pp-card h3{font-size:.82rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:18px 0 10px}
-  html[lang=ar] .pp-card h3{letter-spacing:0;text-transform:none}
+  .pp-card h2,.pp-exps h2{font-size:1.15rem;margin:0 0 12px}
+  .pp-card h3{font-size:.92rem;margin:18px 0 10px}
   .pp-bio{color:var(--ink-soft);font-size:1rem;white-space:pre-line;line-height:1.7}
   .pp-tags{list-style:none;display:flex;flex-wrap:wrap;gap:8px}
-  .pp-tags li{padding:6px 12px;border-radius:999px;background:var(--paper-100);font-size:.85rem;font-weight:500;color:var(--ink-soft)}
+  .pp-tags li{padding:6px 13px;border-radius:999px;background:var(--daub);font-size:.85rem;font-weight:500}
   .pp-exps{margin-top:26px}
   .pp-main > .pp-exps:first-child{margin-top:0}
-  .pp-n{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 8px;border-radius:999px;background:var(--pos-50);color:var(--pos-600);font-size:.8rem;vertical-align:2px}
-  .pp-exp{background:#fff;border-radius:20px;padding:20px 22px;margin-bottom:14px;box-shadow:0 1px 2px rgba(11,16,32,.05),0 10px 30px -18px rgba(11,16,32,.22)}
-  .pp-q{display:block;text-decoration:none;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--paper-100)}
-  .pp-q small{display:block;font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
-  html[lang=ar] .pp-q small{letter-spacing:0;text-transform:none}
-  .pp-q span{font-weight:700;color:var(--ink)}
+  .pp-n{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:999px;background:var(--plate);font-size:.82rem;vertical-align:2px}
+  .pp-exp{background:var(--paper);border:1px solid var(--hairline);border-radius:var(--r-lg);padding:20px 22px;margin-bottom:14px}
+  .pp-q{display:block;text-decoration:none;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--hairline)}
+  .pp-q small{display:block;font-size:.82rem;color:var(--muted)}
+  .pp-q span{font-weight:700}
   .pp-q:hover span{text-decoration:underline}
   .pp-exp blockquote{font-size:1.02rem;line-height:1.7;margin-bottom:14px}
-  .pp-exp .imp{background:var(--pos-50);color:#0a5c37;border-radius:14px;padding:12px 14px;font-size:.95rem}
-  .pp-exp .imp b{display:block;font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
-  html[lang=ar] .pp-exp .imp b{letter-spacing:0;text-transform:none}
-  .pp-exp footer{display:flex;gap:16px;margin-top:12px;padding:0;border:0;font-size:.82rem;color:var(--muted)}
+  .pp-exp footer{display:flex;gap:16px;margin-top:12px;font-size:.84rem;color:var(--muted)}
   .pp-exp footer:empty{display:none}
-  .is-pp header .wrap,.is-pp footer .wrap{max-width:1080px}
+  .is-pp header .wrap,.is-pp .foot .wrap{max-width:1080px}
   .pp-exp footer span{display:inline-flex;align-items:center;gap:6px}
   .pp-exp footer .ic{width:15px;height:15px}
-  .pp-empty{background:#fff;border:2px dashed var(--paper-200);border-radius:20px;padding:26px;text-align:center;color:var(--muted)}
+  .pp-empty{background:var(--paper);border:2px dashed var(--sand-deep);border-radius:var(--r-lg);padding:26px;text-align:center;color:var(--muted)}
   .pp-side{position:sticky;top:18px}
   .pp-contact{list-style:none;display:grid;gap:4px}
-  .pp-contact a,.pp-row{display:flex;align-items:center;gap:12px;padding:9px 10px;margin:0 -10px;border-radius:14px;text-decoration:none}
-  .pp-contact a:hover{background:var(--paper-50)}
-  .pp-contact small{display:block;font-size:.74rem;color:var(--muted);line-height:1.3}
+  .pp-contact a,.pp-row{display:flex;align-items:center;gap:12px;padding:9px 10px;margin:0 -10px;border-radius:var(--r);text-decoration:none}
+  .pp-contact a:hover{background:var(--daub)}
+  .pp-contact small{display:block;font-size:.76rem;color:var(--muted);line-height:1.3}
   .pp-contact b{display:block;font-size:.92rem;font-weight:700;overflow-wrap:anywhere;line-height:1.35}
-  .pp-ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--paper-100);color:var(--ink-soft);flex-shrink:0}
-  .pp-ic.wa{background:var(--pos-50);color:var(--pos-600)}
-  .pp-join{margin-top:16px;border-radius:20px;padding:22px 24px;background:var(--ink);color:#c9cfdf}
-  .pp-join h2{color:#fff;font-size:1.05rem;margin:0 0 6px}
+  .pp-ic{width:42px;height:42px;border-radius:var(--pebble);display:grid;place-items:center;background:var(--plate);flex-shrink:0}
+  .pp-join{margin-top:16px;border-radius:var(--r-lg);padding:22px 24px;background:var(--forest);color:#E9E0C6}
+  .pp-join h2{color:var(--paper);font-size:1.1rem;margin:0 0 6px}
   .pp-join p{font-size:.9rem;margin-bottom:14px}
-  .pp-all{display:inline-flex;align-items:center;gap:4px;margin-top:12px;font-size:.86rem;color:#fff;font-weight:700;text-decoration:none}
+  .pp-all{display:inline-flex;align-items:center;gap:4px;margin-top:14px;font-size:.86rem;color:var(--paper);font-weight:700;text-decoration:none}
   .pp-all .ic{width:15px;height:15px}
   html[dir=rtl] .pp-all .ic{transform:scaleX(-1)}
   .pp-bar{display:none}
@@ -403,26 +403,28 @@ $catName = function (string $cat) use ($lang): string { return SEO_CATS[$lang][$
     .pp-cta{grid-column:1 / -1;justify-content:flex-start}
   }
   @media(max-width:600px){
-    .pp-cover{height:132px}
-    .pp-id{grid-template-columns:minmax(0,1fr);padding:18px;margin-top:-44px}
-    .pp-id .pav{width:88px!important;height:88px!important;margin-top:-58px}
+    .pp-cover{height:170px}
+    .pp-cover .hills{height:110px;--hills-h:110px;--sun:52px}
+    .pp-id{grid-template-columns:minmax(0,1fr);padding:20px;margin-top:-50px}
+    .pp-id .pav{width:88px!important;height:88px!important;margin-top:-60px}
     .pp-cta{display:none}
-    .pp-bar{display:flex;gap:8px;position:fixed;inset:auto 0 0 0;z-index:5;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--paper-200)}
-    .pp-bar .btn{flex:1;justify-content:center}
-    main.pp{padding-bottom:96px}
+    .pp-bar{display:flex;gap:8px;position:fixed;inset:auto 0 0 0;z-index:5;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--hairline)}
+    .pp-bar .btn{flex:1}
+    .is-pp .foot{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
   }
 </style>
 </head>
 <body<?= isset($_GET['pro']) && $pro ? ' class="is-pp"' : '' ?>>
 <header>
   <div class="wrap">
-    <a class="brand" href="<?= h(home_url($lang)) ?>"><span class="dots"><i></i><i></i><i></i></span><?= h(seo_t($lang, 'brand')) ?></a>
+    <a class="brand" href="<?= h(home_url($lang)) ?>"><img src="<?= h(asset_url('art/symbole-fond-fonce.svg')) ?>" alt="" width="40" height="40"><?= h(seo_t($lang, 'brand')) ?></a>
     <?php if ($page['alts']): ?>
     <nav class="langs" aria-label="Langue">
       <?php foreach ($page['alts'] as $l => $u): ?><a href="<?= h($u) ?>" hreflang="<?= $l ?>" lang="<?= $l ?>"<?= $l === $lang ? ' aria-current="page"' : '' ?>><?= h(seo_t($l, 'lang_name')) ?></a><?php endforeach ?>
     </nav>
     <?php endif ?>
   </div>
+  <?php if (!(isset($_GET['pro']) && $pro)): ?><div class="hills" aria-hidden="true"></div><?php endif ?>
 </header>
 
 <main class="<?= isset($_GET['pro']) && $pro ? 'pp' : 'wrap' ?>">
@@ -430,7 +432,7 @@ $catName = function (string $cat) use ($lang): string { return SEO_CATS[$lang][$
   <p class="crumbs"><a href="<?= h(home_url($lang)) ?>"><?= h(seo_t($lang, 'brand')) ?></a> › <?= h(seo_t($lang, 'pros')) ?></p>
   <h1><?= h(seo_t($lang, 'pros_h1')) ?></h1>
   <p class="lead"><?= h(seo_t($lang, 'pros_intro')) ?></p>
-  <p style="margin:18px 0 24px"><a class="btn pos" href="<?= h(home_url($lang)) ?>#pro"><?= h(seo_t($lang, 'pros_cta')) ?></a></p>
+  <p style="margin:18px 0 24px"><a class="btn" href="<?= h(home_url($lang)) ?>#pro"><?= h(seo_t($lang, 'pros_cta')) ?></a></p>
   <?php if ($all): ?>
   <ul class="pcards"><?php foreach ($all as $x) echo pro_card($x, $lang); ?></ul>
   <?php else: ?><p class="hint"><?= h(seo_t($lang, 'pros_empty')) ?></p><?php endif ?>
@@ -439,7 +441,7 @@ $catName = function (string $cat) use ($lang): string { return SEO_CATS[$lang][$
     $wa = $pro['phone'] !== '' ? 'https://wa.me/' . wa_number((string) $pro['phone']) : '';
     $tel = $pro['phone'] !== '' ? 'tel:' . preg_replace('/[^0-9+]/', '', (string) $pro['phone']) : '';
     $nExp = count($proStories); ?>
-  <div class="pp-cover"><div class="pp-wrap">
+  <div class="pp-cover"><div class="hills" aria-hidden="true"></div><div class="pp-wrap">
     <p class="crumbs"><a href="<?= h(home_url($lang)) ?>"><?= h(seo_t($lang, 'brand')) ?></a> › <a href="<?= h(pros_url($lang)) ?>"><?= h(seo_t($lang, 'pros')) ?></a></p>
   </div></div>
   <div class="pp-wrap">
@@ -456,7 +458,7 @@ $catName = function (string $cat) use ($lang): string { return SEO_CATS[$lang][$
         </ul>
       </div>
       <div class="pp-cta">
-        <?php if ($wa): ?><a class="btn pos" data-pc="wa" href="<?= h($wa) ?>" target="_blank" rel="noopener nofollow"><?= icon('chat') ?><?= h(seo_t($lang, 'pro_wa')) ?></a><?php endif ?>
+        <?php if ($wa): ?><a class="btn" data-pc="wa" href="<?= h($wa) ?>" target="_blank" rel="noopener nofollow"><?= icon('chat') ?><?= h(seo_t($lang, 'pro_wa')) ?></a><?php endif ?>
         <?php if ($tel): ?><a class="btn line" data-pc="call" href="<?= h($tel) ?>"><?= icon('phone') ?><?= h(seo_t($lang, 'pro_call')) ?></a><?php endif ?>
         <?php if ($pro['website'] !== ''): ?><a class="btn<?= $wa ? ' line' : '' ?>" data-pc="web" href="<?= h($pro['website']) ?>" target="_blank" rel="<?= pro_rel($pro) ?>"><?= icon('globe') ?><?= h(seo_t($lang, 'pro_site')) ?></a><?php endif ?>
         <?php if ($pro['email'] !== '' && !$wa): ?><a class="btn line" data-pc="mail" href="mailto:<?= h($pro['email']) ?>"><?= icon('mail') ?><?= h(seo_t($lang, 'pro_mail')) ?></a><?php endif ?>
@@ -516,7 +518,7 @@ $catName = function (string $cat) use ($lang): string { return SEO_CATS[$lang][$
         <section class="pp-join">
           <h2><?= h(seo_t($lang, 'pro_cta_t')) ?></h2>
           <p><?= h(seo_t($lang, 'pro_cta_p')) ?></p>
-          <a class="btn pos" href="<?= h(home_url($lang)) ?>#pro"><?= h(seo_t($lang, 'pro_cta')) ?></a>
+          <a class="btn" href="<?= h(home_url($lang)) ?>#pro"><?= h(seo_t($lang, 'pro_cta')) ?></a>
           <a class="pp-all" href="<?= h(pros_url($lang)) ?>"><?= h(seo_t($lang, 'all_pros')) ?> <?= icon('arrow') ?></a>
         </section>
       </aside>
@@ -524,7 +526,7 @@ $catName = function (string $cat) use ($lang): string { return SEO_CATS[$lang][$
   </div>
   <?php if ($wa || $pro['website'] !== '' || $pro['email'] !== ''): ?>
   <nav class="pp-bar" aria-label="<?= h(seo_t($lang, 'pro_contact')) ?>">
-    <?php if ($wa): ?><a class="btn pos" data-pc="wa" href="<?= h($wa) ?>" target="_blank" rel="noopener nofollow"><?= icon('chat') ?><?= h(seo_t($lang, 'pro_wa')) ?></a>
+    <?php if ($wa): ?><a class="btn" data-pc="wa" href="<?= h($wa) ?>" target="_blank" rel="noopener nofollow"><?= icon('chat') ?><?= h(seo_t($lang, 'pro_wa')) ?></a>
     <a class="btn line" data-pc="call" href="<?= h($tel) ?>"><?= icon('phone') ?><?= h(seo_t($lang, 'pro_call')) ?></a>
     <?php elseif ($pro['website'] !== ''): ?><a class="btn" data-pc="web" href="<?= h($pro['website']) ?>" target="_blank" rel="<?= pro_rel($pro) ?>"><?= icon('globe') ?><?= h(seo_t($lang, 'pro_site')) ?></a>
     <?php else: ?><a class="btn" data-pc="mail" href="mailto:<?= h($pro['email']) ?>"><?= icon('mail') ?><?= h(seo_t($lang, 'pro_mail')) ?></a><?php endif ?>
@@ -543,9 +545,9 @@ $catName = function (string $cat) use ($lang): string { return SEO_CATS[$lang][$
   <p class="crumbs"><a href="<?= h(home_url($lang)) ?>"><?= h(seo_t($lang, 'brand')) ?></a> › <?= h(seo_t($lang, 'all')) ?></p>
   <h1><?= h(seo_t($lang, 'hub_h1', ['n' => nf($total, $lang)])) ?></h1>
   <p class="lead"><?= h(seo_t($lang, 'hub_intro')) ?></p>
-  <p style="margin-top:18px"><a class="btn pos" href="<?= h(home_url($lang)) ?>"><?= h(seo_t($lang, 'start')) ?></a></p>
+  <p style="margin-top:18px"><a class="btn" href="<?= h(home_url($lang)) ?>"><?= h(seo_t($lang, 'start')) ?></a></p>
   <nav class="cats">
-    <?php foreach (IMPACT_CATS as $c): ?><a class="chip <?= $c ?>" href="#<?= $c ?>"><?= h($catName($c)) ?></a><?php endforeach ?>
+    <?php foreach (IMPACT_CATS as $c): ?><a class="chip" href="#<?= $c ?>"><?= icon($c) ?><?= h($catName($c)) ?></a><?php endforeach ?>
   </nav>
   <?php foreach (IMPACT_CATS as $c): ?>
   <h2 id="<?= $c ?>"><?= h($catName($c)) ?></h2>
@@ -558,22 +560,22 @@ $catName = function (string $cat) use ($lang): string { return SEO_CATS[$lang][$
 
 <?php else: ?>
   <p class="crumbs"><a href="<?= h(home_url($lang)) ?>"><?= h(seo_t($lang, 'brand')) ?></a> › <a href="<?= h(hub_url($lang)) ?>"><?= h(seo_t($lang, 'all')) ?></a></p>
-  <span class="chip <?= h($q['cat']) ?>"><?= h($catName($q['cat'])) ?></span>
+  <span class="chip"><?= icon((string) $q['cat']) ?><?= h($catName($q['cat'])) ?></span>
   <h1><?= h($title) ?></h1>
 
   <section class="card">
     <h2 style="margin-top:0"><?= h(seo_t($lang, 'your')) ?></h2>
     <div class="answers">
-      <a class="a-neg" href="<?= h($answerUrl(-1)) ?>" rel="nofollow"><?= h(seo_t($lang, 'neg')) ?></a>
-      <a class="a-none" href="<?= h($answerUrl(0)) ?>" rel="nofollow"><?= h(seo_t($lang, 'none')) ?></a>
-      <a class="a-pos" href="<?= h($answerUrl(1)) ?>" rel="nofollow"><?= h(seo_t($lang, 'pos')) ?></a>
+      <a class="a-neg" href="<?= h($answerUrl(-1)) ?>" rel="nofollow"><?= icon('neg') ?><span><?= h(seo_t($lang, 'neg')) ?></span></a>
+      <a class="a-none" href="<?= h($answerUrl(0)) ?>" rel="nofollow"><?= icon('none') ?><span><?= h(seo_t($lang, 'none')) ?></span></a>
+      <a class="a-pos" href="<?= h($answerUrl(1)) ?>" rel="nofollow"><?= icon('pos') ?><span><?= h(seo_t($lang, 'pos')) ?></span></a>
     </div>
     <p class="hint"><?= h(seo_t($lang, 'answer_hint')) ?></p>
     <?php if ($answers >= 5): ?>
     <div class="bar" role="img" aria-label="<?= h(seo_t($lang, 'pos_share', ['p' => pct($n[1], $answers)])) ?>">
       <i style="width:<?= pct($n[1], $answers) ?>%;background:var(--pos)"></i><i style="width:<?= pct($n[0], $answers) ?>%;background:var(--none)"></i><i style="width:<?= pct($n[-1], $answers) ?>%;background:var(--neg)"></i>
     </div>
-    <p class="stats"><span><?= h(seo_t($lang, 'stats', ['n' => nf($answers, $lang)])) ?></span><span><?= h(seo_t($lang, 'pos')) ?> <?= pc($n[1], $answers, $lang) ?></span><span><?= h(seo_t($lang, 'none')) ?> <?= pc($n[0], $answers, $lang) ?></span><span><?= h(seo_t($lang, 'neg')) ?> <?= pc($n[-1], $answers, $lang) ?></span></p>
+    <p class="stats"><span><?= h(seo_t($lang, 'stats', ['n' => nf($answers, $lang)])) ?></span><span class="k" style="--c:var(--pos)"><?= h(seo_t($lang, 'pos')) ?> <?= pc($n[1], $answers, $lang) ?></span><span class="k" style="--c:var(--none)"><?= h(seo_t($lang, 'none')) ?> <?= pc($n[0], $answers, $lang) ?></span><span class="k" style="--c:var(--neg)"><?= h(seo_t($lang, 'neg')) ?> <?= pc($n[-1], $answers, $lang) ?></span></p>
     <?php else: ?>
     <p class="stats" style="margin-top:10px"><?= h(seo_t($lang, 'stats_few')) ?></p>
     <?php endif ?>
@@ -593,7 +595,7 @@ $catName = function (string $cat) use ($lang): string { return SEO_CATS[$lang][$
   <?php else: ?>
     <p class="hint" style="margin-bottom:12px"><?= h(seo_t($lang, 'none_yet')) ?></p>
   <?php endif ?>
-  <p style="margin-top:14px"><a class="btn pos" href="<?= h($answerUrl(1)) ?>" rel="nofollow"><?= h(seo_t($lang, 'tell')) ?></a></p>
+  <p style="margin-top:14px"><a class="btn" href="<?= h($answerUrl(1)) ?>" rel="nofollow"><?= h(seo_t($lang, 'tell')) ?></a></p>
 
   <h2><?= h(seo_t($lang, 'pro_related')) ?></h2>
   <?php if ($qPros): ?><ul class="pcards"><?php foreach ($qPros as $x) echo pro_card($x, $lang); ?></ul><?php endif ?>
@@ -617,7 +619,7 @@ $catName = function (string $cat) use ($lang): string { return SEO_CATS[$lang][$
 <?php endif ?>
 </main>
 
-<footer>
+<footer class="foot">
   <div class="wrap">
     <span><?= h(seo_t($lang, 'foot')) ?></span>
     <span><a href="<?= h(home_url($lang)) ?>"><?= h(seo_t($lang, 'home')) ?></a> · <a href="<?= h(hub_url($lang)) ?>"><?= h(seo_t($lang, 'all')) ?></a> · <a href="<?= h(pros_url($lang)) ?>"><?= h(seo_t($lang, 'pros')) ?></a> · <a href="https://dehini.com/">dehini.com</a></span>
