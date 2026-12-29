@@ -196,13 +196,18 @@ function h(string $s): string
 
 /* ------------------------------------------------------------------ gabarit */
 
-const MAIL_COLORS = ['neg' => '#ff5d5d', 'none' => '#8b93a7', 'pos' => '#17b26a', 'ink' => '#0b1020', 'cobalt' => '#2f5bff', 'pro' => '#e8860c'];
-/** Couleurs des boutons : un ton plus foncé, pour un texte blanc lisible (contraste ≥ 4,5:1). */
-const MAIL_BTN = ['#17b26a' => '#07854b', '#ff5d5d' => '#d93b3b', '#8b93a7' => '#5f677c', '#e8860c' => '#b25f00',
-    'pos' => '#07854b', 'neg' => '#d93b3b', 'none' => '#5f677c', 'ink' => '#0b1020', 'cobalt' => '#2f5bff', 'pro' => '#b25f00'];
+/**
+ * Thème « Gouache calme » de l'application (mêmes couleurs que assets/gouache.css) : les verts et le crème pour le
+ * décor et le texte, la moutarde pour le bouton (l'action du moment) et « positif », le corail pour « négatif »
+ * seulement, la terre cuite pour les alertes.
+ */
+const MAIL_COLORS = ['neg' => '#F7805F', 'none' => '#A8C084', 'pos' => '#FDBE3F', 'ink' => '#104B31', 'green' => '#2D6A43',
+    'sage' => '#7FA05C', 'plate' => '#DDE7CD', 'terra' => '#A8412B', 'paper' => '#FFF9F0', 'deep' => '#0B3B25'];
 /** Couleurs du gabarit (texte, fonds) : versions claires ; le mode sombre est géré par les classes em-*. */
-const MAIL_UI = ['page' => '#eef0f4', 'card' => '#ffffff', 'text' => '#20283f', 'title' => '#0b1020', 'muted' => '#6b7185',
-    'soft' => '#f5f6f8', 'line' => '#e6e8ee'];
+const MAIL_UI = ['page' => '#FAEEDB', 'card' => '#FFF9F0', 'text' => '#35533F', 'title' => '#104B31', 'muted' => '#5A6B52',
+    'soft' => '#FAEEDB', 'line' => '#EADFC4'];
+/** Coins légèrement irréguliers, comme dans l'application (ignorés par Outlook, sans conséquence). */
+const MAIL_RADIUS = ['sm' => '13px 11px 14px 12px', 'md' => '18px 15px 19px 16px', 'lg' => '24px 20px 25px 22px', 'btn' => '22px 18px 23px 20px', 'galet' => '58% 42% 54% 46%/52% 56% 44% 48%'];
 
 function mail_font(string $lang): string
 {
@@ -230,21 +235,28 @@ function mail_align(string $lang): string
     return $lang === 'ar' ? 'right' : 'left';
 }
 
-/** Bouton « à toute épreuve » (table + lien : fonctionne aussi dans Outlook). */
-function m_btn(string $l, string $href, string $label, string $tone = 'pos', bool $center = false): string
+/** Bouton « à toute épreuve » (table + lien : fonctionne aussi dans Outlook). Un seul par email : l'action du moment. */
+function m_btn(string $l, string $href, string $label, bool $center = false): string
 {
-    $bg = MAIL_BTN[$tone] ?? $tone;
+    $bg = MAIL_COLORS['pos'];
     $f = mail_font($l);
+    $r = MAIL_RADIUS['btn'];
     return '<table role="presentation" cellpadding="0" cellspacing="0" class="em-btn" style="margin:24px ' . ($center ? 'auto' : '0') . ' 6px"' . ($center ? ' align="center"' : '') . '><tr>'
-        . '<td bgcolor="' . $bg . '" style="border-radius:999px;background:' . $bg . ';text-align:center">'
-        . '<a href="' . h($href) . '" style="display:inline-block;padding:15px 30px;font:700 16px/1.2 ' . $f . ';color:#ffffff;text-decoration:none;border-radius:999px">' . h($label) . '</a>'
+        . '<td bgcolor="' . $bg . '" style="border-radius:' . $r . ';background:' . $bg . ';text-align:center">'
+        . '<a href="' . h($href) . '" style="display:inline-block;padding:16px 28px;font:700 16px/1.25 ' . $f . ';color:' . MAIL_COLORS['deep'] . ';text-decoration:none;border-radius:' . $r . '">' . h($label) . '</a>'
         . '</td></tr></table>';
 }
 
 /** Ancien nom, gardé pour les emails existants. */
-function mail_button(string $href, string $label, string $bg = MAIL_COLORS['ink'], string $lang = 'fr'): string
+function mail_button(string $href, string $label, string $lang = 'fr'): string
 {
-    return m_btn($lang, $href, $label, $bg);
+    return m_btn($lang, $href, $label);
+}
+
+/** Pastille de couleur devant un libellé (réponse positive, négative ou « aucun »). */
+function m_dot(string $l, string $color): string
+{
+    return '<span style="display:inline-block;width:10px;height:10px;border-radius:5px;background:' . $color . ';margin-' . ($l === 'ar' ? 'left' : 'right') . ':7px"></span>';
 }
 
 function m_p(string $l, string $text, string $style = ''): string
@@ -261,7 +273,7 @@ function m_small(string $l, string $text, string $style = ''): string
 /** Intertitre de section. */
 function m_h(string $l, string $text): string
 {
-    return '<p class="em-t" style="margin:28px 0 12px;font:800 18px/1.35 ' . mail_font($l) . ';color:' . MAIL_UI['title'] . '">' . h($text) . '</p>';
+    return '<p class="em-t" style="margin:28px 0 12px;font:700 18px/1.35 ' . mail_font($l) . ';color:' . MAIL_UI['title'] . '">' . h($text) . '</p>';
 }
 
 /** Séparateur fin. */
@@ -276,7 +288,7 @@ function m_note(string $l, string $text, string $sign = ''): string
     $f = mail_font($l);
     $side = $l === 'ar' ? 'right' : 'left';
     return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px"><tr>'
-        . '<td class="em-soft" style="background:' . MAIL_UI['soft'] . ';border-' . $side . ':4px solid #17b26a;border-radius:14px;padding:16px 18px">'
+        . '<td class="em-soft" style="background:' . MAIL_UI['soft'] . ';border-' . $side . ':4px solid ' . MAIL_COLORS['sage'] . ';border-radius:' . MAIL_RADIUS['md'] . ';padding:16px 18px">'
         . '<p class="em-t" style="margin:0;font:400 15px/1.65 ' . $f . ';color:' . MAIL_UI['text'] . '">' . nl2br(h($text)) . '</p>'
         . ($sign !== '' ? '<p class="em-m" style="margin:10px 0 0;font:700 13px/1.4 ' . $f . ';color:' . MAIL_UI['muted'] . '">— ' . h($sign) . '</p>' : '')
         . '</td></tr></table>';
@@ -291,21 +303,21 @@ function m_question(string $l, array $q, callable $href, string $label = ''): st
     $f = mail_font($l);
     $cells = '';
     foreach (['neg' => -1, 'none' => 0, 'pos' => 1] as $k => $v) {
-        $bg = MAIL_BTN[$k];
+        $bg = MAIL_COLORS['ink'];
         $cells .= '<td class="em-col" width="33%" style="padding:4px">'
-            . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td bgcolor="' . $bg . '" style="border-radius:12px;background:' . $bg . ';text-align:center">'
-            . '<a href="' . h($href($v)) . '" style="display:block;padding:13px 6px;font:700 14px/1.25 ' . $f . ';color:#ffffff;text-decoration:none">' . h(ms($l, $k)) . '</a>'
+            . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td class="em-ans" bgcolor="' . $bg . '" style="border-radius:' . MAIL_RADIUS['md'] . ';background:' . $bg . ';text-align:' . mail_align($l) . '">'
+            . '<a href="' . h($href($v)) . '" style="display:block;padding:14px 12px;font:700 14px/1.3 ' . $f . ';color:' . MAIL_COLORS['paper'] . ';text-decoration:none">' . m_dot($l, MAIL_COLORS[$k]) . h(ms($l, $k)) . '</a>'
             . '</td></tr></table></td>';
     }
     return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 22px"><tr>'
-        . '<td class="em-soft" style="background:' . MAIL_UI['soft'] . ';border:1px solid ' . MAIL_UI['line'] . ';border-radius:18px;padding:20px 18px 16px">'
-        . ($label !== '' ? '<p style="margin:0 0 8px;font:800 11px/1.4 ' . $f . ';letter-spacing:.06em;text-transform:uppercase;color:#07854b">' . h($label) . '</p>' : '')
-        . '<p class="em-t" style="margin:0 0 14px;font:800 21px/1.35 ' . $f . ';color:' . MAIL_UI['title'] . '">' . h(typo($l, qtext($q, $l))) . '</p>'
-        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>' . $cells . '</tr></table>'
+        . '<td class="em-soft" style="background:' . MAIL_UI['soft'] . ';border:1px solid ' . MAIL_UI['line'] . ';border-radius:' . MAIL_RADIUS['lg'] . ';padding:20px 18px 16px">'
+        . ($label !== '' ? '<p class="em-g" style="margin:0 0 8px;font:700 13px/1.4 ' . $f . ';color:' . MAIL_COLORS['green'] . '">' . h($label) . '</p>' : '')
+        . '<p class="em-t" style="margin:0 0 14px;font:700 21px/1.4 ' . $f . ';color:' . MAIL_UI['title'] . '">' . h(typo($l, qtext($q, $l))) . '</p>'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -4px;width:calc(100% + 8px)"><tr>' . $cells . '</tr></table>'
         . '</td></tr></table>';
 }
 
-/** Rangée de chiffres clés : [[valeur, libellé, (couleur)], …] — 2 à 4 cases. */
+/** Rangée de chiffres clés : [[valeur, libellé, (réponse : pos, none ou neg)], …] — 2 à 4 cases. */
 function m_stats(string $l, array $items): string
 {
     $f = mail_font($l);
@@ -313,23 +325,23 @@ function m_stats(string $l, array $items): string
     $cells = '';
     foreach ($items as $it) {
         $cells .= '<td class="em-col" width="' . $w . '%" style="padding:5px;vertical-align:top">'
-            . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td class="em-soft" style="background:' . MAIL_UI['soft'] . ';border-radius:14px;padding:14px 14px 12px;text-align:' . mail_align($l) . '">'
-            . '<p class="em-t" style="margin:0;font:800 24px/1.15 ' . $f . ';color:' . ($it[2] ?? MAIL_UI['title']) . '">' . h((string) $it[0]) . '</p>'
-            . '<p class="em-m" style="margin:4px 0 0;font:400 12px/1.4 ' . $f . ';color:' . MAIL_UI['muted'] . '">' . h((string) $it[1]) . '</p>'
+            . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td class="em-soft" style="background:' . MAIL_UI['soft'] . ';border-radius:' . MAIL_RADIUS['md'] . ';padding:14px 14px 12px;text-align:' . mail_align($l) . '">'
+            . '<p class="em-t" style="margin:0;font:700 24px/1.2 ' . $f . ';color:' . MAIL_UI['title'] . '">' . h((string) $it[0]) . '</p>'
+            . '<p class="em-m" style="margin:4px 0 0;font:400 12px/1.4 ' . $f . ';color:' . MAIL_UI['muted'] . '">' . (isset($it[2]) ? m_dot($l, MAIL_COLORS[$it[2]]) : '') . h((string) $it[1]) . '</p>'
             . '</td></tr></table></td>';
     }
     return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px -5px 18px;width:calc(100% + 10px)"><tr>' . $cells . '</tr></table>';
 }
 
 /** Étapes numérotées : [[titre, texte], …]. */
-function m_steps(string $l, array $items, string $tone = 'pos'): string
+function m_steps(string $l, array $items): string
 {
     $f = mail_font($l);
-    $bg = MAIL_BTN[$tone] ?? $tone;
+    $bg = MAIL_COLORS['plate'];
     $rows = '';
     foreach (array_values($items) as $i => [$title, $text]) {
-        $rows .= '<tr><td width="40" style="vertical-align:top;padding:0 0 14px">'
-            . '<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="' . $bg . '" width="28" height="28" style="width:28px;height:28px;border-radius:50%;background:' . $bg . ';text-align:center;font:800 14px/28px ' . $f . ';color:#ffffff">' . ($i + 1) . '</td></tr></table></td>'
+        $rows .= '<tr><td width="42" style="vertical-align:top;padding:0 0 14px">'
+            . '<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="' . $bg . '" width="30" height="30" style="width:30px;height:30px;border-radius:' . MAIL_RADIUS['galet'] . ';background:' . $bg . ';text-align:center;font:700 14px/30px ' . $f . ';color:' . MAIL_COLORS['ink'] . '">' . ($i + 1) . '</td></tr></table></td>'
             . '<td style="vertical-align:top;padding:0 0 14px">'
             . '<p class="em-t" style="margin:3px 0 2px;font:700 15px/1.4 ' . $f . ';color:' . MAIL_UI['title'] . '">' . h($title) . '</p>'
             . ($text !== '' ? '<p class="em-m" style="margin:0;font:400 14px/1.55 ' . $f . ';color:' . MAIL_UI['muted'] . '">' . h($text) . '</p>' : '')
@@ -345,8 +357,8 @@ function m_checks(string $l, array $items): string
     $rows = '';
     foreach ($items as [$done, $text]) {
         $mark = $done
-            ? '<td bgcolor="#07854b" width="22" height="22" style="width:22px;height:22px;border-radius:50%;background:#07854b;text-align:center;font:700 13px/22px Arial,sans-serif;color:#ffffff">&#10003;</td>'
-            : '<td><div style="width:18px;height:18px;border-radius:11px;border:2px solid #c3c8d4"></div></td>';
+            ? '<td bgcolor="' . MAIL_COLORS['green'] . '" width="22" height="22" style="width:22px;height:22px;border-radius:11px;background:' . MAIL_COLORS['green'] . ';text-align:center;font:700 13px/22px Arial,sans-serif;color:' . MAIL_COLORS['paper'] . '">&#10003;</td>'
+            : '<td><div style="width:18px;height:18px;border-radius:11px;border:2px solid #7FA05C"></div></td>';
         $rows .= '<tr><td width="34" style="vertical-align:top;padding:0 0 12px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>' . $mark . '</tr></table></td>'
             . '<td class="' . ($done ? 'em-m' : 'em-t') . '" style="vertical-align:top;padding:1px 0 12px;font:' . ($done ? '400' : '700') . ' 15px/1.5 ' . $f . ';color:' . ($done ? MAIL_UI['muted'] : MAIL_UI['title']) . ($done ? ';text-decoration:line-through' : '') . '">' . h($text) . '</td></tr>';
     }
@@ -354,10 +366,10 @@ function m_checks(string $l, array $items): string
 }
 
 /** Avantages : [[titre, texte], …] avec une pastille de couleur. */
-function m_bullets(string $l, array $items, string $tone = 'pos'): string
+function m_bullets(string $l, array $items): string
 {
     $f = mail_font($l);
-    $c = MAIL_BTN[$tone] ?? $tone;
+    $c = MAIL_COLORS['sage'];
     $rows = '';
     foreach ($items as [$title, $text]) {
         $rows .= '<tr><td width="26" style="vertical-align:top;padding:7px 0 12px"><div style="width:9px;height:9px;border-radius:5px;background:' . $c . '"></div></td>'
@@ -375,17 +387,18 @@ function m_story(string $l, array $st, ?array $q, string $who = '', string $link
     $exp = mb_strimwidth((string) $st['exp'], 0, 320, '…');
     $imp = mb_strimwidth((string) $st['imp'], 0, 240, '…');
     return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px"><tr>'
-        . '<td class="em-soft" style="background:' . MAIL_UI['soft'] . ';border-radius:16px;padding:18px 20px">'
+        . '<td class="em-soft" style="background:' . MAIL_UI['soft'] . ';border-radius:' . MAIL_RADIUS['lg'] . ';padding:18px 20px">'
         . ($q ? '<p class="em-m" style="margin:0 0 10px;font:700 13px/1.45 ' . $f . ';color:' . MAIL_UI['muted'] . '">' . h(typo($l, qtext($q, $l))) . '</p>' : '')
-        . '<p class="em-t" style="margin:0 0 10px;font:400 15px/1.65 ' . $f . ';color:' . MAIL_UI['title'] . ';border-' . $side . ':3px solid #17b26a;padding-' . $side . ':12px">' . ugc($exp) . '</p>'
-        . '<p style="margin:0 0 8px;font:400 14px/1.6 ' . $f . ';color:#07854b"><b>' . h(ms($l, 'digest_impact')) . '</b> ' . ugc($imp) . '</p>'
+        . '<p class="em-t" style="margin:0 0 10px;font:400 15px/1.65 ' . $f . ';color:' . MAIL_UI['title'] . ';border-' . $side . ':3px solid ' . MAIL_COLORS['sage'] . ';padding-' . $side . ':12px">' . ugc($exp) . '</p>'
+        . '<p class="em-g" style="margin:0 0 8px;font:400 14px/1.6 ' . $f . ';color:' . MAIL_COLORS['green'] . '"><b>' . h(ms($l, 'digest_impact')) . '</b> ' . ugc($imp) . '</p>'
         . ($who !== '' ? '<p class="em-m" style="margin:0;font:400 12px/1.4 ' . $f . ';color:' . MAIL_UI['muted'] . '">' . $who . '</p>' : '')
-        . ($link !== '' ? '<p style="margin:10px 0 0"><a href="' . h($link) . '" style="font:700 14px ' . $f . ';color:#07854b;text-decoration:none">' . h($linkLabel) . ' &rarr;</a></p>' : '')
+        . ($link !== '' ? '<p style="margin:10px 0 0"><a href="' . h($link) . '" class="em-t" style="font:700 14px ' . $f . ';color:' . MAIL_UI['title'] . ';text-decoration:underline">' . h($linkLabel) . ' &rarr;</a></p>' : '')
         . '</td></tr></table>';
 }
 
 /**
- * Gabarit commun : en-tête de marque (avec un bandeau titre optionnel), carte blanche, pied de page.
+ * Gabarit commun : en-tête vert forêt (logo, bandeau titre optionnel), collines, carte papier, pied de page.
+ * Deux images seulement (assets/mail/) : si la messagerie les bloque, le nom et les couleurs suffisent.
  * @param array<string,string> $unsub libellé => url (pied de page)
  * @param array{hero?:array{kicker?:string,title:string,sub?:string},label?:string,why?:string} $opts
  */
@@ -395,10 +408,6 @@ function mail_layout(string $lang, string $title, string $preheader, string $inn
     $align = mail_align($lang);
     $end = $lang === 'ar' ? 'left' : 'right';
     $f = mail_font($lang);
-    $dots = '';
-    foreach (['neg', 'none', 'pos'] as $c) {
-        $dots .= '<td style="padding:0 5px 0 0;vertical-align:middle"><div style="width:10px;height:10px;border-radius:5px;background:' . MAIL_COLORS[$c] . '"></div></td>';
-    }
     $links = [];
     foreach ($unsub as $label => $url) {
         $links[] = '<a href="' . h($url) . '" class="em-m" style="color:' . MAIL_UI['muted'] . ';text-decoration:underline">' . h($label) . '</a>';
@@ -408,18 +417,19 @@ function mail_layout(string $lang, string $title, string $preheader, string $inn
     $hero = $opts['hero'] ?? null;
     $heroHtml = '';
     if ($hero) {
-        $heroHtml = '<tr><td class="em-pad" style="padding:6px 36px 36px;text-align:' . $align . '">'
-            . (!empty($hero['kicker']) ? '<p style="margin:0 0 10px;font:800 12px/1.4 ' . $f . ';letter-spacing:.08em;text-transform:uppercase;color:#5ef0a6">' . h($hero['kicker']) . '</p>' : '')
-            . '<h1 class="em-h1" style="margin:0;font:800 30px/1.22 ' . $f . ';color:#ffffff;letter-spacing:-.01em">' . h($hero['title']) . '</h1>'
-            . (!empty($hero['sub']) ? '<p style="margin:12px 0 0;font:400 16px/1.6 ' . $f . ';color:#c4cadb">' . h($hero['sub']) . '</p>' : '')
+        $heroHtml = '<tr><td class="em-pad" bgcolor="' . MAIL_COLORS['ink'] . '" style="background:' . MAIL_COLORS['ink'] . ';padding:4px 36px 14px;text-align:' . $align . '">'
+            . (!empty($hero['kicker']) ? '<p style="margin:0 0 10px;font:700 14px/1.4 ' . $f . ';color:' . MAIL_COLORS['none'] . '">' . h($hero['kicker']) . '</p>' : '')
+            . '<h1 class="em-h1" style="margin:0;font:700 29px/1.28 ' . $f . ';color:' . MAIL_COLORS['paper'] . '">' . h($hero['title']) . '</h1>'
+            . (!empty($hero['sub']) ? '<p style="margin:12px 0 0;font:400 16px/1.6 ' . $f . ';color:#E9E0C6">' . h($hero['sub']) . '</p>' : '')
             . '</td></tr>';
     }
     $css = '<style>'
         . ':root{color-scheme:light dark;supported-color-schemes:light dark}'
         . 'a{text-decoration:none}'
         . '@media (max-width:620px){.em-pad{padding-left:22px!important;padding-right:22px!important}.em-h1{font-size:25px!important}.em-col{display:block!important;width:100%!important;box-sizing:border-box}.em-wrap{padding:0!important}.em-shell{border-radius:0!important}}'
-        . '@media (prefers-color-scheme:dark){.em-bg{background:#05070f!important}.em-card{background:#121829!important}.em-t{color:#e9ecf4!important}.em-m{color:#9aa3b5!important}'
-        . '.em-soft{background:#1b2238!important;border-color:#2a3350!important}.em-line{border-color:#2a3350!important}}'
+        . '@media (max-width:360px){.em-pad{padding-left:16px!important;padding-right:16px!important}.em-tag{white-space:normal!important}}'
+        . '@media (prefers-color-scheme:dark){.em-bg{background:#08200F!important}.em-card{background:#12331F!important}.em-t{color:#F6ECD6!important}.em-m{color:#B9C6A6!important}.em-g{color:#A8C084!important}.em-ans{background:#2D6A43!important}'
+        . '.em-soft{background:#1B4229!important;border-color:#2D6A43!important}.em-line{border-color:#2D6A43!important}}'
         . '</style>';
     return '<!DOCTYPE html><html lang="' . $lang . '" dir="' . $dir . '"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">'
@@ -428,26 +438,30 @@ function mail_layout(string $lang, string $title, string $preheader, string $inn
         // Pas de texte caché (« preheader » invisible) : les filtres anti-spam comptent le texte invisible.
         // La messagerie affiche en aperçu le début du bandeau, qui résume déjà l'email.
         . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="em-bg" style="background:' . MAIL_UI['page'] . '"><tr><td align="center" class="em-wrap" style="padding:32px 12px">'
-        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="' . $dir . '" class="em-shell" style="max-width:600px;border-radius:24px;overflow:hidden;background:' . MAIL_COLORS['ink'] . '">'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="' . $dir . '" class="em-shell em-card" style="max-width:600px;border-radius:30px 25px 32px 27px;overflow:hidden;background:' . MAIL_UI['card'] . '">'
         // En-tête : marque à gauche, étiquette (ex. « Invitation ») à droite.
         . '<tr><td bgcolor="' . MAIL_COLORS['ink'] . '" style="background:' . MAIL_COLORS['ink'] . '">'
         . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
-        . '<td class="em-pad" style="padding:26px 36px 22px;text-align:' . $align . '">'
-        . '<a href="' . h($site) . '" style="text-decoration:none"><table role="presentation" cellpadding="0" cellspacing="0" style="display:inline-table"><tr>' . $dots
-        . '<td style="padding:0 0 0 4px;font:800 18px/1 ' . $f . ';color:#ffffff;white-space:nowrap">' . h(ms($lang, 'brand')) . '</td></tr></table></a>'
+        . '<td class="em-pad" style="padding:24px 36px 20px;text-align:' . $align . '">'
+        . '<a href="' . h($site) . '" style="text-decoration:none"><table role="presentation" cellpadding="0" cellspacing="0" style="display:inline-table"><tr>'
+        . '<td style="vertical-align:middle"><img src="' . h($site) . 'assets/mail/logo.png" width="40" height="40" alt="" style="display:block;width:40px;height:40px;border:0"></td>'
+        . '<td style="padding:0 11px;vertical-align:middle;font:700 18px/1.2 ' . $f . ';color:' . MAIL_COLORS['paper'] . '">' . h(ms($lang, 'brand')) . '</td></tr></table></a>'
         . '</td>'
-        . ($label !== '' ? '<td class="em-pad" style="padding:26px 36px 22px;text-align:' . $end . '"><span style="display:inline-block;padding:5px 12px;border-radius:999px;border:1px solid #2d3756;font:700 12px/1.3 ' . $f . ';color:#c4cadb;white-space:nowrap">' . h($label) . '</span></td>' : '')
+        . ($label !== '' ? '<td class="em-pad" style="padding:24px 36px 20px;text-align:' . $end . '"><span class="em-tag" style="display:inline-block;padding:5px 12px;border-radius:999px;background:#1B5A3A;font:700 12px/1.3 ' . $f . ';color:#E9E0C6;white-space:nowrap">' . h($label) . '</span></td>' : '')
         . '</tr></table></td></tr>'
         . $heroHtml
-        // Carte blanche du contenu.
-        . '<tr><td class="em-card em-pad" bgcolor="' . MAIL_UI['card'] . '" style="background:' . MAIL_UI['card'] . ';padding:34px 36px 30px;text-align:' . $align . ';font:400 16px/1.65 ' . $f . ';color:' . MAIL_UI['text'] . '">' . $inner . '</td></tr>'
+        // Collines : le bas de l'image est transparent et laisse voir la carte, y compris en mode sombre.
+        . '<tr><td class="em-card" bgcolor="' . MAIL_UI['card'] . '" style="background:' . MAIL_UI['card'] . ';padding:0;font-size:0;line-height:0">'
+        . '<img src="' . h($site) . 'assets/mail/collines.png" width="600" alt="" style="display:block;width:100%;height:auto;border:0"></td></tr>'
+        // Carte du contenu.
+        . '<tr><td class="em-card em-pad" bgcolor="' . MAIL_UI['card'] . '" style="background:' . MAIL_UI['card'] . ';padding:18px 36px 30px;text-align:' . $align . ';font:400 16px/1.65 ' . $f . ';color:' . MAIL_UI['text'] . '">' . $inner . '</td></tr>'
         . '</table>'
         // Pied de page.
         . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px"><tr><td dir="' . $dir . '" class="em-pad" style="padding:22px 28px 8px;text-align:center">'
-        . '<p class="em-m" style="margin:0 0 6px;font:700 13px/1.5 ' . $f . ';color:#4b5470">' . h(ms($lang, 'brand')) . ' · ' . h(ms($lang, 'tagline')) . '</p>'
+        . '<p class="em-m" style="margin:0 0 6px;font:700 13px/1.5 ' . $f . ';color:' . MAIL_UI['title'] . '">' . h(ms($lang, 'brand')) . ' · ' . h(ms($lang, 'tagline')) . '</p>'
         . '<p class="em-m" style="margin:0 0 8px;font:400 12px/1.6 ' . $f . ';color:' . MAIL_UI['muted'] . '">' . h($opts['why'] ?? ms($lang, 'footer_why')) . '</p>'
         . ($links ? '<p class="em-m" style="margin:0 0 8px;font:400 12px/1.8 ' . $f . ';color:' . MAIL_UI['muted'] . '">' . implode(' &nbsp;·&nbsp; ', $links) . '</p>' : '')
-        . '<p class="em-m" style="margin:0;font:400 12px/1.6 ' . $f . ';color:#9aa3b5">dehini.com · ' . h(ms($lang, 'address')) . '</p>'
+        . '<p class="em-m" style="margin:0;font:400 12px/1.6 ' . $f . ';color:' . MAIL_UI['muted'] . '">dehini.com · ' . h(ms($lang, 'address')) . '</p>'
         . '</td></tr></table>'
         . '</td></tr></table></body></html>';
 }
@@ -479,7 +493,7 @@ function compose_daily(array $user, array $q, int $answered, int $total): array
     $link = function (int $v) use ($site, $l, $q): string { return $site . '?lang=' . $l . '&q=' . $q['id'] . '&a=' . $v . '#resultat/' . $q['id']; };
     $qt = typo($l, qtext($q, $l));
     $inner = m_p($l, ms($l, 'hello', ['name' => $user['name']]))
-        . m_p($l, ms($l, 'daily_intro'), 'color:#4b5470')
+        . m_p($l, ms($l, 'daily_intro'))
         . m_question($l, $q, $link)
         . m_small($l, ms($l, 'daily_progress', ['n' => $answered, 't' => $total]), 'margin:0');
     $text = ms($l, 'hello', ['name' => $user['name']]) . "\n\n" . ms($l, 'daily_intro') . "\n\n" . $qt . "\n\n";
@@ -496,10 +510,10 @@ function compose_story_prompt(array $user, array $q): array
     $f = mail_font($l);
     $href = site_url() . '?lang=' . $l . '#resultat/' . $q['id'];
     $qt = typo($l, qtext($q, $l));
-    $inner = '<p style="margin:0 0 14px">' . h(ms($l, 'hello', ['name' => $user['name']])) . '</p>'
-        . '<p style="margin:0 0 18px;font:800 22px/1.35 ' . $f . ';color:#0b1020">' . h($qt) . '</p>'
-        . '<p style="margin:0;color:#4b5470">' . h(ms($l, 'story_intro')) . '</p>'
-        . mail_button($href, ms($l, 'story_cta'), MAIL_COLORS['pos'], $l);
+    $inner = '<p class="em-t" style="margin:0 0 14px">' . h(ms($l, 'hello', ['name' => $user['name']])) . '</p>'
+        . '<p style="margin:0 0 18px;font:700 22px/1.4 ' . $f . ';color:' . MAIL_UI['title'] . '" class="em-t">' . h($qt) . '</p>'
+        . '<p class="em-t" style="margin:0">' . h(ms($l, 'story_intro')) . '</p>'
+        . mail_button($href, ms($l, 'story_cta'), $l);
     $text = ms($l, 'hello', ['name' => $user['name']]) . "\n\n" . $qt . "\n\n" . ms($l, 'story_intro') . "\n\n" . ms($l, 'story_cta') . ' : ' . $href;
     $subject = ms($l, 'story_subject');
     return [$subject, mail_layout($l, $subject, $qt, $inner, unsub_links($user)), $text . mail_text_footer($user)];
@@ -524,8 +538,8 @@ function compose_digest(array $user, array $stories): array
         $text .= '* ' . qtext($q, $l) . "\n  « " . $exp . " »\n  " . ms($l, 'digest_impact') . ' ' . $imp . "\n  — " . $author . "\n\n";
     }
     $href = site_url() . '?lang=' . $l . '#resultat';
-    $inner = m_p($l, ms($l, 'hello', ['name' => $user['name']])) . m_p($l, ms($l, 'digest_intro'), 'color:#4b5470')
-        . $blocks . m_btn($l, $href, ms($l, 'digest_cta'), 'cobalt');
+    $inner = m_p($l, ms($l, 'hello', ['name' => $user['name']])) . m_p($l, ms($l, 'digest_intro'))
+        . $blocks . m_btn($l, $href, ms($l, 'digest_cta'));
     $text .= ms($l, 'digest_cta') . ' : ' . $href;
     $subject = $n === 1 ? ms($l, 'digest_subject_1') : ms($l, 'digest_subject_n', ['n' => $n]);
     return [$subject, mail_layout($l, $subject, ms($l, 'digest_intro'), $inner, unsub_links($user)), $text . mail_text_footer($user)];
@@ -535,10 +549,10 @@ function compose_welcome(array $user): array
 {
     $l = $user['lang'];
     $href = site_url() . 'api.php?action=verify&token=' . rawurlencode((string) $user['vtoken']);
-    $inner = '<p style="margin:0 0 14px">' . h(ms($l, 'hello', ['name' => $user['name']])) . '</p>'
-        . '<p style="margin:0 0 14px">' . h(ms($l, 'welcome_intro')) . '</p>'
-        . '<p style="margin:0;color:#4b5470">' . h(ms($l, 'welcome_confirm')) . '</p>'
-        . mail_button($href, ms($l, 'welcome_cta'), MAIL_COLORS['pos'], $l);
+    $inner = '<p class="em-t" style="margin:0 0 14px">' . h(ms($l, 'hello', ['name' => $user['name']])) . '</p>'
+        . '<p class="em-t" style="margin:0 0 14px">' . h(ms($l, 'welcome_intro')) . '</p>'
+        . '<p class="em-t" style="margin:0">' . h(ms($l, 'welcome_confirm')) . '</p>'
+        . mail_button($href, ms($l, 'welcome_cta'), $l);
     $text = ms($l, 'hello', ['name' => $user['name']]) . "\n\n" . ms($l, 'welcome_intro') . "\n\n" . ms($l, 'welcome_confirm') . "\n" . $href;
     $subject = ms($l, 'welcome_subject');
     return [$subject, mail_layout($l, $subject, ms($l, 'welcome_intro'), $inner), $text];
@@ -548,10 +562,10 @@ function compose_reset(array $user, string $tokenPlain): array
 {
     $l = $user['lang'];
     $href = site_url() . '?lang=' . $l . '&reset=' . rawurlencode($tokenPlain);
-    $inner = '<p style="margin:0 0 14px">' . h(ms($l, 'hello', ['name' => $user['name']])) . '</p>'
-        . '<p style="margin:0">' . h(ms($l, 'reset_intro')) . '</p>'
-        . mail_button($href, ms($l, 'reset_cta'), MAIL_COLORS['ink'], $l)
-        . '<p style="margin:0;font-size:13px;color:#6b7185">' . h(ms($l, 'reset_ignore')) . '</p>';
+    $inner = '<p class="em-t" style="margin:0 0 14px">' . h(ms($l, 'hello', ['name' => $user['name']])) . '</p>'
+        . '<p class="em-t" style="margin:0">' . h(ms($l, 'reset_intro')) . '</p>'
+        . mail_button($href, ms($l, 'reset_cta'), $l)
+        . '<p class="em-m" style="margin:14px 0 0;font-size:13px;color:' . MAIL_UI['muted'] . '">' . h(ms($l, 'reset_ignore')) . '</p>';
     $text = ms($l, 'hello', ['name' => $user['name']]) . "\n\n" . ms($l, 'reset_intro') . "\n\n" . $href . "\n\n" . ms($l, 'reset_ignore');
     $subject = ms($l, 'reset_subject');
     return [$subject, mail_layout($l, $subject, ms($l, 'reset_intro'), $inner), $text];
@@ -565,12 +579,12 @@ function compose_message(array $to, string $from, string $question, string $body
     $href = site_url() . '?lang=' . $l . '#messages/' . $tid;
     $intro = ms($l, $toOwner ? 'msg_intro_owner' : 'msg_intro_guest', ['name' => $from]);
     $excerpt = mb_strimwidth($body, 0, 600, '…');
-    $inner = '<p style="margin:0 0 14px">' . h(ms($l, 'hello', ['name' => $to['name']])) . '</p>'
-        . '<p style="margin:0 0 8px;font:700 13px/1.4 ' . $f . ';color:#6b7185">' . h(typo($l, $question)) . '</p>'
-        . '<p style="margin:0 0 10px">' . h($intro) . '</p>'
-        . '<p style="margin:0;padding:14px 16px;border-radius:14px;background:#f2f4f8;color:#0b1020">' . ugc($excerpt) . '</p>'
-        . mail_button($href, ms($l, 'msg_cta'), MAIL_COLORS['pos'], $l)
-        . '<p style="margin:0;font-size:13px;color:#6b7185">' . h(ms($l, 'msg_private')) . '</p>';
+    $inner = '<p class="em-t" style="margin:0 0 14px">' . h(ms($l, 'hello', ['name' => $to['name']])) . '</p>'
+        . '<p class="em-m" style="margin:0 0 8px;font:700 13px/1.4 ' . $f . ';color:' . MAIL_UI['muted'] . '">' . h(typo($l, $question)) . '</p>'
+        . '<p class="em-t" style="margin:0 0 10px">' . h($intro) . '</p>'
+        . '<p class="em-soft em-t" style="margin:0;padding:14px 16px;border-radius:' . MAIL_RADIUS['md'] . ';background:' . MAIL_UI['soft'] . ';color:' . MAIL_UI['title'] . '">' . ugc($excerpt) . '</p>'
+        . mail_button($href, ms($l, 'msg_cta'), $l)
+        . '<p class="em-m" style="margin:14px 0 0;font-size:13px;color:' . MAIL_UI['muted'] . '">' . h(ms($l, 'msg_private')) . '</p>';
     $subject = ms($l, $toOwner ? 'msg_subject_owner' : 'msg_subject_guest');
     $unsub = [ms($l, 'unsub_msg') => unsub_url($to, 'msg'), ms($l, 'unsub_all') => unsub_url($to, 'all')];
     $text = ms($l, 'hello', ['name' => $to['name']]) . "\n\n" . $question . "\n\n" . $intro . "\n\n« " . $excerpt . " »\n\n"
@@ -592,10 +606,10 @@ function compose_sub_confirm(array $sub): array
 {
     $l = impact_lang($sub['lang']);
     $href = site_url() . 'api.php?action=sub_confirm&token=' . rawurlencode((string) $sub['token']);
-    $inner = '<p style="margin:0 0 14px">' . h(ms($l, 'alert_hello')) . '</p>'
-        . '<p style="margin:0">' . h(ms($l, 'sub_intro')) . '</p>'
-        . mail_button($href, ms($l, 'sub_cta'), MAIL_COLORS['pos'], $l)
-        . '<p style="margin:0;font-size:13px;color:#6b7185">' . h(ms($l, 'sub_ignore')) . '</p>';
+    $inner = '<p class="em-t" style="margin:0 0 14px">' . h(ms($l, 'alert_hello')) . '</p>'
+        . '<p class="em-t" style="margin:0">' . h(ms($l, 'sub_intro')) . '</p>'
+        . mail_button($href, ms($l, 'sub_cta'), $l)
+        . '<p class="em-m" style="margin:14px 0 0;font-size:13px;color:' . MAIL_UI['muted'] . '">' . h(ms($l, 'sub_ignore')) . '</p>';
     $text = ms($l, 'alert_hello') . "\n\n" . ms($l, 'sub_intro') . "\n" . $href . "\n\n" . ms($l, 'sub_ignore');
     $subject = ms($l, 'sub_subject');
     return [$subject, mail_layout($l, $subject, ms($l, 'sub_intro'), $inner), $text];
@@ -624,12 +638,12 @@ function compose_alert(array $to, array $stories, string $unsubUrl): array
         $exp = mb_strimwidth((string) $s['exp'], 0, 320, '…');
         $imp = mb_strimwidth((string) $s['imp'], 0, 240, '…');
         $url = q_url($q, $l);
-        $who = '— ' . ugc($author) . ($pro ? ' · <a href="' . h(pro_url($pro, $l)) . '" style="color:#2f5bff">' . h(ms($l, 'alert_pro')) . '</a>' : '');
+        $who = '— ' . ugc($author) . ($pro ? ' · <a href="' . h(pro_url($pro, $l)) . '" class="em-t" style="color:' . MAIL_UI['title'] . ';text-decoration:underline">' . h(ms($l, 'alert_pro')) . '</a>' : '');
         $blocks .= m_story($l, $s, $q, $who, $url, ms($l, 'alert_read'));
         $text .= '* ' . qtext($q, $l) . "\n  « " . $exp . " »\n  " . ms($l, 'digest_impact') . ' ' . $imp . "\n  — " . $author
             . ($pro ? ' (' . pro_url($pro, $l) . ')' : '') . "\n  " . $url . "\n\n";
     }
-    $inner = m_p($l, $hello) . m_p($l, ms($l, 'alert_intro'), 'color:#4b5470') . $blocks;
+    $inner = m_p($l, $hello) . m_p($l, ms($l, 'alert_intro')) . $blocks;
     $n = count($stories);
     $first = $qs[(int) $stories[0]['qid']] ?? [];
     $subject = $n === 1 ? ms($l, 'alert_subject_1', ['q' => mb_strimwidth(qtext($first, $l), 0, 70, '…')]) : ms($l, 'alert_subject_n', ['n' => $n]);
@@ -644,10 +658,10 @@ function compose_thanks(array $don): array
     $l = impact_lang($don['lang']);
     $intro = ms($l, 'thanks_intro', ['amount' => money_da($l, (int) $don['amount'])]);
     $href = site_url() . '?lang=' . $l;
-    $inner = '<p style="margin:0 0 14px">' . h(ms($l, 'hello', ['name' => $don['name']])) . '</p>'
-        . '<p style="margin:0 0 14px">' . h($intro) . '</p>'
-        . '<p style="margin:0;font-weight:700;color:#079455">' . h(ms($l, 'thanks_sign')) . '</p>'
-        . mail_button($href, ms($l, 'back'), MAIL_COLORS['ink'], $l);
+    $inner = '<p class="em-t" style="margin:0 0 14px">' . h(ms($l, 'hello', ['name' => $don['name']])) . '</p>'
+        . '<p class="em-t" style="margin:0 0 14px">' . h($intro) . '</p>'
+        . '<p class="em-g" style="margin:0;font-weight:700;color:' . MAIL_COLORS['green'] . '">' . h(ms($l, 'thanks_sign')) . '</p>'
+        . mail_button($href, ms($l, 'back'), $l);
     $text = ms($l, 'hello', ['name' => $don['name']]) . "\n\n" . $intro . "\n\n" . ms($l, 'thanks_sign') . "\n\n" . $href;
     $subject = ms($l, 'thanks_subject');
     return [$subject, mail_layout($l, $subject, $intro, $inner), $text];

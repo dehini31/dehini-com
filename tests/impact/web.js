@@ -41,14 +41,11 @@ const LONG_AR = 'رحلتنا الأولى معاً إلى الجبال كانت
     const errors = [];
     hp.on('pageerror', e => errors.push(String(e)));
 
-    // Accueil d'Impact : lien « Between Us » visible seulement là où le serveur l'expose.
+    // Accueil d'Impact : « Between Us » n'est pas dans la navigation (décision I18), on y entre par un lien d'invitation.
     await hp.goto(ON + 'index.html');
-    // (attribut hidden, pas la visibilité : la barre de navigation de l'en-tête est repliée selon la largeur)
-    await hp.waitForSelector('[data-duo-link]:not([hidden])', { state: 'attached', timeout: 10000 }).then(() => check(true, ''), () => check(false, 'index.html : lien Between Us affiché (drapeau activé)'));
+    await hp.waitForTimeout(1500);
+    check(await hp.locator('a[href*="go.php"]').count() === 0, 'index.html : aucun lien vers Between Us');
     const off = await host.newPage();
-    await off.goto(OFF + 'index.html');
-    await off.waitForTimeout(1500);
-    check(await off.locator('[data-duo-link]:not([hidden])').count() === 0, 'index.html : lien Between Us caché (drapeau désactivé)');
     await off.goto(OFF + 'go.php');
     await off.waitForSelector('.card');
     await off.close();

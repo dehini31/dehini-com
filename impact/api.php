@@ -595,7 +595,7 @@ function notify_moderator(array $story): void
     $text = "Un récit attend une validation sur le défi Impact.\n\nQuestion : $q\n\n« {$story['exp']} »\n\nImpact positif : {$story['imp']}\n\nModérer : $url";
     $html = mail_layout('fr', 'Récit à valider', 'Un récit attend une validation',
         '<p style="margin:0 0 12px"><b>' . h($q) . '</b></p><p style="margin:0 0 12px">' . ugc((string) $story['exp']) . '</p>'
-        . '<p style="margin:0;color:#079455">' . ugc((string) $story['imp']) . '</p>' . mail_button($url, 'Ouvrir la modération'));
+        . '<p class="em-g" style="margin:0;color:' . MAIL_COLORS['green'] . '">' . ugc((string) $story['imp']) . '</p>' . mail_button($url, 'Ouvrir la modération'));
     try {
         send_mail(IMPACT_NOTIFY_EMAIL, 'Défi Impact — récit à valider', $html, $text);
     } catch (Throwable $e) {
@@ -650,22 +650,11 @@ function page_unsub(bool $isPost): void
         db()->prepare("UPDATE users SET $sql WHERE id = ?")->execute([$u['id']]);
         $done = true;
     }
-    $dir = $l === 'ar' ? 'rtl' : 'ltr';
-    $font = mail_font($l);
     if (!$u) $body = '<p>' . h(ms($l, 'unsub_bad')) . '</p>';
     elseif ($done) $body = '<p>' . h(ms($l, 'unsub_done')) . '</p>';
-    else $body = '<p style="font-size:1.15rem;font-weight:700">' . h(ms($l, 'unsub_q_' . $type)) . '</p>'
-        . '<form method="post"><button style="margin-top:8px;padding:13px 26px;border:0;border-radius:999px;background:#0b1020;color:#fff;font:700 15px ' . $font . ';cursor:pointer">'
-        . h(ms($l, 'unsub_confirm')) . '</button></form>';
-    echo '<!DOCTYPE html><html lang="' . $l . '" dir="' . $dir . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-        . '<meta name="robots" content="noindex"><title>' . h(ms($l, 'unsub_title')) . ' — ' . h(ms($l, 'brand')) . '</title></head>'
-        . '<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#f0f1f4;font:16px/1.6 ' . $font . ';color:#20283f;padding:16px;box-sizing:border-box">'
-        . '<main style="max-width:440px;width:100%;background:#fff;border-radius:22px;padding:32px;box-shadow:0 8px 30px -12px rgba(11,16,32,.2)">'
-        . '<p style="margin:0 0 6px;font-weight:800;color:#0b1020">' . h(ms($l, 'brand')) . '</p>'
-        . '<h1 style="margin:0 0 16px;font-size:1.4rem;color:#0b1020">' . h(ms($l, 'unsub_title')) . '</h1>' . $body
-        . '<p style="margin:22px 0 0"><a href="./?lang=' . $l . '" style="color:#2f5bff">' . h(ms($l, 'back')) . '</a></p>'
-        . '</main></body></html>';
-    exit;
+    else $body = '<p class="q">' . h(ms($l, 'unsub_q_' . $type)) . '</p>'
+        . '<form method="post"><button>' . h(ms($l, 'unsub_confirm')) . '</button></form>';
+    mail_page($l, ms($l, 'unsub_title'), $body . mail_page_back($l, ms($l, 'back')));
 }
 
 /* ---------------------------------------- invitations (campagnes) */
@@ -683,17 +672,28 @@ function page_go(): void
     exit;
 }
 
-/** Petite page HTML (désabonnements) dans le style des emails. */
+/** Petite page HTML (désabonnements), au thème du site et des emails. */
 function mail_page(string $l, string $title, string $body): void
 {
-    $font = mail_font($l);
     echo '<!DOCTYPE html><html lang="' . $l . '" dir="' . ($l === 'ar' ? 'rtl' : 'ltr') . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-        . '<meta name="robots" content="noindex"><title>' . h($title) . ' — ' . h(ms($l, 'brand')) . '</title></head>'
-        . '<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#eef0f4;font:16px/1.6 ' . $font . ';color:#20283f;padding:16px;box-sizing:border-box">'
-        . '<main style="max-width:460px;width:100%;background:#fff;border-radius:24px;padding:32px;box-shadow:0 8px 30px -12px rgba(11,16,32,.2)">'
-        . '<p style="margin:0 0 6px;font-weight:800;color:#0b1020">' . h(ms($l, 'brand')) . '</p>'
-        . '<h1 style="margin:0 0 16px;font-size:1.4rem;color:#0b1020">' . h($title) . '</h1>' . $body . '</main></body></html>';
+        . '<meta name="robots" content="noindex"><meta name="theme-color" content="#104B31"><title>' . h($title) . ' — ' . h(ms($l, 'brand')) . '</title>'
+        . '<link rel="icon" type="image/svg+xml" href="assets/favicon.svg"><link rel="stylesheet" href="assets/gouache.css?v=1"><style>'
+        . '*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--forest);color:var(--ink-soft);font:16px/1.6 var(--f)}'
+        . '.hills{position:fixed;inset:auto 0 0;height:46vh;--hills-h:46vh;--sun:90px;--sun-x:76%;--sun-y:-14px}'
+        . '@media (max-width:600px){.hills{--sun:0px}}main{position:relative;z-index:2;width:100%;max-width:460px;padding:30px;background:var(--paper);border:1px solid var(--hairline);border-radius:var(--r-xl)}'
+        . '.b{display:flex;align-items:center;gap:10px;margin:0 0 18px;font-weight:700;color:var(--ink)}h1{margin:0 0 14px;font-size:1.45rem;line-height:1.35;color:var(--ink)}'
+        . 'p{margin:0 0 12px}.q{font-size:1.1rem;font-weight:700;color:var(--ink)}.muted{color:var(--muted);font-size:.9rem}.q,.muted{overflow-wrap:anywhere}'
+        . 'button{min-height:52px;margin-top:8px;padding:12px 24px;border:0;border-radius:var(--r-btn);background:var(--forest);color:var(--paper);font:700 1rem var(--f);cursor:pointer}button:hover{background:var(--forest-btn)}'
+        . 'a{color:var(--ink);font-weight:700}:focus-visible{outline:3px solid var(--forest-btn);outline-offset:3px;border-radius:8px}</style></head>'
+        . '<body><div class="hills" aria-hidden="true"></div><main><p class="b"><img src="assets/art/symbole.svg" alt="" width="40" height="40">' . h(ms($l, 'brand')) . '</p>'
+        . '<h1>' . h($title) . '</h1>' . $body . '</main></body></html>';
     exit;
+}
+
+/** Lien de retour vers le défi, en bas de ces pages. */
+function mail_page_back(string $l, string $label): string
+{
+    return '<p style="margin:22px 0 0"><a href="./?lang=' . $l . '">' . h($label) . '</a></p>';
 }
 
 /** « Ne plus jamais recevoir d'invitation » : confirmation par un bouton (les robots de messagerie ouvrent les liens). */
@@ -708,16 +708,15 @@ function page_inv_unsub(bool $isPost): void
         $r = $s->fetch() ?: null;
     }
     $l = $r ? impact_lang($r['lang']) : impact_lang($_GET['lang'] ?? 'fr');
-    $back = '<p style="margin:22px 0 0"><a href="./?lang=' . $l . '" style="color:#2f5bff">' . h(cm($l, 'back')) . '</a></p>';
+    $back = mail_page_back($l, cm($l, 'back'));
     if (!$r) mail_page($l, cm($l, 'u_title'), '<p>' . h(cm($l, 'u_bad')) . '</p>' . $back);
     if ($isPost) {
         db()->prepare('INSERT OR IGNORE INTO email_optout (email, at, source) VALUES (?, ?, ?)')->execute([$r['email'], time(), 'inv']);
         db()->prepare("UPDATE campaign_rcpt SET status = 'skipped', error = 'optout' WHERE email = ? AND status = 'queued'")->execute([$r['email']]);
         mail_page($l, cm($l, 'u_title'), '<p>' . h(cm($l, 'u_done')) . '</p>' . $back);
     }
-    mail_page($l, cm($l, 'u_title'), '<p style="font-size:1.1rem;font-weight:700">' . h(cm($l, 'u_q', ['email' => $r['email']])) . '</p>'
-        . '<form method="post"><button style="margin-top:8px;padding:13px 26px;border:0;border-radius:999px;background:#0b1020;color:#fff;font:700 15px ' . mail_font($l) . ';cursor:pointer">'
-        . h(cm($l, 'u_ok')) . '</button></form>' . $back);
+    mail_page($l, cm($l, 'u_title'), '<p class="q">' . h(cm($l, 'u_q', ['email' => $r['email']])) . '</p>'
+        . '<form method="post"><button>' . h(cm($l, 'u_ok')) . '</button></form>' . $back);
 }
 
 /* -------------------------------------------- abonnés sans compte */
@@ -753,22 +752,12 @@ function page_sub_unsub(bool $isPost): void
         db()->prepare('DELETE FROM subscribers WHERE id = ?')->execute([$sub['id']]);
         $done = true;
     }
-    $font = mail_font($l);
     if (!$sub && !$done) $body = '<p>' . h(ms($l, 'unsub_bad')) . '</p>';
     elseif ($done) $body = '<p>' . h(ms($l, 'sub_unsub_done')) . '</p>';
-    else $body = '<p style="font-size:1.15rem;font-weight:700">' . h(ms($l, 'sub_unsub_q')) . '</p>'
-        . '<p style="color:#6b7185;font-size:.9rem">' . h($sub['email']) . '</p>'
-        . '<form method="post"><button style="margin-top:8px;padding:13px 26px;border:0;border-radius:999px;background:#0b1020;color:#fff;font:700 15px ' . $font . ';cursor:pointer">'
-        . h(ms($l, 'unsub_confirm')) . '</button></form>';
-    echo '<!DOCTYPE html><html lang="' . $l . '" dir="' . ($l === 'ar' ? 'rtl' : 'ltr') . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-        . '<meta name="robots" content="noindex"><title>' . h(ms($l, 'unsub_title')) . ' — ' . h(ms($l, 'brand')) . '</title></head>'
-        . '<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#f0f1f4;font:16px/1.6 ' . $font . ';color:#20283f;padding:16px;box-sizing:border-box">'
-        . '<main style="max-width:440px;width:100%;background:#fff;border-radius:22px;padding:32px;box-shadow:0 8px 30px -12px rgba(11,16,32,.2)">'
-        . '<p style="margin:0 0 6px;font-weight:800;color:#0b1020">' . h(ms($l, 'brand')) . '</p>'
-        . '<h1 style="margin:0 0 16px;font-size:1.4rem;color:#0b1020">' . h(ms($l, 'unsub_title')) . '</h1>' . $body
-        . '<p style="margin:22px 0 0"><a href="./?lang=' . $l . '" style="color:#2f5bff">' . h(ms($l, 'back')) . '</a></p>'
-        . '</main></body></html>';
-    exit;
+    else $body = '<p class="q">' . h(ms($l, 'sub_unsub_q')) . '</p>'
+        . '<p class="muted">' . h($sub['email']) . '</p>'
+        . '<form method="post"><button>' . h(ms($l, 'unsub_confirm')) . '</button></form>';
+    mail_page($l, ms($l, 'unsub_title'), $body . mail_page_back($l, ms($l, 'back')));
 }
 
 /* --------------------------------------------------------- pages pro */

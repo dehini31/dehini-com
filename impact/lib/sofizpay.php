@@ -167,7 +167,7 @@ function donation_mails(array $don): void
     $text = "Nouveau soutien reçu sur le défi Impact : $amount\n\nDe : {$don['name']} <{$don['email']}>, {$don['phone']}\n"
         . ($don['message'] !== '' ? "Message : {$don['message']}\n" : '') . "\nTous les soutiens : " . site_url() . 'admin.html#soutiens';
     $html = mail_layout('fr', 'Nouveau soutien', 'Nouveau soutien : ' . $amount,
-        '<p style="margin:0 0 12px;font-size:28px;font-weight:800;color:#079455">' . h($amount) . '</p>'
+        '<p class="em-t" style="margin:0 0 12px;font-size:28px;font-weight:700;color:' . MAIL_UI['title'] . '">' . h($amount) . '</p>'
         . '<p style="margin:0 0 12px">' . h($don['name']) . ' · ' . h($don['email']) . ' · ' . h($don['phone']) . '</p>'
         . ($don['message'] !== '' ? '<p style="margin:0 0 12px">' . ugc((string) $don['message']) . '</p>' : '')
         . mail_button(site_url() . 'admin.html#soutiens', 'Voir les soutiens'));

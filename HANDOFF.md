@@ -1,3 +1,25 @@
+## 2026-12-29 | Claude Code | claude/funny-fermi-v7vhfr (Impact : « Between Us » retiré du menu)
+
+Demande du propriétaire : ne plus montrer « Between Us » dans la navigation du site. Décision I18. Retiré de l'en-tête et du
+bas de page de `impact/index.html` ; `go.php` et l'API inchangés ; `tests/impact/web.js` vérifie l'absence du lien (suite
+`web` déjà en échec plus loin avant ce changement, non relancée). Vérifié en local : 18 affichages (fr/ar/en, 375 à 1916 px),
+`baynana_web.py` (invité sans compte sur mobile) et `baynana_pair.py` OK. **PR dehini31/dehini-com#123 ouverte
+(menu et emails), non fusionnée, pas de déploiement** : le propriétaire fusionne. À trancher par le propriétaire : sur Android sans l'application, `go.php?duo=` et `defi.php?c=` renvoient
+vers Google Play (commit 5364867 du 18/12) au lieu d'ouvrir le jeu dans le navigateur ; iPhone et ordinateur jouent sur le web.
+
+## 2026-12-29 | Claude Code | claude/funny-fermi-v7vhfr (Impact : emails au thème de l'application)
+
+Demande du propriétaire : « Refaire les emails ». Décision I17, README « Défi Impact › 19 ». Base origin/main 7f7dc57.
+`lib/mailer.php` (couleurs, formes, bouton, en-tête avec logo et collines), `lib/automations.php`, `lib/campaigns.php`,
+`lib/sofizpay.php`, pages de désabonnement dans `api.php` (`mail_page()`), images `assets/mail/`. Textes, liens, objets,
+version texte, en-têtes et envoi inchangés ; aucun schéma ni donnée modifiés.
+Vérifié en local, **sans aucun envoi réel** : 84 emails (28 modèles, fr/ar/en), textes et liens identiques à l'ancienne
+version, 320/375/680 px, clair, sombre et sans images : aucun débordement, contrastes ≥ 4,5:1, 15 Ko au plus. Trois
+pages de désabonnement testées jusqu'à l'enregistrement. `tests/impact/run.sh` : mêmes résultats que le code d'origine
+(mêmes suites en échec que ci-dessous). Rendu vérifié dans Chromium seulement : **pas testé dans Gmail ni Outlook**.
+**PR dehini31/dehini-com#123 ouverte, non fusionnée, pas de déploiement.** Après fusion : « M'envoyer un test »
+dans l'administration (onglet Emails) vers Gmail, puis regarder s'il arrive bien en boîte de réception.
+
 ## 2026-12-29 | Claude Code | claude/funny-fermi-v7vhfr (Impact : thème de l'application)
 
 Demande du propriétaire : le site Impact doit avoir le thème de la dernière version de l'application (Android 2.5.4,
@@ -11,8 +33,8 @@ d'origine. `duo`, `duo_sync`, `ourimpact`, `notify` et `web` échouent **aussi s
 retirés le 17/12, tests à migrer) ; `baynana_web.py` et `baynana_pair.py` passent (copies adaptées à Linux).
 Le commit de fusion d7854cd reprend l'arbre de `main` : les 5 anciens commits de la branche (application Expo et son
 serveur push) restent dans l'historique, mais leur code n'est pas repris.
-Poussé ; **PR dehini31/dehini-com#122 ouverte, non fusionnée, pas de déploiement** : le propriétaire fusionne. Non fait : emails
-(`lib/mailer.php`) et administration, encore aux anciennes couleurs. Après fusion : ouvrir /impact/, /impact/ar/questions
+**PR dehini31/dehini-com#122 fusionnée par le propriétaire le 29/12, en ligne** (vérifié : `/impact/`, `gouache.css`, polices,
+image de partage). Non fait : administration, encore aux anciennes couleurs. À faire par le propriétaire : ouvrir /impact/, /impact/ar/questions
 et un lien de défi, puis rafraîchir l'aperçu de partage sur Facebook (image en cache).
 
 ## 2026-12-18 | Claude Code | claude/confident-hamilton-t99rbn (parcours de découverte)
