@@ -3,8 +3,8 @@
 Demande du propriétaire : ne plus montrer « Between Us » dans la navigation du site. Décision I18. Retiré de l'en-tête et du
 bas de page de `impact/index.html` ; `go.php` et l'API inchangés ; `tests/impact/web.js` vérifie l'absence du lien (suite
 `web` déjà en échec plus loin avant ce changement, non relancée). Vérifié en local : 18 affichages (fr/ar/en, 375 à 1916 px),
-`baynana_web.py` (invité sans compte sur mobile) et `baynana_pair.py` OK. **PR dehini31/dehini-com#123 ouverte
-(menu et emails), non fusionnée, pas de déploiement** : le propriétaire fusionne. À trancher par le propriétaire : sur Android sans l'application, `go.php?duo=` et `defi.php?c=` renvoient
+`baynana_web.py` (invité sans compte sur mobile) et `baynana_pair.py` OK. **PR dehini31/dehini-com#123
+(menu et emails) fusionnée par le propriétaire le 29/12, en ligne** (vérifié à 13:20 UTC : menu, images, désabonnement). À trancher par le propriétaire : sur Android sans l'application, `go.php?duo=` et `defi.php?c=` renvoient
 vers Google Play (commit 5364867 du 18/12) au lieu d'ouvrir le jeu dans le navigateur ; iPhone et ordinateur jouent sur le web.
 
 ## 2026-12-29 | Claude Code | claude/funny-fermi-v7vhfr (Impact : emails au thème de l'application)
@@ -17,7 +17,7 @@ Vérifié en local, **sans aucun envoi réel** : 84 emails (28 modèles, fr/ar/e
 version, 320/375/680 px, clair, sombre et sans images : aucun débordement, contrastes ≥ 4,5:1, 15 Ko au plus. Trois
 pages de désabonnement testées jusqu'à l'enregistrement. `tests/impact/run.sh` : mêmes résultats que le code d'origine
 (mêmes suites en échec que ci-dessous). Rendu vérifié dans Chromium seulement : **pas testé dans Gmail ni Outlook**.
-**PR dehini31/dehini-com#123 ouverte, non fusionnée, pas de déploiement.** Après fusion : « M'envoyer un test »
+**PR dehini31/dehini-com#123 fusionnée et en ligne le 29/12.** Reste au propriétaire : « M'envoyer un test »
 dans l'administration (onglet Emails) vers Gmail, puis regarder s'il arrive bien en boîte de réception.
 
 ## 2026-12-29 | Claude Code | claude/funny-fermi-v7vhfr (Impact : thème de l'application)
