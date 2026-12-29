@@ -1,3 +1,12 @@
+## 2026-12-29 | Claude Code | claude/funny-fermi-v7vhfr (Impact : « Between Us » retiré du menu)
+
+Demande du propriétaire : ne plus montrer « Between Us » dans la navigation du site. Décision I18. Retiré de l'en-tête et du
+bas de page de `impact/index.html` ; `go.php` et l'API inchangés ; `tests/impact/web.js` vérifie l'absence du lien (suite
+`web` déjà en échec plus loin avant ce changement, non relancée). Vérifié en local : 18 affichages (fr/ar/en, 375 à 1916 px),
+`baynana_web.py` (invité sans compte sur mobile) et `baynana_pair.py` OK. Poussé avec les emails ci-dessous, **pas de PR ni de
+déploiement**. À trancher par le propriétaire : sur Android sans l'application, `go.php?duo=` et `defi.php?c=` renvoient
+vers Google Play (commit 5364867 du 18/12) au lieu d'ouvrir le jeu dans le navigateur ; iPhone et ordinateur jouent sur le web.
+
 ## 2026-12-29 | Claude Code | claude/funny-fermi-v7vhfr (Impact : emails au thème de l'application)
 
 Demande du propriétaire : « Refaire les emails ». Décision I17, README « Défi Impact › 19 ». Base origin/main 7f7dc57.

@@ -771,6 +771,9 @@ Procédure complète, commande par commande (téléchargement des outils épingl
 
 ### 15. « Between Us » (Impact Challenge 2.2.0)
 
+Le site n'affiche pas « Between Us » dans son menu ni en bas de page : c'est une fonction de l'application. On y entre
+sur le web par le lien d'invitation (`go.php?duo=…`) qu'une personne envoie depuis l'application (décision I18).
+
 Groupes privés Android (schéma 20). Dans Entre nous, sélectionner un jeu puis Jouer en groupe.
 Compte social actif, même tranche d’âge, code privé, 2 à 100 membres, 5/10/20 questions.
 Seul l’hôte peut démarrer, révéler après toutes les réponses ou 30 secondes, avancer et fermer.
