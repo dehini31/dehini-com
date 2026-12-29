@@ -11,7 +11,7 @@ d'origine. `duo`, `duo_sync`, `ourimpact`, `notify` et `web` échouent **aussi s
 retirés le 17/12, tests à migrer) ; `baynana_web.py` et `baynana_pair.py` passent (copies adaptées à Linux).
 Le commit de fusion d7854cd reprend l'arbre de `main` : les 5 anciens commits de la branche (application Expo et son
 serveur push) restent dans l'historique, mais leur code n'est pas repris.
-Commit et poussée : voir `git log`. **Pas de PR, pas de déploiement** : le propriétaire décide. Non fait : emails
+Poussé ; **PR dehini31/dehini-com#122 ouverte, non fusionnée, pas de déploiement** : le propriétaire fusionne. Non fait : emails
 (`lib/mailer.php`) et administration, encore aux anciennes couleurs. Après fusion : ouvrir /impact/, /impact/ar/questions
 et un lien de défi, puis rafraîchir l'aperçu de partage sur Facebook (image en cache).
 
